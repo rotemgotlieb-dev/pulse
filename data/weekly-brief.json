@@ -1,0 +1,93 @@
+[
+  {
+    "id": "brief-2026-w10",
+    "weekOf": "March 3\u20139, 2026",
+    "overallScore": 78,
+    "previousScore": 75,
+    "delta": 3,
+    "improved": [
+      {
+        "title": "Dashboard empty state accessibility resolved",
+        "detail": "The missing alt text on the Dashboard empty state illustration has been fixed. Screen reader users can now understand the empty project state without relying on visual context. This was the fastest-resolved accessibility issue this quarter.",
+        "metric": "ISS-018 moved to resolved"
+      },
+      {
+        "title": "Team Members page continues upward trend",
+        "detail": "Health score climbed from 80 to 83 this week. The avatar grid layout is performing well and no new issues have been detected. Users are spending less time navigating the roster, suggesting the recent alphabetical sorting change landed well.",
+        "metric": "+3 health score points"
+      },
+      {
+        "title": "Project View sub-page navigation improving",
+        "detail": "Time spent on Project View sub-pages decreased by 12% this week as users appear to be adapting to the tab-based navigation. However, breadcrumb navigation is still missing (ISS-015) and back-button reliance remains elevated.",
+        "metric": "-12% average time spent per sub-page visit"
+      }
+    ],
+    "degraded": [
+      {
+        "title": "Date picker failures escalating on Task Board",
+        "detail": "The date picker dismissal bug (ISS-003) worsened by 15% this week. More users are encountering the issue as the team has shifted toward due-date-driven workflows. This is now the fastest-growing usability problem in the product.",
+        "metric": "+15% users affected week over week"
+      },
+      {
+        "title": "Onboarding completion continues to underperform",
+        "detail": "Users leaving before completing the onboarding flow rose slightly. The combination of delayed validation (ISS-005) and the indistinguishable submit button state (ISS-001) is creating a compounding effect. New signups are the most vulnerable user group and these issues hit them first.",
+        "metric": "34% of users encountering errors leave before completing the flow"
+      }
+    ],
+    "topPriority": {
+      "title": "Fix the date picker dismissal on Task Board",
+      "detail": "ISS-003 affects 7,400 users and is trending +15% week over week. The root cause is a click event propagation issue on the month navigation arrows. This is a high-frequency interaction on the product's most-used page. A targeted fix to stopPropagation on the navigation controls would resolve the issue without broader refactoring.",
+      "estimatedImpact": "Resolving this would reduce date picker re-opens by ~70% and reclaim approximately 8 seconds per task for users setting due dates."
+    },
+    "componentSpotlight": {
+      "name": "DatePicker",
+      "health": 38,
+      "issueCount": 2,
+      "detail": "The DatePicker component has the lowest health score of any component with more than one issue. It is used across 3 pages (Task Board, Project View, Settings) with 12 instances. The month navigation dismissal bug is the primary driver, but there is also a secondary issue with keyboard navigation not cycling through dates correctly. This component warrants focused attention this sprint."
+    },
+    "generatedAt": "2026-03-10T08:00:00Z"
+  },
+  {
+    "id": "brief-2026-w09",
+    "weekOf": "February 24\u2013March 1, 2026",
+    "overallScore": 75,
+    "previousScore": 74,
+    "delta": 1,
+    "improved": [
+      {
+        "title": "Navigation sidebar stability improving",
+        "detail": "The sidebar collapse persistence issue (ISS-006) has been partially addressed. While a full fix has not shipped, the team implemented a session-level cache that persists state during the same browser session. Full localStorage persistence is still pending, but this interim solution has reduced unnecessary toggles by approximately 40%.",
+        "metric": "-40% sidebar re-expansions during sessions"
+      },
+      {
+        "title": "Settings page time spent trending down",
+        "detail": "Average time spent on the Settings page decreased by 8% this week, likely due to users developing learned navigation patterns. However, the underlying information architecture issue (ISS-004) remains unresolved and new users still struggle significantly.",
+        "metric": "-8% average time spent on Settings"
+      }
+    ],
+    "degraded": [
+      {
+        "title": "Task card interaction errors rising",
+        "detail": "Accidental action triggers on task card buttons (ISS-007) increased by 6% as the team onboarded a cohort of new users. The small touch targets are particularly problematic for users on laptop trackpads. Combined with the narrow drag zones (ISS-002), the Task Board interaction model needs a broader review.",
+        "metric": "+6% accidental action triggers"
+      },
+      {
+        "title": "New issue detected: notification preference confusion",
+        "detail": "ISS-016 was first detected this week. Users are misconfiguring notification preferences due to double-negative phrasing in toggle labels. While classified as low severity, it affects the Settings page health score and contributes to downstream notification complaints.",
+        "metric": "1,200 users affected by preference misconfiguration"
+      }
+    ],
+    "topPriority": {
+      "title": "Address Task Board touch targets and drag zones",
+      "detail": "ISS-002 and ISS-007 together affect over 16,000 user interactions weekly on the Task Board. Both stem from undersized interactive elements. A combined fix increasing button touch targets to 44px minimum and expanding drop zone padding to 24px would address the two highest-impact issues on the product's primary page.",
+      "estimatedImpact": "Resolving both would reduce failed interactions by ~60% and significantly improve the Task Board health score, currently the second-lowest page at 69."
+    },
+    "componentSpotlight": {
+      "name": "OnboardingForm",
+      "health": 45,
+      "issueCount": 2,
+      "detail": "The OnboardingForm component carries two open issues: delayed validation feedback (ISS-005) and the disabled submit button contrast problem (ISS-001). Together they create a particularly punishing experience for new users. The form is the first substantive interaction users have with Streamline, and its current state risks creating a negative first impression that colors the entire product relationship."
+    },
+    "generatedAt": "2026-03-03T08:00:00Z"
+  }
+]

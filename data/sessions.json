@@ -1,0 +1,182 @@
+[
+  {
+    "id": "sess-001",
+    "userId": "user-a3f8c1",
+    "page": "Task Board",
+    "timestamp": "2026-03-09T14:32:00Z",
+    "duration": 45,
+    "issuesEncountered": ["ISS-002", "ISS-003", "ISS-007"],
+    "frustrationSignals": 3,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-002",
+    "userId": "user-d72b4e",
+    "page": "Onboarding",
+    "timestamp": "2026-03-09T11:05:00Z",
+    "duration": 128,
+    "issuesEncountered": ["ISS-001", "ISS-005", "ISS-012"],
+    "frustrationSignals": 7,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-003",
+    "userId": "user-e9104a",
+    "page": "Settings",
+    "timestamp": "2026-03-09T16:48:00Z",
+    "duration": 62,
+    "issuesEncountered": ["ISS-004", "ISS-010"],
+    "frustrationSignals": 2,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-004",
+    "userId": "user-b56c3d",
+    "page": "Task Board",
+    "timestamp": "2026-03-08T09:15:00Z",
+    "duration": 95,
+    "issuesEncountered": ["ISS-002", "ISS-003", "ISS-008"],
+    "frustrationSignals": 5,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-005",
+    "userId": "user-f81a92",
+    "page": "Dashboard",
+    "timestamp": "2026-03-08T13:22:00Z",
+    "duration": 34,
+    "issuesEncountered": ["ISS-006"],
+    "frustrationSignals": 1,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-006",
+    "userId": "user-c47d6f",
+    "page": "Project View",
+    "timestamp": "2026-03-09T10:03:00Z",
+    "duration": 88,
+    "issuesEncountered": ["ISS-009", "ISS-015"],
+    "frustrationSignals": 4,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-007",
+    "userId": "user-a3f8c1",
+    "page": "Task Board",
+    "timestamp": "2026-03-10T08:47:00Z",
+    "duration": 72,
+    "issuesEncountered": ["ISS-002", "ISS-003"],
+    "frustrationSignals": 6,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-008",
+    "userId": "user-9e23b7",
+    "page": "Team Members",
+    "timestamp": "2026-03-09T15:30:00Z",
+    "duration": 22,
+    "issuesEncountered": ["ISS-017"],
+    "frustrationSignals": 0,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-009",
+    "userId": "user-d72b4e",
+    "page": "Onboarding",
+    "timestamp": "2026-03-10T09:12:00Z",
+    "duration": 95,
+    "issuesEncountered": ["ISS-001", "ISS-005"],
+    "frustrationSignals": 8,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-010",
+    "userId": "user-7f4e5a",
+    "page": "Dashboard",
+    "timestamp": "2026-03-10T11:58:00Z",
+    "duration": 18,
+    "issuesEncountered": [],
+    "frustrationSignals": 0,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-011",
+    "userId": "user-4a2d89",
+    "page": "Onboarding",
+    "timestamp": "2026-03-07T14:20:00Z",
+    "duration": 110,
+    "issuesEncountered": ["ISS-001", "ISS-012"],
+    "frustrationSignals": 5,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-012",
+    "userId": "user-6b3e91",
+    "page": "Task Board",
+    "timestamp": "2026-03-07T10:45:00Z",
+    "duration": 85,
+    "issuesEncountered": ["ISS-002", "ISS-007", "ISS-014"],
+    "frustrationSignals": 4,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-013",
+    "userId": "user-8c5f72",
+    "page": "Task Board",
+    "timestamp": "2026-03-06T16:30:00Z",
+    "duration": 68,
+    "issuesEncountered": ["ISS-003", "ISS-008"],
+    "frustrationSignals": 3,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-014",
+    "userId": "user-2d9a43",
+    "page": "Onboarding",
+    "timestamp": "2026-03-06T09:05:00Z",
+    "duration": 102,
+    "issuesEncountered": ["ISS-001", "ISS-005", "ISS-012"],
+    "frustrationSignals": 6,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-015",
+    "userId": "user-1e7b56",
+    "page": "Task Board",
+    "timestamp": "2026-03-05T11:22:00Z",
+    "duration": 54,
+    "issuesEncountered": ["ISS-002", "ISS-003"],
+    "frustrationSignals": 4,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-016",
+    "userId": "user-3f8c19",
+    "page": "Settings",
+    "timestamp": "2026-03-05T15:40:00Z",
+    "duration": 42,
+    "issuesEncountered": ["ISS-004", "ISS-010", "ISS-016"],
+    "frustrationSignals": 2,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-017",
+    "userId": "user-5d2e78",
+    "page": "Dashboard",
+    "timestamp": "2026-03-04T08:15:00Z",
+    "duration": 38,
+    "issuesEncountered": ["ISS-006", "ISS-011"],
+    "frustrationSignals": 2,
+    "thumbnail": "/session-placeholder.svg"
+  },
+  {
+    "id": "sess-018",
+    "userId": "user-9a4b63",
+    "page": "Project View",
+    "timestamp": "2026-03-04T13:50:00Z",
+    "duration": 76,
+    "issuesEncountered": ["ISS-009", "ISS-015"],
+    "frustrationSignals": 3,
+    "thumbnail": "/session-placeholder.svg"
+  }
+]

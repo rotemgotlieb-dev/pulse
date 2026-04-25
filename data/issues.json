@@ -1,0 +1,638 @@
+[
+  {
+    "id": "ISS-001",
+    "title": "Submit button disabled state is visually indistinguishable from enabled state",
+    "severity": "critical",
+    "page": "Onboarding",
+    "component": "SubmitButton",
+    "affectedUsers": 11200,
+    "trend": 12,
+    "diagnosis": "Users are clicking the submit button an average of 3.2 times before realizing it is disabled. The contrast ratio between enabled and disabled states is only 1.2:1, falling far below the WCAG 1.4.3 minimum of 4.5:1. This creates significant cognitive friction during the most critical moment of the onboarding flow, where user patience is at its lowest.",
+    "recommendation": [
+      "Increase the contrast ratio between enabled and disabled states to at least 3:1",
+      "Add a visible loading spinner or state change animation on click",
+      "Implement a tooltip on hover explaining why the button is disabled",
+      "Consider disabling the button only after the first valid submission attempt"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce repeated clicks by ~60% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-11",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "1.4.3",
+    "relatedIssueIds": ["ISS-005", "ISS-012"],
+    "position": { "x": 50, "y": 85 },
+    "userBehavior": [
+      { "icon": "click", "text": "Average 3.2 clicks before realizing the button is disabled" },
+      { "icon": "time", "text": "Users spend 12s longer on this step than expected" },
+      { "icon": "navigation", "text": "34% of users go back to the previous step after failing" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Visibility of System Status",
+    "fixAvailable": true,
+    "frustrationSignals": {
+      "rageClicks": 847,
+      "deadClicks": 1240,
+      "uTurns": 512
+    }
+  },
+  {
+    "id": "ISS-002",
+    "title": "Drag targets on Task Board columns are too narrow for reliable interaction",
+    "severity": "critical",
+    "page": "Task Board",
+    "component": "KanbanColumn",
+    "affectedUsers": 9800,
+    "trend": 8,
+    "diagnosis": "The drop zones between columns are only 4px wide, which per Fitts's Law makes them extremely difficult to target accurately. Users are averaging 2.8 drag attempts per successful card move. The interaction cost is compounded on trackpad users where precision is inherently lower. This is a core workflow bottleneck since card movement is the primary action on this page.",
+    "recommendation": [
+      "Expand drop zone hit areas to at least 24px with invisible padding",
+      "Add visual column highlight feedback when a dragged card enters a valid drop zone",
+      "Implement a fallback right-click context menu for moving cards between columns"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce failed drag attempts by ~55% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-09",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-007", "ISS-014"],
+    "position": { "x": 50, "y": 50 },
+    "userBehavior": [
+      { "icon": "click", "text": "2.8 drag attempts per successful card move on average" },
+      { "icon": "error", "text": "42% of failed drags result in cards dropped into wrong columns" },
+      { "icon": "time", "text": "Task reorganization takes 3x longer than benchmark" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Fitts's Law",
+    "fixAvailable": true,
+    "frustrationSignals": {
+      "rageClicks": 623,
+      "deadClicks": 1890,
+      "scrollBouncing": 340
+    }
+  },
+  {
+    "id": "ISS-003",
+    "title": "Date picker closes unexpectedly when switching between month views",
+    "severity": "critical",
+    "page": "Task Board",
+    "component": "DatePicker",
+    "affectedUsers": 7400,
+    "trend": 15,
+    "diagnosis": "The date picker dismisses itself when users click the month navigation arrows, because the click event is propagating to the backdrop overlay. This violates the principle of user control and freedom. Users are forced to reopen the picker and navigate again, losing their place. Average time to set a due date has increased to 18 seconds, roughly 3x the expected interaction time.",
+    "recommendation": [
+      "Stop event propagation on month navigation controls to prevent backdrop dismissal",
+      "Add a click-outside boundary that excludes the navigation header area",
+      "Implement keyboard arrow navigation as an alternative for month switching"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce date picker re-opens by ~70% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-15",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-008"],
+    "position": { "x": 62, "y": 35 },
+    "userBehavior": [
+      { "icon": "click", "text": "Users reopen the date picker 2.4 times per date selection" },
+      { "icon": "time", "text": "18s average to set a due date vs 6s expected" },
+      { "icon": "error", "text": "67% of users encounter this on their first task creation" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "User Control and Freedom",
+    "fixAvailable": true,
+    "frustrationSignals": {
+      "rageClicks": 1120,
+      "deadClicks": 680,
+      "uTurns": 890
+    }
+  },
+  {
+    "id": "ISS-004",
+    "title": "Settings page presents 24 options without grouping or hierarchy",
+    "severity": "high",
+    "page": "Settings",
+    "component": "SettingsPanel",
+    "affectedUsers": 5600,
+    "trend": 3,
+    "diagnosis": "The settings page displays all 24 configuration options in a single flat list with no categorical grouping. Per Miller's Law, users can hold roughly 7 items in working memory at once. The current layout forces users to scan the entire list for every settings change, creating unnecessary cognitive overhead that compounds with repeated use.",
+    "recommendation": [
+      "Group settings into logical categories (Account, Notifications, Integrations, Display)",
+      "Add a search/filter input at the top of the settings panel",
+      "Implement collapsible sections with clear category headings",
+      "Surface the 5 most frequently changed settings at the top"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce time spent finding settings by ~40% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-09",
+    "lastDetected": "2026-03-09",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-010", "ISS-016"],
+    "position": { "x": 55, "y": 50 },
+    "userBehavior": [
+      { "icon": "navigation", "text": "Users scroll past their target setting 1.6 times on average" },
+      { "icon": "time", "text": "38s average to locate and change a setting vs 12s benchmark" },
+      { "icon": "click", "text": "Settings page has 2.1x more scroll events than any other page" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Miller's Law",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "scrollBouncing": 920,
+      "uTurns": 380
+    }
+  },
+  {
+    "id": "ISS-005",
+    "title": "Form validation errors appear only after full form submission",
+    "severity": "high",
+    "page": "Onboarding",
+    "component": "OnboardingForm",
+    "affectedUsers": 8900,
+    "trend": 5,
+    "diagnosis": "Validation errors are only surfaced after the user submits the entire onboarding form, forcing them to scroll back up and locate which fields need correction. There is no inline validation or real-time feedback. This violates Nielsen's error prevention heuristic and dramatically increases the cognitive load of error recovery.",
+    "recommendation": [
+      "Implement inline validation that triggers on field blur",
+      "Show validation state with both color and icon to support colorblind users",
+      "Auto-scroll to the first error field on submission failure",
+      "Add a validation summary at the top of the form listing all issues"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce form abandonment by ~45% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-12",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "3.3.1",
+    "relatedIssueIds": ["ISS-001", "ISS-012"],
+    "position": { "x": 50, "y": 68 },
+    "userBehavior": [
+      { "icon": "error", "text": "Average 2.4 form submissions before successful completion" },
+      { "icon": "navigation", "text": "34% of users leave before completing the flow after errors" },
+      { "icon": "time", "text": "Error recovery adds 45s to the onboarding process" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Error Prevention",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 560,
+      "deadClicks": 430,
+      "uTurns": 740
+    }
+  },
+  {
+    "id": "ISS-006",
+    "title": "Navigation sidebar collapses without persist preference on page reload",
+    "severity": "high",
+    "page": "Dashboard",
+    "component": "NavigationSidebar",
+    "affectedUsers": 6200,
+    "trend": -2,
+    "diagnosis": "The sidebar collapse state is not persisted across sessions or page reloads. Users who prefer the expanded sidebar must re-expand it on every visit. This violates Jakob's Law because users expect preference persistence based on their experience with comparable tools.",
+    "recommendation": [
+      "Persist sidebar state in localStorage or user preferences API",
+      "Restore the previous sidebar state on page load",
+      "Add a brief transition animation so the state change feels intentional"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce unnecessary sidebar toggles by ~80% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-09",
+    "lastDetected": "2026-03-07",
+    "status": "monitoring",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-015"],
+    "position": { "x": 8, "y": 50 },
+    "userBehavior": [
+      { "icon": "click", "text": "Users re-expand sidebar 4.2 times per session on average" },
+      { "icon": "time", "text": "1.8s wasted per sidebar re-expansion interaction" },
+      { "icon": "navigation", "text": "Power users are 3x more likely to encounter this" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Jakob's Law",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 310,
+      "uTurns": 280
+    }
+  },
+  {
+    "id": "ISS-007",
+    "title": "Task card action buttons are too small for reliable touch and pointer targeting",
+    "severity": "high",
+    "page": "Task Board",
+    "component": "TaskCard",
+    "affectedUsers": 7100,
+    "trend": 6,
+    "diagnosis": "The action buttons on task cards (edit, archive, assign) are 18x18px, falling well below the recommended 44x44px minimum touch target per WCAG 2.5.5. Per Fitts's Law, the small target size combined with close proximity results in frequent mis-taps. Users are triggering the wrong action 22% of the time.",
+    "recommendation": [
+      "Increase button touch targets to at least 44x44px with appropriate padding",
+      "Add sufficient spacing between adjacent action buttons (minimum 8px gap)",
+      "Consider grouping secondary actions under a single overflow menu"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce accidental action triggers by ~65% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-10",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "2.5.5",
+    "relatedIssueIds": ["ISS-002", "ISS-014"],
+    "position": { "x": 62, "y": 65 },
+    "userBehavior": [
+      { "icon": "click", "text": "22% of action button clicks trigger the wrong action" },
+      { "icon": "error", "text": "Undo action used 3.6x more frequently on Task Board" },
+      { "icon": "time", "text": "Wrong actions add 8s of recovery time per occurrence" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Fitts's Law",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 980,
+      "deadClicks": 1560
+    }
+  },
+  {
+    "id": "ISS-008",
+    "title": "Filter dropdown requires too many clicks to apply common filter combinations",
+    "severity": "high",
+    "page": "Task Board",
+    "component": "FilterDropdown",
+    "affectedUsers": 4800,
+    "trend": 4,
+    "diagnosis": "Applying a common filter like 'My tasks, In Progress, Due this week' requires 7 clicks across 3 separate dropdown panels. Per Hick's Law, each dropdown presents 8-12 options without any indication of frequency or recency. The lack of saved filter presets means power users repeat this exact sequence dozens of times per week.",
+    "recommendation": [
+      "Add a saved/pinned filters feature for frequently used combinations",
+      "Show recently applied filters at the top of the dropdown",
+      "Allow multi-select within a single dropdown panel instead of sequential panels",
+      "Implement keyboard shortcuts for the top 3 most-used filter combos"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce clicks to apply common filters by ~50% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-18",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-003"],
+    "position": { "x": 90, "y": 15 },
+    "userBehavior": [
+      { "icon": "click", "text": "7 clicks required for common 3-filter combination" },
+      { "icon": "time", "text": "Power users spend 14s applying filters vs 3s benchmark" },
+      { "icon": "navigation", "text": "Same filter combination applied 12x per user per week" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Hick's Law",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 420,
+      "deadClicks": 290,
+      "scrollBouncing": 180
+    }
+  },
+  {
+    "id": "ISS-009",
+    "title": "Modal overlay does not trap focus, allowing tab navigation to hidden content",
+    "severity": "medium",
+    "page": "Project View",
+    "component": "Modal",
+    "affectedUsers": 2300,
+    "trend": 1,
+    "diagnosis": "When a modal is open, keyboard users can tab through to elements behind the overlay. Focus is not trapped within the modal boundary. This is a direct violation of WCAG 2.4.3 focus order and undermines the modal's purpose as an isolated interaction context.",
+    "recommendation": [
+      "Implement a focus trap that cycles through focusable elements within the modal",
+      "Return focus to the triggering element when the modal closes",
+      "Add aria-modal='true' and role='dialog' to the modal container"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce focus escapes from modals by ~90% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-14",
+    "lastDetected": "2026-03-08",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "2.4.3",
+    "relatedIssueIds": ["ISS-013"],
+    "position": { "x": 50, "y": 45 },
+    "userBehavior": [
+      { "icon": "navigation", "text": "Keyboard users tab out of modal in 18% of sessions" },
+      { "icon": "error", "text": "Screen reader users report confusion in 4 of 5 test sessions" },
+      { "icon": "click", "text": "2.1x more Escape key presses than modal close button clicks" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Accessibility (Focus Management)",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "deadClicks": 210,
+      "uTurns": 340
+    }
+  },
+  {
+    "id": "ISS-010",
+    "title": "Toggle switches lack visible labels, relying solely on position to convey state",
+    "severity": "medium",
+    "page": "Settings",
+    "component": "ToggleSwitch",
+    "affectedUsers": 3100,
+    "trend": 2,
+    "diagnosis": "Settings toggles communicate their on/off state only through position and a subtle color shift from gray to blue. Users with color vision deficiencies cannot reliably distinguish the states. This violates WCAG 1.4.1.",
+    "recommendation": [
+      "Add visible 'On'/'Off' text labels adjacent to each toggle",
+      "Include a checkmark icon in the 'on' state for redundant visual encoding",
+      "Ensure the toggle meets a minimum 3:1 contrast ratio in both states"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce settings misconfiguration by ~35% for users with color vision deficiency",
+    "firstDetected": "2026-02-20",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "1.4.1",
+    "relatedIssueIds": ["ISS-004", "ISS-016"],
+    "position": { "x": 92, "y": 33 },
+    "userBehavior": [
+      { "icon": "click", "text": "Toggle state reversed within 10s in 28% of interactions" },
+      { "icon": "error", "text": "Settings misconfiguration reports up 22% this month" },
+      { "icon": "time", "text": "Users with CVD spend 2x longer verifying toggle states" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Use of Color (WCAG 1.4.1)",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 390,
+      "deadClicks": 270
+    }
+  },
+  {
+    "id": "ISS-011",
+    "title": "Dashboard widget arrangement resets after browser refresh",
+    "severity": "medium",
+    "page": "Dashboard",
+    "component": "WidgetGrid",
+    "affectedUsers": 4200,
+    "trend": -1,
+    "diagnosis": "Users who customize their dashboard layout lose all changes on page refresh. The layout state is stored only in component memory with no persistence layer. This creates learned helplessness as users stop investing effort in customization.",
+    "recommendation": [
+      "Persist widget layout to the user preferences backend",
+      "Add a 'Reset to default' option so users feel safe experimenting",
+      "Show a brief confirmation toast when layout changes are saved"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce layout reset complaints by ~70% based on similar patterns across 847 analyzed interfaces",
+    "firstDetected": "2026-02-09",
+    "lastDetected": "2026-03-06",
+    "status": "monitoring",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-006"],
+    "position": { "x": 50, "y": 55 },
+    "userBehavior": [
+      { "icon": "click", "text": "Widget rearrangement attempts drop 80% after first reset" },
+      { "icon": "navigation", "text": "Users who lose layouts return to default 92% of the time" },
+      { "icon": "time", "text": "Custom layout creation takes 45s of invested effort" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "User Control and Freedom",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 240,
+      "scrollBouncing": 160
+    }
+  },
+  {
+    "id": "ISS-012",
+    "title": "Onboarding progress indicator does not communicate current step to screen readers",
+    "severity": "medium",
+    "page": "Onboarding",
+    "component": "ProgressStepper",
+    "affectedUsers": 1800,
+    "trend": 0,
+    "diagnosis": "The multi-step progress indicator is purely visual with no ARIA attributes to communicate step position or completion status. Screen reader users have no way to determine where they are in the flow or how many steps remain. This violates WCAG 1.3.1 and creates a disorienting experience.",
+    "recommendation": [
+      "Add aria-current='step' to the active step element",
+      "Include aria-label with step count, e.g., 'Step 2 of 4: Team Setup'",
+      "Use an ordered list (<ol>) for semantic step structure"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce screen reader navigation confusion by ~85% in onboarding",
+    "firstDetected": "2026-02-22",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "1.3.1",
+    "relatedIssueIds": ["ISS-001", "ISS-005"],
+    "position": { "x": 50, "y": 14 },
+    "userBehavior": [
+      { "icon": "navigation", "text": "Screen reader users can't determine current step position" },
+      { "icon": "time", "text": "Accessible onboarding takes 3.2x longer than visual flow" },
+      { "icon": "error", "text": "Step skipping errors occur in 40% of screen reader sessions" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Accessibility (Semantic Structure)",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "deadClicks": 180,
+      "uTurns": 290
+    }
+  },
+  {
+    "id": "ISS-013",
+    "title": "Notification badge count truncates at double digits, showing '9+' for any count above 9",
+    "severity": "medium",
+    "page": "Dashboard",
+    "component": "NotificationBadge",
+    "affectedUsers": 2900,
+    "trend": 3,
+    "diagnosis": "The notification badge displays '9+' for any count above 9, preventing users from gauging notification volume. This undermines the information scent principle; users cannot make informed decisions about whether to address notifications immediately.",
+    "recommendation": [
+      "Display exact counts up to 99, then show '99+'",
+      "Use size-adaptive badge that expands to fit the number",
+      "Consider a secondary indicator for notification urgency, not just volume"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce unnecessary notification panel opens by ~30%",
+    "firstDetected": "2026-02-25",
+    "lastDetected": "2026-03-09",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-009"],
+    "position": { "x": 92, "y": 5 },
+    "userBehavior": [
+      { "icon": "click", "text": "Notification panel opened 40% more by users with >9 notifications" },
+      { "icon": "time", "text": "Users check notifications 2x more when badge is ambiguous" },
+      { "icon": "navigation", "text": "Power users disable badge entirely due to lack of precision" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Information Scent",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 350,
+      "deadClicks": 410
+    }
+  },
+  {
+    "id": "ISS-014",
+    "title": "Task card labels use color alone to indicate priority level",
+    "severity": "medium",
+    "page": "Task Board",
+    "component": "PriorityLabel",
+    "affectedUsers": 3500,
+    "trend": 1,
+    "diagnosis": "Priority labels on task cards rely exclusively on color coding without text or icon differentiation. Approximately 8% of male users have some form of color vision deficiency and cannot distinguish between red and green priority labels. This violates WCAG 1.4.1.",
+    "recommendation": [
+      "Add text labels ('Urgent', 'High', 'Medium', 'Low') alongside color indicators",
+      "Include distinct icons for each priority level as secondary encoding",
+      "Ensure color pairs maintain a 3:1 contrast ratio against each other"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce priority misidentification by ~75% for colorblind users",
+    "firstDetected": "2026-02-16",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "1.4.1",
+    "relatedIssueIds": ["ISS-002", "ISS-007"],
+    "position": { "x": 42, "y": 80 },
+    "userBehavior": [
+      { "icon": "error", "text": "Priority misidentification rate: 31% for users with CVD" },
+      { "icon": "click", "text": "Priority re-assignment 2.4x more frequent from CVD users" },
+      { "icon": "time", "text": "Card triage takes 40% longer when color is only differentiator" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Use of Color (WCAG 1.4.1)",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "deadClicks": 520,
+      "scrollBouncing": 310
+    }
+  },
+  {
+    "id": "ISS-015",
+    "title": "Breadcrumb navigation missing on Project View sub-pages",
+    "severity": "medium",
+    "page": "Project View",
+    "component": "Breadcrumb",
+    "affectedUsers": 2700,
+    "trend": 2,
+    "diagnosis": "Project View sub-pages do not include breadcrumb navigation, leaving users without a clear sense of hierarchy. Users rely on the browser back button 4x more frequently on these pages.",
+    "recommendation": [
+      "Add breadcrumb navigation showing: Home > Project Name > Sub-page",
+      "Ensure breadcrumb links are keyboard accessible and properly labeled",
+      "Use aria-label='breadcrumb' on the nav container per WAI-ARIA practices"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce back-button reliance by ~50% on sub-pages",
+    "firstDetected": "2026-02-28",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": true,
+    "wcagCriteria": "2.4.8",
+    "relatedIssueIds": ["ISS-006"],
+    "position": { "x": 30, "y": 12 },
+    "userBehavior": [
+      { "icon": "navigation", "text": "Back button used 4x more on pages without breadcrumbs" },
+      { "icon": "time", "text": "Navigation between sub-pages takes 6s longer than with breadcrumbs" },
+      { "icon": "click", "text": "Users click sidebar nav 2.8x more as workaround" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Recognition over Recall",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "uTurns": 460,
+      "scrollBouncing": 190
+    }
+  },
+  {
+    "id": "ISS-016",
+    "title": "Notification preferences use ambiguous double-negative phrasing",
+    "severity": "low",
+    "page": "Settings",
+    "component": "NotificationPreferences",
+    "affectedUsers": 1200,
+    "trend": -1,
+    "diagnosis": "Notification settings use phrasing like 'Disable email notifications for non-critical updates' with a toggle, creating a double-negative cognitive trap.",
+    "recommendation": [
+      "Rewrite labels using positive, direct phrasing: 'Email me about critical updates'",
+      "Group notification channels (email, in-app, push) under each event type",
+      "Add a preview summary showing the effective result of current selections"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce notification misconfiguration by ~40%",
+    "firstDetected": "2026-03-01",
+    "lastDetected": "2026-03-09",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": ["ISS-004", "ISS-010"],
+    "position": { "x": 55, "y": 82 },
+    "userBehavior": [
+      { "icon": "click", "text": "Toggle state reversed within 30s in 18% of interactions" },
+      { "icon": "error", "text": "12% of support tickets are notification preference related" },
+      { "icon": "time", "text": "Average 22s spent parsing a single notification toggle" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Progressive Disclosure",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "rageClicks": 140,
+      "deadClicks": 90
+    }
+  },
+  {
+    "id": "ISS-017",
+    "title": "Team Members avatar tooltip has insufficient delay, triggering on accidental hover",
+    "severity": "low",
+    "page": "Team Members",
+    "component": "AvatarTooltip",
+    "affectedUsers": 890,
+    "trend": 0,
+    "diagnosis": "The tooltip on team member avatars has a 0ms hover delay, causing erratic appearance. Best practice is a 200-300ms entrance delay.",
+    "recommendation": [
+      "Add a 200-300ms hover delay before showing the tooltip",
+      "Implement a small exit delay (100ms) to prevent flicker when moving between avatars",
+      "Ensure the tooltip does not obscure the hovered element"
+    ],
+    "estimatedImpact": "Implementing these changes could reduce accidental tooltip triggers by ~80%",
+    "firstDetected": "2026-03-03",
+    "lastDetected": "2026-03-10",
+    "status": "open",
+    "wcagRelated": false,
+    "wcagCriteria": null,
+    "relatedIssueIds": [],
+    "position": { "x": 50, "y": 50 },
+    "userBehavior": [
+      { "icon": "click", "text": "Tooltip flickers 4.8 times per grid scroll on average" },
+      { "icon": "error", "text": "Tooltip obscures adjacent avatars in 60% of hover events" },
+      { "icon": "navigation", "text": "Users slow cursor movement significantly to avoid triggers" }
+    ],
+    "confidence": "medium",
+    "uxPrinciple": "Aesthetic and Minimalist Design",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "deadClicks": 120
+    }
+  },
+  {
+    "id": "ISS-018",
+    "title": "Empty state illustration on Dashboard lacks alt text",
+    "severity": "low",
+    "page": "Dashboard",
+    "component": "EmptyState",
+    "affectedUsers": 450,
+    "trend": -3,
+    "diagnosis": "The empty state illustration is a decorative SVG with no alt text or aria-label. Per WCAG 1.1.1, non-text content that conveys meaning requires a text alternative.",
+    "recommendation": [
+      "Add a descriptive alt attribute to the illustration, e.g., 'No projects yet'",
+      "If the image is purely decorative, add role='presentation' and alt='' to hide it from screen readers"
+    ],
+    "estimatedImpact": "Implementing these changes could eliminate 100% of missing alt text for empty state",
+    "firstDetected": "2026-03-05",
+    "lastDetected": "2026-03-08",
+    "status": "resolved",
+    "wcagRelated": true,
+    "wcagCriteria": "1.1.1",
+    "relatedIssueIds": [],
+    "position": { "x": 50, "y": 60 },
+    "userBehavior": [
+      { "icon": "navigation", "text": "Screen reader users skip past empty state entirely" },
+      { "icon": "error", "text": "No context provided for why the page appears empty" },
+      { "icon": "time", "text": "New users spend 5s more orienting on empty dashboard" }
+    ],
+    "confidence": "high",
+    "uxPrinciple": "Accessibility (Text Alternatives)",
+    "fixAvailable": false,
+    "frustrationSignals": {
+      "deadClicks": 60
+    }
+  }
+]
