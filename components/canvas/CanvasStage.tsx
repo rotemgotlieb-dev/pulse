@@ -20,6 +20,7 @@ type Issue = {
   severity: Severity;
   affectedUsers: number;
   position: { x: number; y: number };
+  peakDayOffset: number;
 };
 
 type StageProps = {
@@ -65,6 +66,7 @@ function TaskBoardSubstrate({
         severity: i.severity,
         affectedUsers: i.affectedUsers,
         position: i.position,
+        peakDayOffset: i.peakDayOffset,
       }));
   }, []);
 

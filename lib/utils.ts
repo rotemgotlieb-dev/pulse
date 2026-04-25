@@ -33,3 +33,22 @@ const INTENSITY: Record<Severity, number> = {
 export function severityIntensity(severity: Severity | string): number {
   return INTENSITY[severity as Severity] ?? 0.4;
 }
+
+/**
+ * Linear remap of `affectedUsers` against the set's min/max into the
+ * [minR, maxR] radius range. Single source of truth shared between the
+ * heatmap renderer and the diagnosis overlay so hover hit-targets line up
+ * with the painted zones.
+ */
+export function computeZoneRadius(
+  affectedUsers: number,
+  allAffectedUsers: number[],
+  minR = 80,
+  maxR = 140,
+): number {
+  const min = Math.min(...allAffectedUsers);
+  const max = Math.max(...allAffectedUsers);
+  if (max === min) return (minR + maxR) / 2;
+  const t = Math.min(1, Math.max(0, (affectedUsers - min) / (max - min)));
+  return minR + t * (maxR - minR);
+}

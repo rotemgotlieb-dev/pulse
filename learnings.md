@@ -172,3 +172,19 @@ The point of this file is to prevent re-debugging the same bug, re-trying a dead
 - pulse/learnings.md (this entry)
 
 ---
+
+## Session 2026-04-25b — Chat-side context drift caught
+
+### What happened
+Chat-side Claude wrote a Phase 3 do-over spec without checking current repo state. Phase 3 was already shipped at commit `379efe4` with materially different choices (`peakDayOffset` + gaussian vs hand-authored `intensityByDay`, 72px vs 80px scrubber, 0.15 alpha floor vs no floor).
+
+### What worked
+Claude Code paused and surfaced the conflict before overwriting shipped work. User confirmed Phase 3 stays canon and Phase 4 continues.
+
+### Lesson for future sessions
+When chat-side spec contradicts committed state, STOP and ask. Do not silently overwrite shipped work. Treat `git log` as ground truth, treat chat specs as proposals.
+
+### Files modified
+- pulse/learnings.md (this entry only)
+
+---

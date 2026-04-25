@@ -20,12 +20,27 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "1.4.3",
-    "relatedIssueIds": ["ISS-005", "ISS-012"],
-    "position": { "x": 50, "y": 85 },
+    "relatedIssueIds": [
+      "ISS-005",
+      "ISS-012"
+    ],
+    "position": {
+      "x": 50,
+      "y": 85
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Average 3.2 clicks before realizing the button is disabled" },
-      { "icon": "time", "text": "Users spend 12s longer on this step than expected" },
-      { "icon": "navigation", "text": "34% of users go back to the previous step after failing" }
+      {
+        "icon": "click",
+        "text": "Average 3.2 clicks before realizing the button is disabled"
+      },
+      {
+        "icon": "time",
+        "text": "Users spend 12s longer on this step than expected"
+      },
+      {
+        "icon": "navigation",
+        "text": "34% of users go back to the previous step after failing"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Visibility of System Status",
@@ -34,7 +49,8 @@
       "rageClicks": 847,
       "deadClicks": 1240,
       "uTurns": 512
-    }
+    },
+    "peakDayOffset": 6
   },
   {
     "id": "ISS-002",
@@ -56,12 +72,27 @@
     "status": "open",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-007", "ISS-014"],
-    "position": { "x": 50, "y": 50 },
+    "relatedIssueIds": [
+      "ISS-007",
+      "ISS-014"
+    ],
+    "position": {
+      "x": 50,
+      "y": 50
+    },
     "userBehavior": [
-      { "icon": "click", "text": "2.8 drag attempts per successful card move on average" },
-      { "icon": "error", "text": "42% of failed drags result in cards dropped into wrong columns" },
-      { "icon": "time", "text": "Task reorganization takes 3x longer than benchmark" }
+      {
+        "icon": "click",
+        "text": "2.8 drag attempts per successful card move on average"
+      },
+      {
+        "icon": "error",
+        "text": "42% of failed drags result in cards dropped into wrong columns"
+      },
+      {
+        "icon": "time",
+        "text": "Task reorganization takes 3x longer than benchmark"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Fitts's Law",
@@ -70,7 +101,8 @@
       "rageClicks": 623,
       "deadClicks": 1890,
       "scrollBouncing": 340
-    }
+    },
+    "peakDayOffset": 6
   },
   {
     "id": "ISS-003",
@@ -92,12 +124,26 @@
     "status": "open",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-008"],
-    "position": { "x": 62, "y": 35 },
+    "relatedIssueIds": [
+      "ISS-008"
+    ],
+    "position": {
+      "x": 62,
+      "y": 35
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Users reopen the date picker 2.4 times per date selection" },
-      { "icon": "time", "text": "18s average to set a due date vs 6s expected" },
-      { "icon": "error", "text": "67% of users encounter this on their first task creation" }
+      {
+        "icon": "click",
+        "text": "Users reopen the date picker 2.4 times per date selection"
+      },
+      {
+        "icon": "time",
+        "text": "18s average to set a due date vs 6s expected"
+      },
+      {
+        "icon": "error",
+        "text": "67% of users encounter this on their first task creation"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "User Control and Freedom",
@@ -106,7 +152,8 @@
       "rageClicks": 1120,
       "deadClicks": 680,
       "uTurns": 890
-    }
+    },
+    "peakDayOffset": 4
   },
   {
     "id": "ISS-004",
@@ -129,12 +176,27 @@
     "status": "open",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-010", "ISS-016"],
-    "position": { "x": 55, "y": 50 },
+    "relatedIssueIds": [
+      "ISS-010",
+      "ISS-016"
+    ],
+    "position": {
+      "x": 55,
+      "y": 50
+    },
     "userBehavior": [
-      { "icon": "navigation", "text": "Users scroll past their target setting 1.6 times on average" },
-      { "icon": "time", "text": "38s average to locate and change a setting vs 12s benchmark" },
-      { "icon": "click", "text": "Settings page has 2.1x more scroll events than any other page" }
+      {
+        "icon": "navigation",
+        "text": "Users scroll past their target setting 1.6 times on average"
+      },
+      {
+        "icon": "time",
+        "text": "38s average to locate and change a setting vs 12s benchmark"
+      },
+      {
+        "icon": "click",
+        "text": "Settings page has 2.1x more scroll events than any other page"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Miller's Law",
@@ -142,7 +204,8 @@
     "frustrationSignals": {
       "scrollBouncing": 920,
       "uTurns": 380
-    }
+    },
+    "peakDayOffset": 5
   },
   {
     "id": "ISS-005",
@@ -165,12 +228,27 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "3.3.1",
-    "relatedIssueIds": ["ISS-001", "ISS-012"],
-    "position": { "x": 50, "y": 68 },
+    "relatedIssueIds": [
+      "ISS-001",
+      "ISS-012"
+    ],
+    "position": {
+      "x": 50,
+      "y": 68
+    },
     "userBehavior": [
-      { "icon": "error", "text": "Average 2.4 form submissions before successful completion" },
-      { "icon": "navigation", "text": "34% of users leave before completing the flow after errors" },
-      { "icon": "time", "text": "Error recovery adds 45s to the onboarding process" }
+      {
+        "icon": "error",
+        "text": "Average 2.4 form submissions before successful completion"
+      },
+      {
+        "icon": "navigation",
+        "text": "34% of users leave before completing the flow after errors"
+      },
+      {
+        "icon": "time",
+        "text": "Error recovery adds 45s to the onboarding process"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Error Prevention",
@@ -179,7 +257,8 @@
       "rageClicks": 560,
       "deadClicks": 430,
       "uTurns": 740
-    }
+    },
+    "peakDayOffset": 4
   },
   {
     "id": "ISS-006",
@@ -201,12 +280,26 @@
     "status": "monitoring",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-015"],
-    "position": { "x": 8, "y": 50 },
+    "relatedIssueIds": [
+      "ISS-015"
+    ],
+    "position": {
+      "x": 8,
+      "y": 50
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Users re-expand sidebar 4.2 times per session on average" },
-      { "icon": "time", "text": "1.8s wasted per sidebar re-expansion interaction" },
-      { "icon": "navigation", "text": "Power users are 3x more likely to encounter this" }
+      {
+        "icon": "click",
+        "text": "Users re-expand sidebar 4.2 times per session on average"
+      },
+      {
+        "icon": "time",
+        "text": "1.8s wasted per sidebar re-expansion interaction"
+      },
+      {
+        "icon": "navigation",
+        "text": "Power users are 3x more likely to encounter this"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Jakob's Law",
@@ -214,7 +307,8 @@
     "frustrationSignals": {
       "rageClicks": 310,
       "uTurns": 280
-    }
+    },
+    "peakDayOffset": 5
   },
   {
     "id": "ISS-007",
@@ -236,12 +330,27 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "2.5.5",
-    "relatedIssueIds": ["ISS-002", "ISS-014"],
-    "position": { "x": 62, "y": 65 },
+    "relatedIssueIds": [
+      "ISS-002",
+      "ISS-014"
+    ],
+    "position": {
+      "x": 62,
+      "y": 65
+    },
     "userBehavior": [
-      { "icon": "click", "text": "22% of action button clicks trigger the wrong action" },
-      { "icon": "error", "text": "Undo action used 3.6x more frequently on Task Board" },
-      { "icon": "time", "text": "Wrong actions add 8s of recovery time per occurrence" }
+      {
+        "icon": "click",
+        "text": "22% of action button clicks trigger the wrong action"
+      },
+      {
+        "icon": "error",
+        "text": "Undo action used 3.6x more frequently on Task Board"
+      },
+      {
+        "icon": "time",
+        "text": "Wrong actions add 8s of recovery time per occurrence"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Fitts's Law",
@@ -249,7 +358,8 @@
     "frustrationSignals": {
       "rageClicks": 980,
       "deadClicks": 1560
-    }
+    },
+    "peakDayOffset": 6
   },
   {
     "id": "ISS-008",
@@ -272,12 +382,26 @@
     "status": "open",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-003"],
-    "position": { "x": 90, "y": 15 },
+    "relatedIssueIds": [
+      "ISS-003"
+    ],
+    "position": {
+      "x": 90,
+      "y": 15
+    },
     "userBehavior": [
-      { "icon": "click", "text": "7 clicks required for common 3-filter combination" },
-      { "icon": "time", "text": "Power users spend 14s applying filters vs 3s benchmark" },
-      { "icon": "navigation", "text": "Same filter combination applied 12x per user per week" }
+      {
+        "icon": "click",
+        "text": "7 clicks required for common 3-filter combination"
+      },
+      {
+        "icon": "time",
+        "text": "Power users spend 14s applying filters vs 3s benchmark"
+      },
+      {
+        "icon": "navigation",
+        "text": "Same filter combination applied 12x per user per week"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Hick's Law",
@@ -286,7 +410,8 @@
       "rageClicks": 420,
       "deadClicks": 290,
       "scrollBouncing": 180
-    }
+    },
+    "peakDayOffset": 5
   },
   {
     "id": "ISS-009",
@@ -308,12 +433,26 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "2.4.3",
-    "relatedIssueIds": ["ISS-013"],
-    "position": { "x": 50, "y": 45 },
+    "relatedIssueIds": [
+      "ISS-013"
+    ],
+    "position": {
+      "x": 50,
+      "y": 45
+    },
     "userBehavior": [
-      { "icon": "navigation", "text": "Keyboard users tab out of modal in 18% of sessions" },
-      { "icon": "error", "text": "Screen reader users report confusion in 4 of 5 test sessions" },
-      { "icon": "click", "text": "2.1x more Escape key presses than modal close button clicks" }
+      {
+        "icon": "navigation",
+        "text": "Keyboard users tab out of modal in 18% of sessions"
+      },
+      {
+        "icon": "error",
+        "text": "Screen reader users report confusion in 4 of 5 test sessions"
+      },
+      {
+        "icon": "click",
+        "text": "2.1x more Escape key presses than modal close button clicks"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Accessibility (Focus Management)",
@@ -321,7 +460,8 @@
     "frustrationSignals": {
       "deadClicks": 210,
       "uTurns": 340
-    }
+    },
+    "peakDayOffset": 4
   },
   {
     "id": "ISS-010",
@@ -343,12 +483,27 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "1.4.1",
-    "relatedIssueIds": ["ISS-004", "ISS-016"],
-    "position": { "x": 92, "y": 33 },
+    "relatedIssueIds": [
+      "ISS-004",
+      "ISS-016"
+    ],
+    "position": {
+      "x": 92,
+      "y": 33
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Toggle state reversed within 10s in 28% of interactions" },
-      { "icon": "error", "text": "Settings misconfiguration reports up 22% this month" },
-      { "icon": "time", "text": "Users with CVD spend 2x longer verifying toggle states" }
+      {
+        "icon": "click",
+        "text": "Toggle state reversed within 10s in 28% of interactions"
+      },
+      {
+        "icon": "error",
+        "text": "Settings misconfiguration reports up 22% this month"
+      },
+      {
+        "icon": "time",
+        "text": "Users with CVD spend 2x longer verifying toggle states"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Use of Color (WCAG 1.4.1)",
@@ -356,7 +511,8 @@
     "frustrationSignals": {
       "rageClicks": 390,
       "deadClicks": 270
-    }
+    },
+    "peakDayOffset": 6
   },
   {
     "id": "ISS-011",
@@ -378,12 +534,26 @@
     "status": "monitoring",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-006"],
-    "position": { "x": 50, "y": 55 },
+    "relatedIssueIds": [
+      "ISS-006"
+    ],
+    "position": {
+      "x": 50,
+      "y": 55
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Widget rearrangement attempts drop 80% after first reset" },
-      { "icon": "navigation", "text": "Users who lose layouts return to default 92% of the time" },
-      { "icon": "time", "text": "Custom layout creation takes 45s of invested effort" }
+      {
+        "icon": "click",
+        "text": "Widget rearrangement attempts drop 80% after first reset"
+      },
+      {
+        "icon": "navigation",
+        "text": "Users who lose layouts return to default 92% of the time"
+      },
+      {
+        "icon": "time",
+        "text": "Custom layout creation takes 45s of invested effort"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "User Control and Freedom",
@@ -391,7 +561,8 @@
     "frustrationSignals": {
       "rageClicks": 240,
       "scrollBouncing": 160
-    }
+    },
+    "peakDayOffset": 2
   },
   {
     "id": "ISS-012",
@@ -413,12 +584,27 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "1.3.1",
-    "relatedIssueIds": ["ISS-001", "ISS-005"],
-    "position": { "x": 50, "y": 14 },
+    "relatedIssueIds": [
+      "ISS-001",
+      "ISS-005"
+    ],
+    "position": {
+      "x": 50,
+      "y": 14
+    },
     "userBehavior": [
-      { "icon": "navigation", "text": "Screen reader users can't determine current step position" },
-      { "icon": "time", "text": "Accessible onboarding takes 3.2x longer than visual flow" },
-      { "icon": "error", "text": "Step skipping errors occur in 40% of screen reader sessions" }
+      {
+        "icon": "navigation",
+        "text": "Screen reader users can't determine current step position"
+      },
+      {
+        "icon": "time",
+        "text": "Accessible onboarding takes 3.2x longer than visual flow"
+      },
+      {
+        "icon": "error",
+        "text": "Step skipping errors occur in 40% of screen reader sessions"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Accessibility (Semantic Structure)",
@@ -426,7 +612,8 @@
     "frustrationSignals": {
       "deadClicks": 180,
       "uTurns": 290
-    }
+    },
+    "peakDayOffset": 3
   },
   {
     "id": "ISS-013",
@@ -448,12 +635,26 @@
     "status": "open",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-009"],
-    "position": { "x": 92, "y": 5 },
+    "relatedIssueIds": [
+      "ISS-009"
+    ],
+    "position": {
+      "x": 92,
+      "y": 5
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Notification panel opened 40% more by users with >9 notifications" },
-      { "icon": "time", "text": "Users check notifications 2x more when badge is ambiguous" },
-      { "icon": "navigation", "text": "Power users disable badge entirely due to lack of precision" }
+      {
+        "icon": "click",
+        "text": "Notification panel opened 40% more by users with >9 notifications"
+      },
+      {
+        "icon": "time",
+        "text": "Users check notifications 2x more when badge is ambiguous"
+      },
+      {
+        "icon": "navigation",
+        "text": "Power users disable badge entirely due to lack of precision"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Information Scent",
@@ -461,7 +662,8 @@
     "frustrationSignals": {
       "rageClicks": 350,
       "deadClicks": 410
-    }
+    },
+    "peakDayOffset": 6
   },
   {
     "id": "ISS-014",
@@ -483,12 +685,27 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "1.4.1",
-    "relatedIssueIds": ["ISS-002", "ISS-007"],
-    "position": { "x": 42, "y": 80 },
+    "relatedIssueIds": [
+      "ISS-002",
+      "ISS-007"
+    ],
+    "position": {
+      "x": 42,
+      "y": 80
+    },
     "userBehavior": [
-      { "icon": "error", "text": "Priority misidentification rate: 31% for users with CVD" },
-      { "icon": "click", "text": "Priority re-assignment 2.4x more frequent from CVD users" },
-      { "icon": "time", "text": "Card triage takes 40% longer when color is only differentiator" }
+      {
+        "icon": "error",
+        "text": "Priority misidentification rate: 31% for users with CVD"
+      },
+      {
+        "icon": "click",
+        "text": "Priority re-assignment 2.4x more frequent from CVD users"
+      },
+      {
+        "icon": "time",
+        "text": "Card triage takes 40% longer when color is only differentiator"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Use of Color (WCAG 1.4.1)",
@@ -496,7 +713,8 @@
     "frustrationSignals": {
       "deadClicks": 520,
       "scrollBouncing": 310
-    }
+    },
+    "peakDayOffset": 3
   },
   {
     "id": "ISS-015",
@@ -518,12 +736,26 @@
     "status": "open",
     "wcagRelated": true,
     "wcagCriteria": "2.4.8",
-    "relatedIssueIds": ["ISS-006"],
-    "position": { "x": 30, "y": 12 },
+    "relatedIssueIds": [
+      "ISS-006"
+    ],
+    "position": {
+      "x": 30,
+      "y": 12
+    },
     "userBehavior": [
-      { "icon": "navigation", "text": "Back button used 4x more on pages without breadcrumbs" },
-      { "icon": "time", "text": "Navigation between sub-pages takes 6s longer than with breadcrumbs" },
-      { "icon": "click", "text": "Users click sidebar nav 2.8x more as workaround" }
+      {
+        "icon": "navigation",
+        "text": "Back button used 4x more on pages without breadcrumbs"
+      },
+      {
+        "icon": "time",
+        "text": "Navigation between sub-pages takes 6s longer than with breadcrumbs"
+      },
+      {
+        "icon": "click",
+        "text": "Users click sidebar nav 2.8x more as workaround"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Recognition over Recall",
@@ -531,7 +763,8 @@
     "frustrationSignals": {
       "uTurns": 460,
       "scrollBouncing": 190
-    }
+    },
+    "peakDayOffset": 2
   },
   {
     "id": "ISS-016",
@@ -553,12 +786,27 @@
     "status": "open",
     "wcagRelated": false,
     "wcagCriteria": null,
-    "relatedIssueIds": ["ISS-004", "ISS-010"],
-    "position": { "x": 55, "y": 82 },
+    "relatedIssueIds": [
+      "ISS-004",
+      "ISS-010"
+    ],
+    "position": {
+      "x": 55,
+      "y": 82
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Toggle state reversed within 30s in 18% of interactions" },
-      { "icon": "error", "text": "12% of support tickets are notification preference related" },
-      { "icon": "time", "text": "Average 22s spent parsing a single notification toggle" }
+      {
+        "icon": "click",
+        "text": "Toggle state reversed within 30s in 18% of interactions"
+      },
+      {
+        "icon": "error",
+        "text": "12% of support tickets are notification preference related"
+      },
+      {
+        "icon": "time",
+        "text": "Average 22s spent parsing a single notification toggle"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Progressive Disclosure",
@@ -566,7 +814,8 @@
     "frustrationSignals": {
       "rageClicks": 140,
       "deadClicks": 90
-    }
+    },
+    "peakDayOffset": 1
   },
   {
     "id": "ISS-017",
@@ -589,18 +838,31 @@
     "wcagRelated": false,
     "wcagCriteria": null,
     "relatedIssueIds": [],
-    "position": { "x": 50, "y": 50 },
+    "position": {
+      "x": 50,
+      "y": 50
+    },
     "userBehavior": [
-      { "icon": "click", "text": "Tooltip flickers 4.8 times per grid scroll on average" },
-      { "icon": "error", "text": "Tooltip obscures adjacent avatars in 60% of hover events" },
-      { "icon": "navigation", "text": "Users slow cursor movement significantly to avoid triggers" }
+      {
+        "icon": "click",
+        "text": "Tooltip flickers 4.8 times per grid scroll on average"
+      },
+      {
+        "icon": "error",
+        "text": "Tooltip obscures adjacent avatars in 60% of hover events"
+      },
+      {
+        "icon": "navigation",
+        "text": "Users slow cursor movement significantly to avoid triggers"
+      }
     ],
     "confidence": "medium",
     "uxPrinciple": "Aesthetic and Minimalist Design",
     "fixAvailable": false,
     "frustrationSignals": {
       "deadClicks": 120
-    }
+    },
+    "peakDayOffset": 5
   },
   {
     "id": "ISS-018",
@@ -622,17 +884,30 @@
     "wcagRelated": true,
     "wcagCriteria": "1.1.1",
     "relatedIssueIds": [],
-    "position": { "x": 50, "y": 60 },
+    "position": {
+      "x": 50,
+      "y": 60
+    },
     "userBehavior": [
-      { "icon": "navigation", "text": "Screen reader users skip past empty state entirely" },
-      { "icon": "error", "text": "No context provided for why the page appears empty" },
-      { "icon": "time", "text": "New users spend 5s more orienting on empty dashboard" }
+      {
+        "icon": "navigation",
+        "text": "Screen reader users skip past empty state entirely"
+      },
+      {
+        "icon": "error",
+        "text": "No context provided for why the page appears empty"
+      },
+      {
+        "icon": "time",
+        "text": "New users spend 5s more orienting on empty dashboard"
+      }
     ],
     "confidence": "high",
     "uxPrinciple": "Accessibility (Text Alternatives)",
     "fixAvailable": false,
     "frustrationSignals": {
       "deadClicks": 60
-    }
+    },
+    "peakDayOffset": 0
   }
 ]

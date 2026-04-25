@@ -36,6 +36,8 @@ export type HotZone = {
   affectedUsers: number;
   /** 0–100 percentages relative to the heatmap container. */
   position: { x: number; y: number };
+  /** Day this zone peaks. 0 = leftmost (6 days ago), 6 = rightmost (today). */
+  peakDayOffset: number;
 };
 
 type Props = {
@@ -150,10 +152,6 @@ function hashId(id: string): number {
 function phaseFromId(id: string): number {
   return (hashId(id) % 1000) / 1000;
 }
-function peakDayFromId(id: string): number {
-  // 0 = leftmost (6 days ago), 6 = rightmost (today)
-  return hashId(id) % 7;
-}
 
 /* Linear remap: clamp(input ∈ [iMin, iMax]) → [oMin, oMax]. */
 function remap(v: number, iMin: number, iMax: number, oMin: number, oMax: number) {
@@ -199,10 +197,9 @@ export function HeatmapLayer({
     const userMin = Math.min(...zones.map((z) => z.affectedUsers));
     const userMax = Math.max(...zones.map((z) => z.affectedUsers));
     const prepared = zones.map((z) => {
-      const peakDay = peakDayFromId(z.id);
-      // peakDay 0 = 6-days-ago day → centered at noon ⇒ 156 h ago
-      // peakDay 6 = today           → centered at noon ⇒ 12  h ago
-      const peakHoursAgo = (6 - peakDay) * 24 + 12;
+      // peakDayOffset 0 = 6-days-ago day → centered at noon ⇒ 156 h ago
+      // peakDayOffset 6 = today           → centered at noon ⇒ 12  h ago
+      const peakHoursAgo = (6 - z.peakDayOffset) * 24 + 12;
       return {
         ...z,
         baseIntensity: severityIntensity(z.severity),
