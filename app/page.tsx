@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Activity, Layers, FileText } from "lucide-react";
 import issuesData from "@/data/issues.json";
 import { getSeverityColor, type Severity } from "@/lib/utils";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
+import { Scrubber } from "@/components/scrubber/Scrubber";
 
 type Issue = {
   id: string;
@@ -39,12 +40,18 @@ function formatUsers(n: number): string {
 
 export default function Home() {
   const [activePage, setActivePage] = useState<Page>("Task Board");
+  // Time scrubber state — hours ago. 0 = now, 168 = 7 days ago.
+  const [currentTime, setCurrentTime] = useState(0);
+  const [isScrubbing, setIsScrubbing] = useState(false);
 
   const topFriction = useMemo<Issue[]>(() => {
     return (issuesData as Issue[])
       .filter((i) => i.page === activePage)
       .slice(0, 3);
   }, [activePage]);
+
+  const onScrubStart = useCallback(() => setIsScrubbing(true), []);
+  const onScrubEnd = useCallback(() => setIsScrubbing(false), []);
 
   return (
     <div className="min-h-screen bg-paper text-ink flex">
@@ -61,8 +68,17 @@ export default function Home() {
 
           <div className="mt-8 side-grid">
             <div>
-              <Canvas activePage={activePage} />
-              <ScrubberPlaceholder />
+              <Canvas
+                activePage={activePage}
+                currentTime={currentTime}
+                isDragging={isScrubbing}
+              />
+              <Scrubber
+                value={currentTime}
+                onChange={setCurrentTime}
+                onDragStart={onScrubStart}
+                onDragEnd={onScrubEnd}
+              />
             </div>
 
             <FrictionPanel activePage={activePage} issues={topFriction} />
@@ -254,7 +270,15 @@ function PageTabs({
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
-function Canvas({ activePage }: { activePage: Page }) {
+function Canvas({
+  activePage,
+  currentTime,
+  isDragging,
+}: {
+  activePage: Page;
+  currentTime: number;
+  isDragging: boolean;
+}) {
   const isSubstrate = activePage === "Task Board";
   return (
     <div
@@ -269,32 +293,11 @@ function Canvas({ activePage }: { activePage: Page }) {
         overflow: "hidden",
       }}
     >
-      <CanvasStage activePage={activePage} />
-    </div>
-  );
-}
-
-function ScrubberPlaceholder() {
-  return (
-    <div
-      className="mt-4 grid place-items-center"
-      style={{
-        height: 56,
-        background: "var(--warm-gray-50)",
-        borderRadius: "var(--radius-lg)",
-      }}
-    >
-      <span
-        style={{
-          fontFamily: "var(--font-mono), monospace",
-          fontSize: 12,
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-          color: "var(--slate)",
-        }}
-      >
-        scrubber mounts here
-      </span>
+      <CanvasStage
+        activePage={activePage}
+        currentTime={currentTime}
+        isDragging={isDragging}
+      />
     </div>
   );
 }

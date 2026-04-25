@@ -124,3 +124,51 @@ The point of this file is to prevent re-debugging the same bug, re-trying a dead
 - pulse/learnings.md (this entry; also corrected prior session's git note)
 
 ---
+
+## Session 2026-04-25 — Phase 3: Time scrubber + heatmap morph
+
+### What was attempted
+- Committed Phase 2 as `a946588` ("Phase 2: Task Board wireframe + heatmap + heartbeat") on `rebuild/observatory`.
+- Built `components/scrubber/Scrubber.tsx`: 72 px strip with `--warm-gray-50` fill, 1 px `--warm-gray-100` border, 20 px radius. 7 day ticks evenly spaced inside 28 px padding, mono 10 px slate labels derived from `new Date()` (today minus 0..6 days). 28 px circular handle on the line, `--cream` fill + 1 px `--warm-gray-100` border + `--shadow-card`, focus ring at `rgba(--accent, .35)`. Floating mono caption only while dragging — `WD DD — HH:MM` derived from `Date.now() - hoursAgo*3.6e6`.
+- Pointer events (not mouse-only): `pointerdown/move/up/cancel` with `setPointerCapture`. Click-or-press on the strip jumps the handle there; release snaps to the nearest hour (168 positions). Keyboard: `role="slider"`, `aria-valuemin/max/now`, `aria-valuetext` = formatted timestamp, ←/↓ → +1 h, →/↑ → −1 h, Shift × 24, Home/End → ends.
+- Wired `currentTime` (hours-ago, 0..168) + `isDragging` state into `app/page.tsx` and threaded through `Canvas` → `CanvasStage` → `HeatmapLayer`. Replaced `ScrubberPlaceholder` with `<Scrubber />`.
+- Modified `components/canvas/HeatmapLayer.tsx`: added `peakDayFromId(id) % 7` (reuses `hashId`), `peakHoursAgo = (6 - peakDay)*24 + 12` (centered at noon of the peak day), gaussian `exp(-(currentHours - peakHours)² / (2·18²))`, intensity = clamp(`severityIntensity * gaussian`, 0.15, 1.0). Per-zone `displayed[]` lerp toward `target` with τ ≈ 40 ms (≈120 ms to settle, 1 − exp(−dt/τ) per frame); during `isDragging=true` the lerp is bypassed and the displayed value snaps to target. The heartbeat composes on top: `scale = 1.015 + 0.015·sin(...)` and `opacity = 0.96 + 0.04·sin(...)` keep running independent of drag state.
+- Made the `prefers-reduced-motion` branch still respond to scrubber moves: a lightweight rAF tick that re-renders only when `currentTimeRef` actually changes (no continuous heartbeat).
+- Captured `_review/phase-03-1440.png`, `_review/phase-03-mid.png`, and an 8.7 s `_review/phase-03-scrub.mov` (Playwright video → ffmpeg `-sseof -8.7` to drop the page-load tail).
+
+### What worked
+- **Refs-mirroring props for the rAF loop.** The useEffect deps stayed `[zones, minRadius, maxRadius]` as before; `currentTime` and `isDragging` are written to refs at top-of-render, and the loop reads `currentTimeRef.current` each tick. This avoids tearing down the canvas + LUT every time the slider moves (which would also reset the heartbeat phase clock).
+- **Critically-damped intensity lerp.** Frame-time-aware `1 − exp(−dt/τ)` rather than a fixed per-frame fraction — same perceptual settle (~120 ms) at 30, 60, or 120 fps, so the snap-back-to-rest after release looks the same on any display.
+- **Single shared `xCalc`** for both handle and floating caption keeps them locked together visually as the value updates — no risk of half-frame drift between handle position and caption position.
+- **Click-on-track jumps the handle.** Both the handle and bare track use the same wrapper for pointer events (handle is a focus-only `div role="slider"`, not a button), so a click anywhere on the strip drags from that point. Saves a hidden interaction lesson.
+- **Playwright keyboard for the mid-shot.** Focused the slider then `Shift+ArrowLeft × 3` and verified `aria-valuenow=72` before snapping. Beats parsing visual layout to compute pixel coordinates, and incidentally exercises the keyboard accessibility path so the screenshot test doubles as an a11y smoke check.
+- **`-sseof -8.7` ffmpeg trim.** Playwright video records from context-create, not from page-event, so the raw `.webm` is full of page-load. `-sseof` slices from end without needing to track timestamps.
+
+### What broke / what to know
+- **The "today" default looks sparse.** Per spec the curve is `severityIntensity · gauss(σ=18 h)` clamped to `[0.15, 1.0]`. With σ=18 h, a zone is bright only within ~24 h of its peak. Peak days are `hash(id) % 7` — for the 5 Task Board zones, this happens to land mostly outside today, so the **default landing state shows mostly the 0.15 floor** with one or two faint blooms. Mid-shot (3 days ago) blooms two zones strongly — so the morph is clearly visible — but the user lands on the sparsest frame. Two fixes for next session if a stronger first impression is wanted:
+  1. **Lift the floor proportional to severity** — e.g., `intensity = baseSev · (0.4 + 0.6 · gauss)`, clamped. Critical zones stay readable at all times; low zones still fade.
+  2. **Move peak days into `issues.json`** as a `peakDayOffset` field. Designers hand-place which zones bloom on which day instead of letting the hash decide. The hash approach was fine for "does the morph work", but for narrative control this should be data-driven.
+  Either is one small change.
+- **Spec says "8 sec slow drag" — first capture was 18.7 s.** I forgot Playwright video starts at `newContext()`, not at `page.goto()`. Fixed with `-sseof`. Lesson: any Playwright-recorded `.mov` with a meaningful start time needs either ffmpeg trim or an explicit screen-record approach.
+- **`.mjs` does not understand TypeScript syntax.** First version of `record-scrub.mjs` had a `as HTMLElement | null` assertion in a `page.evaluate(() => ...)` callback. The arrow body is a string the bundler doesn't see — Node parses it as plain JS and chokes on `as`. Lesson: keep `page.evaluate` bodies in pure JS even when the surrounding script is "TypeScript-ish".
+- **Variation evaluation (per the spec's note).** Not static — comparing `phase-03-1440.png` (now) and `phase-03-mid.png` (3 days ago) shows two zones that were nearly invisible blooming into clear coral/orange peaks at the mid position. The σ=18 h curve is sharp enough. The "sparse today" issue is not about the curve, it's about peak distribution (see above).
+
+### Lessons for next session
+- **Refs for props the rAF reads.** Whenever a continuously-animating effect needs to read prop values without restarting, mirror those props into refs. The pattern is small but load-bearing.
+- **Frame-time-aware easing > fixed-step.** `1 − exp(−dt/τ)` reads identically on any display refresh rate; fixed-fraction lerps look snappy at 60 fps and sluggish at 30.
+- **Defaults are first impressions.** Even when an interaction works correctly, the *initial* state needs to hint at what the interaction will do. The current heatmap shows "scrub to discover" only after the user actually scrubs — a small floor lift would tell that story up front. Worth flagging at design review even if not changed yet.
+- **Trim raw Playwright video.** Default behavior produces a long tail. Either record only the interaction window (start/stop context around it) or trim with `-sseof`.
+
+### Files modified
+- pulse/components/scrubber/Scrubber.tsx (new)
+- pulse/components/canvas/HeatmapLayer.tsx (currentTime + isDragging props, gaussian targets, critically-damped lerp, reduced-motion branch responds to scrubs)
+- pulse/components/canvas/CanvasStage.tsx (props pass-through to HeatmapLayer)
+- pulse/app/page.tsx (lifted `currentTime` + `isScrubbing` state, replaced `ScrubberPlaceholder` with `<Scrubber />`)
+- pulse/_review/shoot-phase-03.mjs (new — captures both stills, blurs handle before mid shot)
+- pulse/_review/record-scrub.mjs (new — slow 8 s drag, ffmpeg `-sseof -8.7`)
+- pulse/_review/phase-03-1440.png (new — today/now)
+- pulse/_review/phase-03-mid.png (new — ~3 days ago)
+- pulse/_review/phase-03-scrub.mov (new — drag-to-start, 8.68 s)
+- pulse/learnings.md (this entry)
+
+---

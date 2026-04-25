@@ -18,6 +18,13 @@
  * Heartbeat: rAF loop, sine-driven scale (1.00–1.03) + opacity (0.92–1.00),
  * 2.4 s loop, per-zone phase offset hashed from issue.id so zones don't sync.
  * `prefers-reduced-motion: reduce` → render once at the cycle midpoint.
+ *
+ * Time morph (Phase 3): each zone has a peak day hashed from its id. Target
+ * intensity is a gaussian over hoursAgo with σ = 18 h (sharp enough that a
+ * day-wide drag visibly blooms / fades a zone). Off-peak floor is 0.15 so
+ * zones never fully disappear. During scrubber drag we render the target
+ * directly; on release we lerp displayed → target with τ ≈ 40 ms (≈120 ms
+ * to settle), composing on top of the heartbeat.
  */
 
 import { useEffect, useRef } from "react";
@@ -33,6 +40,10 @@ export type HotZone = {
 
 type Props = {
   zones: HotZone[];
+  /** Hours ago: 0 = now (rightmost on the scrubber), 168 = 7 days ago. */
+  currentTime?: number;
+  /** True while the user is dragging the scrubber — disables intensity easing. */
+  isDragging?: boolean;
   /** Range of zone radii in CSS pixels, scaled by affectedUsers in the set. */
   minRadius?: number;
   maxRadius?: number;
@@ -130,11 +141,18 @@ function readFrictionAnchors(): string[] {
   ];
 }
 
-/* Cheap deterministic hash of an issue id to a 0..1 phase offset. */
-function phaseFromId(id: string): number {
+/* Cheap deterministic hash; reused for phase + peak-day derivation. */
+function hashId(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  return ((h >>> 0) % 1000) / 1000;
+  return h >>> 0;
+}
+function phaseFromId(id: string): number {
+  return (hashId(id) % 1000) / 1000;
+}
+function peakDayFromId(id: string): number {
+  // 0 = leftmost (6 days ago), 6 = rightmost (today)
+  return hashId(id) % 7;
 }
 
 /* Linear remap: clamp(input ∈ [iMin, iMax]) → [oMin, oMax]. */
@@ -144,11 +162,28 @@ function remap(v: number, iMin: number, iMax: number, oMin: number, oMax: number
   return oMin + t * (oMax - oMin);
 }
 
+const SIGMA_HOURS = 18;
+const INTENSITY_FLOOR = 0.15;
+const INTENSITY_CEIL = 1.0;
+const EASE_TAU_S = 0.04; // ≈120 ms to settle (3 τ ⇒ 95 %)
+
 /* ─────────────────────────────────────────────────────────────────────── */
 
-export function HeatmapLayer({ zones, minRadius = 80, maxRadius = 140 }: Props) {
+export function HeatmapLayer({
+  zones,
+  currentTime = 0,
+  isDragging = false,
+  minRadius = 80,
+  maxRadius = 140,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Ref-mirrored props so the rAF loop sees the latest without re-binding.
+  const currentTimeRef = useRef(currentTime);
+  const isDraggingRef = useRef(isDragging);
+  currentTimeRef.current = currentTime;
+  isDraggingRef.current = isDragging;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -163,12 +198,26 @@ export function HeatmapLayer({ zones, minRadius = 80, maxRadius = 140 }: Props) 
     /* Pre-compute per-zone constants. */
     const userMin = Math.min(...zones.map((z) => z.affectedUsers));
     const userMax = Math.max(...zones.map((z) => z.affectedUsers));
-    const prepared = zones.map((z) => ({
-      ...z,
-      intensity: severityIntensity(z.severity),
-      baseRadius: remap(z.affectedUsers, userMin, userMax, minRadius, maxRadius),
-      phase: phaseFromId(z.id),
-    }));
+    const prepared = zones.map((z) => {
+      const peakDay = peakDayFromId(z.id);
+      // peakDay 0 = 6-days-ago day → centered at noon ⇒ 156 h ago
+      // peakDay 6 = today           → centered at noon ⇒ 12  h ago
+      const peakHoursAgo = (6 - peakDay) * 24 + 12;
+      return {
+        ...z,
+        baseIntensity: severityIntensity(z.severity),
+        baseRadius: remap(z.affectedUsers, userMin, userMax, minRadius, maxRadius),
+        phase: phaseFromId(z.id),
+        peakHoursAgo,
+      };
+    });
+
+    // Displayed intensity per zone (eased toward the time-morph target).
+    const displayed = prepared.map((z) => {
+      const diff = currentTimeRef.current - z.peakHoursAgo;
+      const g = Math.exp(-(diff * diff) / (2 * SIGMA_HOURS * SIGMA_HOURS));
+      return Math.min(INTENSITY_CEIL, Math.max(INTENSITY_FLOOR, z.baseIntensity * g));
+    });
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -202,8 +251,8 @@ export function HeatmapLayer({ zones, minRadius = 80, maxRadius = 140 }: Props) 
       if (r <= 0) return;
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
       for (let k = 0; k <= STOPS; k++) {
-        const rNorm = k / STOPS; // 0 = center, 1 = edge
-        const heat = (1 - rNorm) * intensity; // 0..intensity
+        const rNorm = k / STOPS;
+        const heat = (1 - rNorm) * intensity;
         const idx = Math.max(0, Math.min(255, Math.round(heat * 255)));
         const [R, G, B] = lut[idx];
         const a = heat * PEAK_ALPHA * heartbeatOpacity;
@@ -215,38 +264,76 @@ export function HeatmapLayer({ zones, minRadius = 80, maxRadius = 140 }: Props) 
       ctx.fill();
     };
 
-    const render = (tSec: number) => {
+    /** Compute the gaussian-filtered intensity target for a zone at hoursAgo. */
+    const targetIntensity = (z: typeof prepared[number], hoursAgo: number) => {
+      const diff = hoursAgo - z.peakHoursAgo;
+      const g = Math.exp(-(diff * diff) / (2 * SIGMA_HOURS * SIGMA_HOURS));
+      return Math.min(INTENSITY_CEIL, Math.max(INTENSITY_FLOOR, z.baseIntensity * g));
+    };
+
+    const render = (tSec: number, dt: number) => {
       ctx.clearRect(0, 0, cssW, cssH); // transparent — required for multiply blend
-      for (const z of prepared) {
+      const t = currentTimeRef.current;
+      const dragging = isDraggingRef.current;
+      const lerpK = dt > 0 ? 1 - Math.exp(-dt / EASE_TAU_S) : 1;
+
+      for (let i = 0; i < prepared.length; i++) {
+        const z = prepared[i];
+        const target = targetIntensity(z, t);
+
+        if (dragging) {
+          // Render directly during active drag — no ease lag.
+          displayed[i] = target;
+        } else {
+          displayed[i] += (target - displayed[i]) * lerpK;
+        }
+
         const cx = (z.position.x / 100) * cssW;
         const cy = (z.position.y / 100) * cssH;
         // Heartbeat: 2.4 s loop, scale 1.00–1.03, opacity 0.92–1.00
         const omega = (tSec / 2.4 + z.phase) * Math.PI * 2;
-        const sine = Math.sin(omega); // -1..1
+        const sine = Math.sin(omega);
         const scale = 1.015 + 0.015 * sine;
         const opacity = 0.96 + 0.04 * sine;
-        drawZone(cx, cy, z.baseRadius * scale, z.intensity, opacity);
+        drawZone(cx, cy, z.baseRadius * scale, displayed[i], opacity);
       }
     };
 
     let raf = 0;
     let start = 0;
+    let lastFrameMs = 0;
     const loop = (ts: number) => {
       if (!start) start = ts;
-      render((ts - start) / 1000);
+      const dt = lastFrameMs ? (ts - lastFrameMs) / 1000 : 1 / 60;
+      lastFrameMs = ts;
+      render((ts - start) / 1000, dt);
       raf = requestAnimationFrame(loop);
     };
 
     const ro = new ResizeObserver(() => {
       resize();
       // redraw immediately so a static frame is visible before the next rAF tick
-      if (reduced) render(0);
+      if (reduced) render(0, 0);
     });
     ro.observe(host);
 
     resize();
     if (reduced) {
-      render(0);
+      // Even with reduced motion we still want time-morph to apply when the
+      // scrubber moves — set up a lightweight "snap on prop change" loop.
+      render(0, 0);
+      let lastT = currentTimeRef.current;
+      const tick = () => {
+        if (currentTimeRef.current !== lastT) {
+          lastT = currentTimeRef.current;
+          for (let i = 0; i < prepared.length; i++) {
+            displayed[i] = targetIntensity(prepared[i], lastT);
+          }
+          render(0, 0);
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
     } else {
       raf = requestAnimationFrame(loop);
     }

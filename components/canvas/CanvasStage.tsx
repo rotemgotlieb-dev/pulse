@@ -22,9 +22,16 @@ type Issue = {
   position: { x: number; y: number };
 };
 
-export function CanvasStage({ activePage }: { activePage: string }) {
+type StageProps = {
+  activePage: string;
+  /** Hours ago: 0 = now, 168 = 7 days ago. */
+  currentTime?: number;
+  isDragging?: boolean;
+};
+
+export function CanvasStage({ activePage, currentTime = 0, isDragging = false }: StageProps) {
   if (activePage === "Task Board") {
-    return <TaskBoardSubstrate />;
+    return <TaskBoardSubstrate currentTime={currentTime} isDragging={isDragging} />;
   }
 
   return (
@@ -43,7 +50,13 @@ export function CanvasStage({ activePage }: { activePage: string }) {
   );
 }
 
-function TaskBoardSubstrate() {
+function TaskBoardSubstrate({
+  currentTime,
+  isDragging,
+}: {
+  currentTime: number;
+  isDragging: boolean;
+}) {
   const zones = useMemo<HotZone[]>(() => {
     return (issuesData as Issue[])
       .filter((i) => i.page === "Task Board")
@@ -65,7 +78,11 @@ function TaskBoardSubstrate() {
       <div style={{ position: "absolute", inset: 0 }}>
         <TaskBoardWireframe />
       </div>
-      <HeatmapLayer zones={zones} />
+      <HeatmapLayer
+        zones={zones}
+        currentTime={currentTime}
+        isDragging={isDragging}
+      />
     </div>
   );
 }
