@@ -1,50 +1,43 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono } from "next/font/google";
+import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { ThemeProvider } from "@/components/layout/ThemeProvider";
-import { SidebarProvider } from "@/components/layout/SidebarContext";
-import { MainContent } from "@/components/layout/MainContent";
-import { AskPulse } from "@/components/ai/AskPulse";
+
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-jetbrains",
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Pulse — AI UX Intelligence",
+  title: "Pulse — Living UX Observatory",
   description:
-    "AI-powered UX analytics that diagnoses why users struggle and generates design recommendations.",
+    "A living friction observatory — a real-time heatmap that pulses across your product's UI, with AI diagnoses one hover away.",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={jetbrainsMono.variable} suppressHydrationWarning>
-      <head>
-        {/* General Sans loaded via Fontshare CDN link — next/font doesn't support Fontshare */}
-        <link
-          href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="antialiased">
-        <ThemeProvider>
-          <SidebarProvider>
-            <div className="flex min-h-screen">
-              <Sidebar />
-              <MainContent>{children}</MainContent>
-            </div>
-            <AskPulse />
-          </SidebarProvider>
-        </ThemeProvider>
-      </body>
+    <html
+      lang="en"
+      className={`${geist.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="paper-rise">{children}</body>
     </html>
   );
 }

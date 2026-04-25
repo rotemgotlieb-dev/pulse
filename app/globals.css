@@ -1,235 +1,166 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Living Observatory tokens — light is primary; dark deferred.
+   Every variable in CLAUDE_pulse.md gets a CSS custom property here.
+   ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  /* Backgrounds */
-  --bg-app: #0D0D12;
-  --bg-card: #16161E;
-  --bg-hover: #1C1C28;
-  --bg-overlay: #22222E;
-
-  /* Accent */
-  --accent: #00E5C7;
-  --accent-dim: rgba(0, 229, 199, 0.1);
-  --accent-mid: rgba(0, 229, 199, 0.2);
-
-  /* Semantic */
-  --critical: #FF6B6B;
-  --critical-dim: rgba(255, 107, 107, 0.1);
-  --warning: #F5A623;
-  --warning-dim: rgba(245, 166, 35, 0.1);
-  --info: #6C9EFF;
-  --info-dim: rgba(108, 158, 255, 0.1);
+  /* Surfaces */
+  --paper:         #F7F6F2;
+  --cream:         #FFFDF8;
+  --warm-gray-50:  #EDEAE2;
+  --warm-gray-100: #DDD9CE;
 
   /* Text */
-  --text-primary: #E8E8ED;
-  --text-secondary: #8B8B9E;
-  --text-tertiary: #55556A;
+  --ink:      #1A1A1F;
+  --graphite: #5B5B66;
+  --slate:    #8F8F9E;
 
-  /* Borders */
-  --border-subtle: #1E1E2A;
-  --border-default: #2A2A3A;
+  /* Friction scale (heatmap LUT — semantic, do not re-theme) */
+  --friction-cool:   #6FCFBF;
+  --friction-warm:   #F5B34A;
+  --friction-hot:    #F07856;
+  --friction-molten: #C93E3E;
 
-  /* Spacing */
-  --sidebar-width: 240px;
-  --sidebar-collapsed: 64px;
-  --content-max: 1200px;
+  /* Severity (sparingly, only where semantic) */
+  --sev-critical: #C93E3E;
+  --sev-high:     #F07856;
+  --sev-medium:   #F5B34A;
+  --sev-low:      #6FCFBF;
+  --sev-info:     #5B8CFF;
 
-  /* Radius */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  /* Signature accent — the Pulse color */
+  --accent:     #F07856;
+  --accent-ink: #B8442A;
 
-  /* Animation */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-micro: 200ms;
-  --duration-page: 400ms;
-  --duration-score: 800ms;
-  --duration-chart: 600ms;
+  /* Spacing scale (4px base) */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  16px;
+  --space-4:  24px;
+  --space-5:  32px;
+  --space-6:  48px;
+  --space-7:  64px;
+  --space-8:  96px;
 
-  /* Mode flag */
-  --mode: dark;
-  --background: var(--bg-app);
-  --foreground: var(--text-primary);
-  --scan-line-color: var(--accent);
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  /* Shadows — warm, never black */
+  --shadow-card: 0 1px 2px rgba(40, 30, 20, 0.04), 0 8px 24px rgba(40, 30, 20, 0.06);
+  --shadow-float: 0 4px 12px rgba(40, 30, 20, 0.06), 0 16px 48px rgba(40, 30, 20, 0.10);
+
+  /* Motion — Apple SF Symbol ease */
+  --ease-base:    cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-micro:    140ms;
+  --dur-standard: 400ms;
+  --dur-heroic:   700ms;
+
+  /* Layout */
+  --rail-width:    64px;
+  --content-max:   1280px;
+  --side-panel-w:  320px;
 }
 
-[data-theme="light"] {
-  --bg-app: #F8F9FB;
-  --bg-card: #FFFFFF;
-  --bg-hover: #F0F1F3;
-  --bg-overlay: #E8E9EB;
-  --accent: #0DB5A0;
-  --accent-dim: rgba(13, 181, 160, 0.1);
-  --accent-mid: rgba(13, 181, 160, 0.2);
-  --critical: #E5534B;
-  --critical-dim: rgba(229, 83, 75, 0.08);
-  --warning: #D4940A;
-  --warning-dim: rgba(212, 148, 10, 0.08);
-  --info: #4A7FE5;
-  --info-dim: rgba(74, 127, 229, 0.08);
-  --text-primary: #111827;
-  --text-secondary: #6B7280;
-  --text-tertiary: #9CA3AF;
-  --border-subtle: #E5E7EB;
-  --border-default: #D1D5DB;
-  --mode: light;
-  --background: var(--bg-app);
-  --foreground: var(--text-primary);
-  --scan-line-color: #0891b2;
-}
-
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tailwind v4 theme bridge — expose tokens as Tailwind utilities.
+   ───────────────────────────────────────────────────────────────────────────── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-bg-app: var(--bg-app);
-  --color-bg-card: var(--bg-card);
-  --color-bg-hover: var(--bg-hover);
-  --color-bg-overlay: var(--bg-overlay);
-  --color-accent: var(--accent);
-  --color-accent-dim: var(--accent-dim);
-  --color-accent-mid: var(--accent-mid);
-  --color-critical: var(--critical);
-  --color-critical-dim: var(--critical-dim);
-  --color-warning: var(--warning);
-  --color-warning-dim: var(--warning-dim);
-  --color-info: var(--info);
-  --color-info-dim: var(--info-dim);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-tertiary: var(--text-tertiary);
-  --color-border-subtle: var(--border-subtle);
-  --color-border-default: var(--border-default);
-  --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
+  --color-paper:         var(--paper);
+  --color-cream:         var(--cream);
+  --color-warm-gray-50:  var(--warm-gray-50);
+  --color-warm-gray-100: var(--warm-gray-100);
+
+  --color-ink:      var(--ink);
+  --color-graphite: var(--graphite);
+  --color-slate:    var(--slate);
+
+  --color-friction-cool:   var(--friction-cool);
+  --color-friction-warm:   var(--friction-warm);
+  --color-friction-hot:    var(--friction-hot);
+  --color-friction-molten: var(--friction-molten);
+
+  --color-sev-critical: var(--sev-critical);
+  --color-sev-high:     var(--sev-high);
+  --color-sev-medium:   var(--sev-medium);
+  --color-sev-low:      var(--sev-low);
+  --color-sev-info:     var(--sev-info);
+
+  --color-accent:     var(--accent);
+  --color-accent-ink: var(--accent-ink);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --font-sans:  var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+  --font-mono:  var(--font-mono), ui-monospace, "JetBrains Mono", monospace;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--bg-app);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbar styling */
+::selection {
+  background: rgba(240, 120, 86, 0.25); /* --accent at 25% */
+  color: var(--ink);
+}
+
+/* Slim, warm scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: var(--border-default);
+  background: var(--warm-gray-100);
   border-radius: 3px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-tertiary);
+  background: var(--slate);
 }
 
-/* Heatmap canvas blend mode */
-:root .heatmap-canvas {
-  mix-blend-mode: screen;
+/* Page mount fade — paper rises from 0.96 → 1 over 280ms */
+@keyframes paper-rise {
+  from { opacity: 0.96; }
+  to   { opacity: 1; }
 }
-[data-theme="light"] .heatmap-canvas {
-  mix-blend-mode: multiply;
-}
-
-/* Wireframe visibility boost for light mode */
-[data-theme="light"] .wireframe-content svg {
-  filter: contrast(1.3);
+.paper-rise {
+  animation: paper-rise 280ms var(--ease-base) both;
 }
 
-/* Wireframe active zone background */
-[data-theme="light"] .wireframe-container {
-  background: linear-gradient(135deg, #f0f4f8 0%, #f8f9fb 50%, #f0f4f8 100%) !important;
+/* Side-panel breakpoint at 1400px — below this, the panel stacks under the canvas. */
+.side-grid {
+  display: block;
 }
-
-/* Recharts tooltip override */
-.recharts-tooltip-wrapper {
-  outline: none !important;
+.side-panel {
+  display: none;
 }
-
-/* Hotspot animations */
-@keyframes hotspot-ring-critical {
-  0% { width: 18px; height: 18px; opacity: 0.5; }
-  100% { width: 40px; height: 40px; opacity: 0; }
-}
-
-@keyframes hotspot-ring-high {
-  0% { width: 18px; height: 18px; opacity: 0.4; }
-  100% { width: 32px; height: 32px; opacity: 0; }
-}
-
-@keyframes hotspot-breathe {
-  0%, 100% { opacity: 0.8; }
-  50% { opacity: 1; }
-}
-
-/* Scan discovery badge */
-@keyframes scan-badge-in {
-  0% { opacity: 0; transform: translateY(4px); }
-  15% { opacity: 1; transform: translateY(0); }
-  85% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-2px); }
-}
-
-@keyframes hotspot-tooltip-in {
-  from { opacity: 0; transform: translateY(4px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* Scan line animation */
-@keyframes scan-sweep {
-  0% { top: 0; opacity: 0.6; }
-  70% { opacity: 0.6; }
-  100% { top: 100%; opacity: 0; }
-}
-
-@keyframes scan-sweep-trail {
-  0% { top: -40px; opacity: 0.1; }
-  70% { opacity: 0.1; }
-  100% { top: calc(100% - 40px); opacity: 0; }
-}
-
-/* Scroll reveal */
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Command bar expand */
-@keyframes command-bar-expand {
-  from { max-height: 44px; }
-  to { max-height: 360px; }
-}
-
-/* Generate fix expand */
-@keyframes expand-in {
-  from { max-height: 0; opacity: 0; }
-  to { max-height: 500px; opacity: 1; }
-}
-
-/* Wireframe page transition */
-@keyframes wireframe-fade-in {
-  from { opacity: 0; transform: translateX(8px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-/* Ask Pulse animations */
-@keyframes ask-pulse-panel-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes ask-pulse-dot {
-  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
-  40% { opacity: 1; transform: scale(1); }
+@media (min-width: 1400px) {
+  .side-grid {
+    display: grid;
+    grid-template-columns: 1fr var(--side-panel-w);
+    gap: 40px;
+  }
+  .side-panel {
+    display: block;
+  }
 }
