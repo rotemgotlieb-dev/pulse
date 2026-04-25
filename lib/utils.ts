@@ -11,38 +11,25 @@ export function formatNumber(n: number): string {
   return n.toString();
 }
 
-export function getSeverityColor(severity: string) {
+export type Severity = "critical" | "high" | "medium" | "low";
+
+export function getSeverityColor(severity: Severity | string): string {
   switch (severity) {
-    case "critical":
-      return "var(--critical)";
-    case "high":
-      return "var(--warning)";
-    case "medium":
-      return "var(--info)";
-    case "low":
-      return "var(--text-tertiary)";
-    default:
-      return "var(--text-secondary)";
+    case "critical": return "var(--sev-critical)";
+    case "high":     return "var(--sev-high)";
+    case "medium":   return "var(--sev-medium)";
+    case "low":      return "var(--sev-low)";
+    default:         return "var(--slate)";
   }
 }
 
-export function getSeverityBg(severity: string) {
-  switch (severity) {
-    case "critical":
-      return "var(--critical-dim)";
-    case "high":
-      return "var(--warning-dim)";
-    case "medium":
-      return "var(--info-dim)";
-    case "low":
-      return "rgba(85, 85, 106, 0.1)";
-    default:
-      return "transparent";
-  }
-}
+const INTENSITY: Record<Severity, number> = {
+  critical: 1.0,
+  high:     0.8,
+  medium:   0.6,
+  low:      0.4,
+};
 
-export function getScoreColor(score: number): string {
-  if (score >= 80) return "var(--accent)";
-  if (score >= 60) return "var(--warning)";
-  return "var(--critical)";
+export function severityIntensity(severity: Severity | string): number {
+  return INTENSITY[severity as Severity] ?? 0.4;
 }

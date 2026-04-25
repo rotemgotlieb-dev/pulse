@@ -3,9 +3,10 @@ import { chromium } from "playwright";
 const URL = "http://localhost:3344/";
 const OUT = "/Users/rotemgotlieb/Desktop/Pulse/pulse/_review";
 
+const PREFIX = process.env.SHOT_PREFIX || "phase-02";
 const widths = [
-  { w: 1440, h: 900, file: "foundation-01-1440.png" },
-  { w: 1680, h: 1000, file: "foundation-01-1680.png" },
+  { w: 1440, h: 900,  file: `${PREFIX}-1440.png` },
+  { w: 1680, h: 1000, file: `${PREFIX}-1680.png` },
 ];
 
 const browser = await chromium.launch();

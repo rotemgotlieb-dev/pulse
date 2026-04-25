@@ -3,14 +3,17 @@
 import { useMemo, useState } from "react";
 import { Activity, Layers, FileText } from "lucide-react";
 import issuesData from "@/data/issues.json";
+import { getSeverityColor, type Severity } from "@/lib/utils";
+import { CanvasStage } from "@/components/canvas/CanvasStage";
 
 type Issue = {
   id: string;
   title: string;
-  severity: "critical" | "high" | "medium" | "low";
+  severity: Severity;
   page: string;
   component: string;
   affectedUsers: number;
+  position: { x: number; y: number };
 };
 
 const PAGES = [
@@ -28,13 +31,6 @@ const PROMPT_CHIPS = [
   "What degraded this week?",
   "Show me the fix for the date picker",
 ] as const;
-
-const SEVERITY_VAR: Record<Issue["severity"], string> = {
-  critical: "var(--sev-critical)",
-  high:     "var(--sev-high)",
-  medium:   "var(--sev-medium)",
-  low:      "var(--sev-low)",
-};
 
 function formatUsers(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
@@ -259,29 +255,21 @@ function PageTabs({
 /* ─────────────────────────────────────────────────────────────────────── */
 
 function Canvas({ activePage }: { activePage: Page }) {
+  const isSubstrate = activePage === "Task Board";
   return (
     <div
-      className="grid place-items-center"
+      className={isSubstrate ? "" : "grid place-items-center"}
       style={{
+        position: "relative",
         background: "var(--cream)",
         borderRadius: "var(--radius-lg)",
         boxShadow: "var(--shadow-card)",
         aspectRatio: "16 / 10",
         minHeight: 560,
+        overflow: "hidden",
       }}
     >
-      <p
-        className="text-center px-6"
-        style={{
-          fontFamily: "var(--font-serif)",
-          fontStyle: "italic",
-          fontSize: 32,
-          lineHeight: 1.3,
-          color: "var(--slate)",
-        }}
-      >
-        {activePage} canvas — heatmap mounts here
-      </p>
+      <CanvasStage activePage={activePage} />
     </div>
   );
 }
@@ -382,7 +370,7 @@ function FrictionCard({ issue }: { issue: Issue }) {
             width: 8,
             height: 8,
             borderRadius: 999,
-            background: SEVERITY_VAR[issue.severity],
+            background: getSeverityColor(issue.severity),
             display: "inline-block",
             flexShrink: 0,
           }}
