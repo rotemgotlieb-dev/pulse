@@ -65,9 +65,11 @@ export function DiagnosisCard({ data, open, onShowFix }: Props) {
           : open
           ? "translateY(4px) scale(0.96)"
           : "translateY(2px) scale(1)",
+        // Exit waits 200 ms so the leader line can retract first, then
+        // the card fades over 180 ms — total close ≈ 380 ms.
         transition: open
           ? "opacity 240ms var(--ease-base), transform 240ms var(--ease-base)"
-          : "opacity 180ms var(--ease-base), transform 180ms var(--ease-base)",
+          : "opacity 180ms var(--ease-base) 200ms, transform 180ms var(--ease-base) 200ms",
         // Pointer events on so the card stays open when the user moves onto it.
         pointerEvents: visible ? "auto" : "none",
       }}

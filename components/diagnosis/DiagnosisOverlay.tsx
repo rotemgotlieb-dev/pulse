@@ -42,6 +42,24 @@ type Placement = {
   leaderFrom: { x: number; y: number };
 };
 
+/**
+ * Card placement: right → left → below.
+ *
+ * The canvas card's right edge sits 32 px past the heatmap container, then
+ * a 40 px grid gap to the side panel. We allow the card to extend up to
+ * `OVERFLOW_BUFFER` past the container (into that 72 px corridor) before
+ * giving up on a side placement and falling to BELOW. That corridor is
+ * empty visual real estate at 1440 ≥ widths, so the card lands cleanly
+ * even for centered zones like KanbanColumn (50 %, 50 %) — without that
+ * relaxation, RIGHT and LEFT both fail and BELOW gets clamped upward into
+ * the zone, collapsing the leader line to ~0 px.
+ *
+ * The canvas card's `overflow: hidden` is NOT applied (set on the wrapper
+ * in app/page.tsx), so the card can paint over the gap area without being
+ * clipped at the canvas card boundary.
+ */
+const OVERFLOW_BUFFER = 72;
+
 function placeCard(
   zoneCenter: { x: number; y: number },
   zoneRadius: number,
@@ -53,9 +71,9 @@ function placeCard(
   const safeTop = (top: number) => Math.max(0, Math.min(container.h - cardHeight, top));
   const yMid = zoneCenter.y - cardHeight / 2;
 
-  // Right
+  // Right — preferred. Allow extension into the right inset / grid gap.
   const rLeft = zoneCenter.x + zoneRadius + gap;
-  if (rLeft + cardWidth <= container.w) {
+  if (rLeft + cardWidth <= container.w + OVERFLOW_BUFFER) {
     const top = safeTop(yMid);
     return {
       left: rLeft,
@@ -64,9 +82,9 @@ function placeCard(
       leaderFrom: { x: rLeft, y: top + cardHeight / 2 },
     };
   }
-  // Left
+  // Left — same buffer on the other side.
   const lLeft = zoneCenter.x - zoneRadius - gap - cardWidth;
-  if (lLeft >= 0) {
+  if (lLeft >= -OVERFLOW_BUFFER) {
     const top = safeTop(yMid);
     return {
       left: lLeft,
@@ -75,9 +93,11 @@ function placeCard(
       leaderFrom: { x: lLeft + cardWidth, y: top + cardHeight / 2 },
     };
   }
-  // Below
+  // Below — last resort. No clamp on top: if it extends past the canvas
+  // card, the now-permissive overflow lets the lower portion render onto
+  // the scrubber strip rather than collapsing into the zone.
   const bLeft = Math.max(0, Math.min(container.w - cardWidth, zoneCenter.x - cardWidth / 2));
-  const bTop = Math.min(container.h - cardHeight, zoneCenter.y + zoneRadius + gap);
+  const bTop = zoneCenter.y + zoneRadius + gap;
   return {
     left: bLeft,
     top: bTop,

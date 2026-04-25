@@ -1,11 +1,22 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { useRouter } from "next/navigation";
 import { Activity, Layers, FileText } from "lucide-react";
 import issuesData from "@/data/issues.json";
-import { getSeverityColor, type Severity } from "@/lib/utils";
+import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { Scrubber } from "@/components/scrubber/Scrubber";
+import { AIChase } from "@/components/ai/AIChase";
+import { Toast } from "@/components/ui/Toast";
+import { CHIP_MAP, FREE_TEXT_FALLBACK } from "@/components/ai/chipMap";
 
 type Issue = {
   id: string;
@@ -15,6 +26,7 @@ type Issue = {
   component: string;
   affectedUsers: number;
   position: { x: number; y: number };
+  peakDayOffset: number;
 };
 
 const PAGES = [
@@ -33,6 +45,12 @@ const PROMPT_CHIPS = [
   "Show me the fix for the date picker",
 ] as const;
 
+// Same easing the AI fly uses — keeps the scrubber jump and the dot motion
+// "in the same hand."
+const SCRUB_EASE = cubicBezierEase(0.32, 0.72, 0, 1);
+const SCRUB_DURATION_MS = 400;
+const CANVAS_INSET = 32; // matches CanvasStage's TaskBoardSubstrate inset
+
 function formatUsers(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return n.toString();
@@ -43,6 +61,22 @@ export default function Home() {
   // Time scrubber state — hours ago. 0 = now, 168 = 7 days ago.
   const [currentTime, setCurrentTime] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  const [openZoneId, setOpenZoneId] = useState<string | null>(null);
+  const [aiFly, setAiFly] = useState<{
+    issueId: string;
+    fromRect: DOMRect;
+    toRect: DOMRect;
+  } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const currentTimeRef = useRef(currentTime);
+  currentTimeRef.current = currentTime;
+  const scrubAnimRef = useRef<number | null>(null);
+
+  const router = useRouter();
+
+  const reducedMotion = useReducedMotion();
 
   const topFriction = useMemo<Issue[]>(() => {
     return (issuesData as Issue[])
@@ -50,8 +84,110 @@ export default function Home() {
       .slice(0, 3);
   }, [activePage]);
 
-  const onScrubStart = useCallback(() => setIsScrubbing(true), []);
+  const onScrubStart = useCallback(() => {
+    // Manual user drag should cancel any in-flight scrubber animation.
+    if (scrubAnimRef.current) {
+      cancelAnimationFrame(scrubAnimRef.current);
+      scrubAnimRef.current = null;
+    }
+    setIsScrubbing(true);
+  }, []);
   const onScrubEnd = useCallback(() => setIsScrubbing(false), []);
+
+  /** Translate a Task Board issue's percentage-based position into a screen
+   *  rect so the AI fly target lines up with the painted heat zone. */
+  const getZoneScreenRect = useCallback((issueId: string): DOMRect | null => {
+    const issue = (issuesData as Issue[]).find((i) => i.id === issueId);
+    const card = canvasRef.current;
+    if (!issue || !card) return null;
+    const cr = card.getBoundingClientRect();
+    const heatW = cr.width - 2 * CANVAS_INSET;
+    const heatH = cr.height - 2 * CANVAS_INSET;
+    const cx = cr.left + CANVAS_INSET + (issue.position.x / 100) * heatW;
+    const cy = cr.top + CANVAS_INSET + (issue.position.y / 100) * heatH;
+    return new DOMRect(cx - 4, cy - 4, 8, 8);
+  }, []);
+
+  /** Animate currentTime → target over 400 ms with the contract's ease.
+   *  Sets isScrubbing so the heatmap snaps to the eased value rather than
+   *  double-easing on top of the rAF tick. */
+  const animateScrubberTo = useCallback(
+    (target: number) => {
+      if (scrubAnimRef.current) cancelAnimationFrame(scrubAnimRef.current);
+      if (reducedMotion) {
+        setCurrentTime(target);
+        return;
+      }
+      const startVal = currentTimeRef.current;
+      const startMs = performance.now();
+      setIsScrubbing(true);
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - startMs) / SCRUB_DURATION_MS);
+        const eased = SCRUB_EASE(t);
+        setCurrentTime(startVal + (target - startVal) * eased);
+        if (t < 1) {
+          scrubAnimRef.current = requestAnimationFrame(tick);
+        } else {
+          setIsScrubbing(false);
+          scrubAnimRef.current = null;
+        }
+      };
+      scrubAnimRef.current = requestAnimationFrame(tick);
+    },
+    [reducedMotion],
+  );
+
+  useEffect(() => () => {
+    if (scrubAnimRef.current) cancelAnimationFrame(scrubAnimRef.current);
+  }, []);
+
+  const onChipSelect = useCallback(
+    (label: string, el: HTMLButtonElement) => {
+      const action = CHIP_MAP[label];
+      if (!action) return;
+      if (action.kind === "toast") {
+        setToast(action.message);
+        return;
+      }
+      // fly action
+      if (aiFly) return; // guard against re-entry
+      const issue = (issuesData as Issue[]).find((i) => i.id === action.issueId);
+      if (!issue) return;
+      // Close any currently-open card so the AI sequence reads as a fresh
+      // arrival rather than a swap.
+      setOpenZoneId(null);
+      // Scrubber jumps to the issue's peak day; runs in parallel with the
+      // AI dot's fade-in + idle phases.
+      const peakHoursAgo = (6 - issue.peakDayOffset) * 24 + 12;
+      animateScrubberTo(peakHoursAgo);
+      const fromRect = el.getBoundingClientRect();
+      const toRect = getZoneScreenRect(action.issueId);
+      if (!toRect) return;
+      setAiFly({ issueId: action.issueId, fromRect, toRect });
+    },
+    [aiFly, animateScrubberTo, getZoneScreenRect],
+  );
+
+  const onFlyComplete = useCallback(() => {
+    setAiFly((prev) => {
+      if (prev) setOpenZoneId(prev.issueId);
+      return null;
+    });
+  }, []);
+
+  const onPromptSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setToast(FREE_TEXT_FALLBACK.message);
+    const form = e.currentTarget;
+    form.reset();
+  }, []);
+
+  const onShowFix = useCallback(
+    (id: string) => {
+      router.push(`/issues/${id}`);
+    },
+    [router],
+  );
 
   return (
     <div className="min-h-screen bg-paper text-ink flex">
@@ -62,16 +198,23 @@ export default function Home() {
           className="mx-auto px-12 lg:px-16 py-10 xl:py-14"
           style={{ maxWidth: "var(--content-max)" }}
         >
-          <PromptBar />
+          <PromptBar
+            onChipSelect={onChipSelect}
+            onSubmit={onPromptSubmit}
+          />
 
           <PageTabs active={activePage} onChange={setActivePage} />
 
           <div className="mt-8 side-grid">
             <div>
               <Canvas
+                canvasRef={canvasRef}
                 activePage={activePage}
                 currentTime={currentTime}
                 isDragging={isScrubbing}
+                openZoneId={openZoneId}
+                onOpenZoneChange={setOpenZoneId}
+                onShowFix={onShowFix}
               />
               <Scrubber
                 value={currentTime}
@@ -85,8 +228,33 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      {aiFly && (
+        <AIChase
+          fromRect={aiFly.fromRect}
+          toRect={aiFly.toRect}
+          reducedMotion={reducedMotion}
+          onComplete={onFlyComplete}
+        />
+      )}
+
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </div>
   );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return reduced;
 }
 
 /* ─────────────────────────────────────────────────────────────────────── */
@@ -151,32 +319,44 @@ function LeftRail() {
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
-function PromptBar() {
+function PromptBar({
+  onChipSelect,
+  onSubmit,
+}: {
+  onChipSelect: (label: string, el: HTMLButtonElement) => void;
+  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+}) {
   return (
     <section>
-      <div
-        className="pt-2 pb-4"
-        style={{ borderBottom: "1px solid var(--warm-gray-50)" }}
-      >
-        <input
-          type="text"
-          aria-label="Ask Pulse"
-          placeholder="Ask about your users — try ‘what's my worst issue?’"
-          className="w-full bg-transparent outline-none border-0"
-          style={{
-            fontFamily: "var(--font-serif)",
-            fontStyle: "italic",
-            fontSize: 20,
-            lineHeight: 1.4,
-            color: "var(--ink)",
-            // placeholder is colored via the rule below
-          }}
-        />
-      </div>
+      <form onSubmit={onSubmit}>
+        <div
+          className="pt-2 pb-4"
+          style={{ borderBottom: "1px solid var(--warm-gray-50)" }}
+        >
+          <input
+            type="text"
+            name="q"
+            aria-label="Ask Pulse"
+            placeholder="Ask about your users — try ‘what's my worst issue?’"
+            className="w-full bg-transparent outline-none border-0"
+            style={{
+              fontFamily: "var(--font-serif)",
+              fontStyle: "italic",
+              fontSize: 20,
+              lineHeight: 1.4,
+              color: "var(--ink)",
+            }}
+          />
+        </div>
+      </form>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {PROMPT_CHIPS.map((chip) => (
-          <PromptChip key={chip} label={chip} />
+          <PromptChip
+            key={chip}
+            label={chip}
+            onSelect={(el) => onChipSelect(chip, el)}
+          />
         ))}
       </div>
 
@@ -191,10 +371,17 @@ function PromptBar() {
   );
 }
 
-function PromptChip({ label }: { label: string }) {
+function PromptChip({
+  label,
+  onSelect,
+}: {
+  label: string;
+  onSelect: (el: HTMLButtonElement) => void;
+}) {
   return (
     <button
       type="button"
+      onClick={(e) => onSelect(e.currentTarget)}
       className="rounded-full"
       style={{
         background: "var(--cream)",
@@ -271,17 +458,26 @@ function PageTabs({
 /* ─────────────────────────────────────────────────────────────────────── */
 
 function Canvas({
+  canvasRef,
   activePage,
   currentTime,
   isDragging,
+  openZoneId,
+  onOpenZoneChange,
+  onShowFix,
 }: {
+  canvasRef: React.RefObject<HTMLDivElement | null>;
   activePage: Page;
   currentTime: number;
   isDragging: boolean;
+  openZoneId: string | null;
+  onOpenZoneChange: (id: string | null) => void;
+  onShowFix: (id: string) => void;
 }) {
   const isSubstrate = activePage === "Task Board";
   return (
     <div
+      ref={canvasRef}
       className={isSubstrate ? "" : "grid place-items-center"}
       style={{
         position: "relative",
@@ -290,13 +486,20 @@ function Canvas({
         boxShadow: "var(--shadow-card)",
         aspectRatio: "16 / 10",
         minHeight: 560,
-        overflow: "hidden",
+        // overflow:visible (the default) so the diagnosis card may extend
+        // into the right grid gap when a centered zone leaves no room for
+        // RIGHT/LEFT placement inside the heatmap container. The canvas's
+        // own children (heatmap canvas, wireframe SVG) are inset 32 px so
+        // they never reach the rounded corner anyway.
       }}
     >
       <CanvasStage
         activePage={activePage}
         currentTime={currentTime}
         isDragging={isDragging}
+        openZoneId={openZoneId}
+        onOpenZoneChange={onOpenZoneChange}
+        onShowFix={onShowFix}
       />
     </div>
   );

@@ -188,3 +188,116 @@ When chat-side spec contradicts committed state, STOP and ask. Do not silently o
 - pulse/learnings.md (this entry only)
 
 ---
+
+## Session 2026-04-25c — Phase 4: AI cursor-fly + diagnosis card
+
+### What was attempted
+- **Chore (data-side default-landing fix).** Per principle "data drives visuals", added a `peakDayOffset: 0..6` field to every issue in `data/issues.json`. Tuned Task Board offsets for default-landing visibility: ISS-002 = 6 (today, KanbanColumn), ISS-007 = 6 (today, TaskCard), ISS-008 = 5, ISS-014 = 3, ISS-003 = 4. Removed `peakDayFromId(id)` from `HeatmapLayer.tsx`; `peakHoursAgo` now reads `(6 - z.peakDayOffset) * 24 + 12` from the zone data. Added `peakDayOffset` to the `HotZone` type. `CanvasStage.tsx` forwards the field. **Verified visually**: pre-fly canvas shot shows two strong primary blooms (KanbanColumn + TaskCard) with proper red-center / amber-edge falloff, plus three secondary tails for ambient texture. Confirmed by user before continuing.
+- Hardcoded chip target ids in `components/ai/chipMap.ts` per resolution 2 of the spec sign-off — `ISS-002` for "Worst issue right now" (highest-severity Task Board issue with the most affected users) and `ISS-003` for "What degraded this week?" (largest positive `trend` value). Removed the runtime sort/filter so cinematography is reproducible if mock data shifts.
+- Added `cubicBezierEase(p1x, p1y, p2x, p2y)` to `lib/utils.ts` — Newton's-method bezier inverter, returns a `(t) → eased` function. Same helper drives both the AI fly and the scrubber-jump animation, so the two motions feel like the same hand. Added `computeZoneRadius(...)` so the heatmap renderer and the diagnosis hit-targets share one radius formula.
+- Built `components/diagnosis/DiagnosisCard.tsx` — 320 px popover with severity dot + component label + optional WCAG chip + 2-line title + 4-line diagnosis + UX-principle pill ("via Fitts's Law" etc) + accent CTA. Enter: opacity 0→1 + scale 0.96→1 + translateY 4→0 over 240 ms. Exit: opacity → 0 + translateY 0→2 over 180 ms (no scale on exit).
+- Built `components/diagnosis/LeaderLine.tsx` — single SVG quadratic from card edge to zone center. 1 px `--slate` at 40 % opacity. Stroke-dashoffset draw-in 280 ms, draw-out 200 ms. Accent dot (4 px, hairline `--cream` border) at the zone end, fades in 200 ms with 120 ms delay so the path arrives before the marker lands.
+- Built `components/diagnosis/DiagnosisOverlay.tsx` — orchestrator. Renders one transparent hit-target `<button>` per zone sized to its outer radius (`computeZoneRadius`); enforces 120 ms hover-open and 200 ms close-grace; tracks container size + card height via `ResizeObserver` + `useLayoutEffect`; computes card placement (right → left → below fallback). `openZoneId` is **fully controlled by the parent** so the AI fly can open a zone after its choreography completes — hover/focus inside the overlay just calls `onOpenChange`.
+- Built `components/ai/AIChase.tsx` — fixed-position dot + italic-serif "Pulse is looking…" pill, position driven by a single rAF loop that mutates `style.left/top/transform/opacity`. Phases (ms): 0–180 fade-in, 180–640 idle (covers scrubber settle + 240 ms hold), 640–1360 fly along upward-arcing quadratic bezier with the contract's `cubic-bezier(0.32, 0.72, 0, 1)` ease, 1360–1640 mark (1.0→1.4→1.0 triangular pulse) with label fade-out, 1640–1780 dissolve (1.0→0.6 + opacity→0). `onComplete` fires at the dissolve end so the parent opens the diagnosis card with its native 240 ms enter.
+- Built `components/ui/Toast.tsx` — bottom-right ink pill, mono 12 px, slide-in from below 240 ms, 4 s auto-dismiss with a matching slide-out. Stateless: parent owns the message string.
+- Wired `app/page.tsx`: lifted `openZoneId`, `aiFly`, `toast` state. `useReducedMotion()` mirrors the media query. `getZoneScreenRect(issueId)` translates the issue's percentage position into a viewport `DOMRect` for the AI fly target. `animateScrubberTo(target)` runs a 400 ms rAF that eases `currentTime` and toggles `isScrubbing` so the heatmap snaps to the eased value rather than double-easing on top. Chip-click handler routes via `CHIP_MAP`: toast → set toast; fly → close any open card, animate scrubber to the issue's peak day, capture chip rect + zone rect, mount AIChase. Free-text form `onSubmit` shows the same "Coming soon" toast. The "Show me the fix →" CTA navigates to `/issues/[id]` (404 expected — Phase 5 territory).
+- Captured `_review/phase-04-default.png`, `phase-04-hover.png`, `phase-04-flying.png`, and `phase-04-chip-flow.mov` (4.68 s, trimmed with `-sseof -4.7`). Smoke test passed: 5 hit-targets present, hover opens card, chip-1 click drives the full sequence to a resting card, chip-3 click shows toast, zero console / page errors.
+
+### What worked
+- **Card placement falls back gracefully.** For the central KanbanColumn zone (50 %, 50 %, 140 px radius) on the 1440 viewport, RIGHT placement clips the canvas right edge and LEFT placement still fits — so the card lands LEFT with the leader curving rightward to the zone. No special-case code; the priority chain (right → left → below) just resolves correctly.
+- **Refs-mirroring for the rAF loop, again.** `currentTimeRef` lets `animateScrubberTo` capture a clean start value without restarting the heatmap's render loop. Same trick from Phase 3 — paying off.
+- **Single shared bezier ease.** Importing `cubicBezierEase(0.32, 0.72, 0, 1)` from `lib/utils.ts` for both the scrubber jump and the AI fly removed any timing-character drift between the two motions. The fly sequence and the scrubber position truly look like one composed gesture.
+- **Hit-target radius matched the painted radius exactly.** `computeZoneRadius` lives in `lib/utils.ts` and is called from both the heatmap renderer and the diagnosis overlay, so hovering the visible bloom always hits — never a "the cursor is on it but nothing happens" moment.
+- **`-sseof` for trimming.** Same trick from Phase 3. Playwright video records from `newContext()`, not from a marker; `-sseof -4.7` slices the last 4.7 s without needing wall-clock bookkeeping.
+
+### What broke / what to know
+- **Dissolve-scale typo in the spec.** The Phase 4 spec listed both "mark = 1.0→1.4→1.0 over 280 ms" (step 5) and "dissolve = 1.4→0.6" (step 7), which contradicted on the dissolve's starting scale. **Resolved (per sign-off):** mark settles back to scale 1.0 over 280 ms, then dissolve runs 1.0→0.6 over 140 ms. Implemented this way in `AIChase.tsx`.
+- **Turbopack panic, again.** First two clean restarts during this session hit the "Cannot find middleware-manifest.json / SST persist failed" cascade because curl raced the first compile and an orphan `next-server` process from an earlier session was holding port 3344. Fixed by `pkill -9 -f next-server` + `pkill -9 -f "next dev"` BEFORE `rm -rf .next`, then waiting for `✓ Ready` *and* a 4 s settle before the first curl. Did **not** need to fall back to `--webpack`. Future-session checklist: always `lsof -ti:3344` and `pkill -9 -f next` before starting dev; never restart with the orphan running.
+- **Playwright pageRecord API quirk.** Trying to query a div by an inline-style fragment containing slashes (`aspect-ratio: 16 / 10`) failed with `el.getAttribute("style").includes(...)` because React's serialization isn't byte-for-byte stable. Fixed by reading `el.style.aspectRatio` directly. Lesson: when matching React-rendered inline styles in the browser, hit `el.style.<prop>` not the raw `style` attribute.
+- **TypeScript inside `page.evaluate(() => ...)`** — same lesson as Phase 3. The arrow-body is shipped as a string; Node parses it as plain JS. Keep `page.evaluate` callbacks ES-only.
+- **Smoke test was load-bearing.** Catching "card after hover: 1" and "toast count after chip-3: 1" before recording the .mov saved a take. Should standardize: smoke check before any artifact capture.
+
+### Default-landing chore — approach + verification
+Picked option **#2 from Phase 3 learnings** (data-side: hand-set `peakDayOffset` per issue) over option #1 (raise the floor). Reason: the principle in the Phase 4 spec is "data drives visuals; if both fixes work, prefer the one that keeps the rendering math pure." The renderer math is now untouched — a zone's intensity at any time still equals `clamp(severityIntensity · gauss(σ=18 h), 0.15, 1.0)`. Designers (or future me) can hand-tune the storybook by editing 5 numbers in JSON, no code change. Verified: pre-fly canvas-only screenshot shows a clear primary KanbanColumn + TaskCard pair plus three secondary tails. User confirmed before continuing.
+
+### Fly-animation frame rate
+Sampled rAF callback frequency in headless Chromium during the AI fly window (1.6 s starting at chip click): **118.75 fps** over 191 frames. Comfortably above the 60 fps criterion. Same envelope as the Phase 2 heartbeat sample (120 fps) — the AI fly's per-frame cost (one bezier eval + four style writes) is well within budget.
+
+### Leader-line geometry surprises
+- **No edge-case clip at canvas corners** at 1440 viewport. The path's control point sits 90 px above the higher endpoint (`midY = min(fromY, toY) - 90`), and the SVG `overflow: visible` means even paths that would technically extend above the container draw fine.
+- **Card placement chain handled the central zone correctly** — even though RIGHT failed (would clip), LEFT fit. The "below" fallback never fired in tested scenarios but is reachable on narrow viewports.
+- **Untested in this session**: leader behavior when the card is in BELOW placement (origin would be at top-center of the card pointing UP to a zone above). Geometry is fine on paper — the `Math.min(from.y, to.y) - 24` control point still arcs upward — but a screenshot at narrow viewport would be worth eyeballing in a follow-up.
+- **`useId` for the SVG mask id** — currently used as a `data-mask-id` on the dot circle but no `<mask>` actually consumes it. Reserved for a future glow effect. Harmless but should either get used or get removed.
+
+### Lessons for next session
+- **Pin demo cinematography in data, not in code.** The hardcoded chip ids + hand-set peak days mean the case-study video reproduces exactly even if I add new issues to the dataset. Keep this rule for any later "click this to see X" interaction.
+- **Hover delays + close-grace are non-negotiable.** Without the 200 ms close-grace, the card vanishes the moment the cursor leaves the hit-target, including when the user is moving toward the card. Tested with no grace first; it felt broken. With 200 ms it feels alive.
+- **Source-of-truth a single helper for any geometry shared across layers.** `computeZoneRadius` is the small win; if Phase 5+ adds another layer (annotations? selection rings?) those should call the same helper, not eyeball-match.
+
+### Files modified
+- pulse/data/issues.json (added `peakDayOffset` to all 18 issues)
+- pulse/lib/utils.ts (added `computeZoneRadius`, `cubicBezierEase`)
+- pulse/components/canvas/HeatmapLayer.tsx (read `peakDayOffset` from zone, removed `peakDayFromId`)
+- pulse/components/canvas/CanvasStage.tsx (forward `peakDayOffset`, mount `DiagnosisOverlay`)
+- pulse/components/ai/chipMap.ts (new — hardcoded chip → action map)
+- pulse/components/ai/AIChase.tsx (new — cursor-fly choreography)
+- pulse/components/diagnosis/DiagnosisCard.tsx (new — popover)
+- pulse/components/diagnosis/LeaderLine.tsx (new — SVG leader line)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (new — hit-targets + placement + open-state)
+- pulse/components/ui/Toast.tsx (new — bottom-right ink pill)
+- pulse/app/page.tsx (lifted state, AI fly orchestration, scrubber animator, chip handlers, prompt-form submit)
+- pulse/_review/shoot-canvas-only.mjs (new — clip-to-canvas Playwright shoot)
+- pulse/_review/shoot-phase-04-stills.mjs (new — default + hover + flying)
+- pulse/_review/record-chip-flow.mjs (new — hero .mov)
+- pulse/_review/perf-chip-flow.mjs (new — fps probe during fly window)
+- pulse/_review/smoke-phase-04.mjs (new — assertion script)
+- pulse/_review/phase-04-default.png (new)
+- pulse/_review/phase-04-default-pre-fly.png (new — chore-verification still)
+- pulse/_review/phase-04-hover.png (new)
+- pulse/_review/phase-04-flying.png (new)
+- pulse/_review/phase-04-chip-flow.mov (new — 4.68 s hero)
+- pulse/learnings.md (this entry)
+
+### Phase 4 pre-commit fixes (b-pass)
+
+#### Leader line — was effectively missing
+The first `phase-04-chip-flow.mov` shipped without the leader line visibly drawing. Two compounding bugs:
+
+1. **Animation race.** `useLayoutEffect` measured the path length, but the `dashoffset` was reading `length` already on the same render that set `length` to its real value, so the CSS transition had no delta to interpolate (offset stayed at 0 the whole time). Fixed by introducing a `drawn` state that flips one rAF after `length` becomes non-zero — the dashoffset goes `length → 0` over the next paint and the transition fires. Same pattern, same trick that made the heatmap intensity ease in Phase 3 work: defer state changes by one frame to give CSS a discrete before/after.
+2. **Placement bug — leader endpoint inside the zone.** The hot-zone DOM probe revealed `d="M 416 242 Q 414.8 245 416 248"` — a 6 px-tall path. For ISS-002 (centered at 50 %, 50 %, max radius), RIGHT placement needed `416 + 140 + 24 + 320 = 900 px` against an 832 px container — overflowed by 68 px and was rejected. LEFT was symmetric. BELOW fell through, but `Math.min(container.h - cardHeight, zoneCenter.y + zoneRadius + gap)` clamped the card upward to fit, putting the card's TOP edge AT the zone center, collapsing the leader to nothing. Fix: relaxed RIGHT/LEFT checks to allow up to `OVERFLOW_BUFFER = 72 px` of overhang (right inset 32 + grid gap 40 = 72), removed the `bTop` clamp on BELOW, and removed `overflow: hidden` from the canvas card in `app/page.tsx` so the card can paint into that 72 px corridor between the canvas card and the side panel. The heatmap canvas + wireframe SVG are inset 32 px so they never reach the rounded corner anyway — `overflow: hidden` was load-bearing only for the (now-correctly-placed) diagnosis card.
+
+#### Geometry per spec
+`LeaderLine.tsx` control point now sits at the midpoint of `(from, to)` offset perpendicularly by 20 % of the connecting distance, biased upward in screen space (`if (perpY > 0) flip`). For an almost-vertical pair the perpendicular vector is nearly horizontal, so the curve bows sideways instead — geometrically appropriate, the spec's "upward" only really applies to non-vertical connections.
+
+#### Sequencing per spec
+- **In:** card enters first (240 ms). Leader line starts drawing at `+240 ms` delay, completes 280 ms later. Total in: ~520 ms.
+- **Out:** leader retracts immediately on close (200 ms, no delay). Card's exit transition has a `200 ms` delay so it fades AFTER the leader is gone. Implemented as `transition: opacity 180ms var(--ease-base) 200ms` in `DiagnosisCard.tsx` exit branch.
+- Dot at zone end fades in toward the end of the path draw (`DRAW_IN_DELAY + DRAW_IN_MS - 100 = 420 ms`), fades out fast (120 ms) on close.
+
+#### Heat-dimming question — finding
+**Not (a), not (b), not (c). It's z-order occlusion.** Sampled the heatmap canvas alpha at the central pixel in three states:
+
+| state | currentTime | card | central α |
+|---|---|---|---|
+| A — default load | 0 h | none | 144 |
+| B — manual scrub to 12 h | 12 h | none | **192** (peak) |
+| C — chip-1 fly resting state | 12 h | open | **191** |
+
+C matches B within 1 unit (sampling noise). The heatmap state is correctly preserved across the AI fly: peak is 192 vs default 144 — exactly as `clamp(1.0 · gauss(0), 0.15, 1.0) = 1.0` predicts vs `gauss(-12)·1.0 = 0.80 · alpha-scale = 144`. No intentional dim, no state bug, no heartbeat trough. The original "weaker heat" perception came from the BEFORE-fix screenshot where the card was placed BELOW (clamped) and physically covered most of the central bloom. Now that the card sits to the RIGHT of the zone in the right-gap corridor, the bloom is fully visible and reads as the peak it actually is.
+
+So no fix needed for the heat math. The fix was in placement — and it incidentally resolved the perception too.
+
+#### Files modified (b-pass)
+- pulse/components/diagnosis/LeaderLine.tsx (new geometry: perpendicular bias 20 % of distance biased upward; `drawn`-via-rAF animation pattern; sequenced in-delay + out-no-delay timing)
+- pulse/components/diagnosis/DiagnosisCard.tsx (200 ms transition delay on exit so leader retracts first)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (RIGHT/LEFT placement allow `OVERFLOW_BUFFER = 72 px` overhang; BELOW no longer clamps `bTop`)
+- pulse/app/page.tsx (removed `overflow: hidden` from canvas card; comment explains why it's safe — heatmap canvas + wireframe SVG are inset 32 px so they never approach the rounded corner)
+- pulse/_review/probe-heat.mjs (new — central-pixel α sampler, ran during investigation)
+- pulse/_review/probe-leader.mjs (new — leader-path DOM inspector, ran during investigation)
+- pulse/_review/shoot-phase-04b-rest.mjs (new — full 1440 viewport at resting state)
+- pulse/_review/record-chip-flow.mjs (extended waitForTimeout to 2700 ms to cover leader draw; output renamed to `phase-04b-chip-flow.mov`; trim window 5.4 s)
+- pulse/_review/phase-04b-rest.png (new — full-page rest with leader visible in right gap)
+- pulse/_review/phase-04b-chip-flow.mov (new — 5.4 s hero with leader)
+- pulse/learnings.md (this addendum)
+
+---

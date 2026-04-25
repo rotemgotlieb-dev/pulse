@@ -52,3 +52,32 @@ export function computeZoneRadius(
   const t = Math.min(1, Math.max(0, (affectedUsers - min) / (max - min)));
   return minR + t * (maxR - minR);
 }
+
+/**
+ * CSS cubic-bezier easing as a JS function. Newton's method to invert
+ * x(t) = control_t, then evaluate y at that t. Use the contract's
+ * --ease-base = cubic-bezier(0.32, 0.72, 0, 1) for both the AI fly and the
+ * scrubber jump, so the two motions feel like the same hand.
+ */
+export function cubicBezierEase(p1x: number, p1y: number, p2x: number, p2y: number) {
+  return (t: number): number => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    const cx = 3 * p1x;
+    const bx = 3 * (p2x - p1x) - cx;
+    const ax = 1 - cx - bx;
+    let x = t;
+    for (let i = 0; i < 8; i++) {
+      const xv = ((ax * x + bx) * x + cx) * x;
+      const dx = (3 * ax * x + 2 * bx) * x + cx;
+      if (Math.abs(dx) < 1e-6) break;
+      x -= (xv - t) / dx;
+      if (x < 0) x = 0;
+      if (x > 1) x = 1;
+    }
+    const cy = 3 * p1y;
+    const by = 3 * (p2y - p1y) - cy;
+    const ay = 1 - cy - by;
+    return ((ay * x + by) * x + cy) * x;
+  };
+}

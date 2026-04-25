@@ -1,46 +1,79 @@
 "use client";
 
 /**
- * LeaderLine — single thin SVG path connecting the diagnosis card edge to
- * the hot zone center. 1 px stroke in --slate at 40 % opacity, smooth
- * quadratic curve, accent dot at the zone end. Animates in/out via
- * stroke-dashoffset.
+ * LeaderLine — single thin SVG quadratic from the diagnosis card edge to
+ * the hot-zone center, with an accent dot at the zone end.
  *
- * All coordinates are in container-local CSS pixels (the heatmap host's
- * inset-32 box). Rendered as an absolute, pointer-events: none SVG that
- * fills the container.
+ * Geometry: control point sits at the midpoint of (from, to) offset
+ * perpendicularly by ~20 % of the connecting distance, biased upward in
+ * screen space. Gives the curve a gentle arc rather than a straight line.
+ *
+ * Sequencing (per the Phase 4 leader-line spec):
+ *   in:  draw-in 280 ms with a 240 ms delay so the card lands first.
+ *   out: draw-out 200 ms with no delay; the card delays its own fade by
+ *        200 ms so the line retracts before the card disappears.
+ *
+ * Implementation note on the draw animation: `getTotalLength()` only
+ * reports a real number after the path has rendered. So we measure with
+ * a useLayoutEffect, then defer the `drawn` flip by one rAF — that gives
+ * the dasharray a real value on one frame and the dashoffset a delta to
+ * transition on the next.
  */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Props = {
-  /** Card edge anchor (the side closest to the zone). */
   from: { x: number; y: number };
-  /** Hot zone center. */
   to: { x: number; y: number };
   width: number;
   height: number;
   open: boolean;
 };
 
+const DRAW_IN_DELAY_MS = 240;
+const DRAW_IN_MS = 280;
+const DRAW_OUT_MS = 200;
+
 export function LeaderLine({ from, to, width, height, open }: Props) {
   const pathRef = useRef<SVGPathElement>(null);
-  const dotMaskId = useId().replace(/:/g, "");
   const [length, setLength] = useState(0);
+  const [drawn, setDrawn] = useState(false);
 
-  // Smooth quadratic: control point biased upward + halfway between endpoints.
-  const cx = (from.x + to.x) / 2;
-  const cy = Math.min(from.y, to.y) - 24;
-  const d = `M ${from.x} ${from.y} Q ${cx} ${cy} ${to.x} ${to.y}`;
+  // Perpendicular control point — biased upward in screen-space y.
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const perpScale = dist * 0.2;
+  // Rotate (dx, dy) 90° for a perpendicular vector.
+  let perpX = -dy / dist;
+  let perpY = dx / dist;
+  // Flip so we always bow upward (negative y in screen space).
+  if (perpY > 0) {
+    perpX = -perpX;
+    perpY = -perpY;
+  }
+  const cpx = (from.x + to.x) / 2 + perpX * perpScale;
+  const cpy = (from.y + to.y) / 2 + perpY * perpScale;
+  const d = `M ${from.x} ${from.y} Q ${cpx} ${cpy} ${to.x} ${to.y}`;
 
+  useLayoutEffect(() => {
+    const el = pathRef.current;
+    if (!el) return;
+    const len = el.getTotalLength();
+    if (len !== length) setLength(len);
+  }, [d, length]);
+
+  // Defer the drawn flag by one rAF after `open` flips so the
+  // dashoffset gets a real CSS transition (not an instantaneous swap).
   useEffect(() => {
-    if (pathRef.current) {
-      setLength(pathRef.current.getTotalLength());
-    }
-  }, [d]);
+    if (length === 0) return;
+    const id = requestAnimationFrame(() => setDrawn(open));
+    return () => cancelAnimationFrame(id);
+  }, [open, length]);
 
-  // Drive draw-in / draw-out via stroke-dashoffset.
-  const offset = open ? 0 : length;
+  const dashOffset = drawn ? 0 : length;
+  // Dot fades in toward the end of the path's draw, fades out fast on close.
+  const DOT_IN_DELAY = DRAW_IN_DELAY_MS + DRAW_IN_MS - 100;
 
   return (
     <svg
@@ -67,13 +100,12 @@ export function LeaderLine({ from, to, width, height, open }: Props) {
         strokeLinecap="round"
         style={{
           strokeDasharray: length || 1,
-          strokeDashoffset: offset,
+          strokeDashoffset: dashOffset,
           transition: open
-            ? "stroke-dashoffset 280ms var(--ease-base)"
-            : "stroke-dashoffset 200ms var(--ease-base)",
+            ? `stroke-dashoffset ${DRAW_IN_MS}ms var(--ease-base) ${DRAW_IN_DELAY_MS}ms`
+            : `stroke-dashoffset ${DRAW_OUT_MS}ms var(--ease-base)`,
         }}
       />
-      {/* Hot-zone end dot */}
       <circle
         cx={to.x}
         cy={to.y}
@@ -82,13 +114,11 @@ export function LeaderLine({ from, to, width, height, open }: Props) {
         stroke="var(--cream)"
         strokeWidth={1}
         style={{
-          opacity: open ? 1 : 0,
+          opacity: drawn ? 1 : 0,
           transition: open
-            ? "opacity 200ms var(--ease-base) 120ms"
-            : "opacity 120ms var(--ease-base)",
+            ? `opacity 200ms var(--ease-base) ${DOT_IN_DELAY}ms`
+            : `opacity 120ms var(--ease-base)`,
         }}
-        // dotMaskId reserved for future glow; kept stable across renders
-        data-mask-id={dotMaskId}
       />
     </svg>
   );
