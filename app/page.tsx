@@ -17,6 +17,7 @@ import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggl
 import { Scrubber } from "@/components/scrubber/Scrubber";
 import { AIChase } from "@/components/ai/AIChase";
 import { Toast } from "@/components/ui/Toast";
+import { CompareView } from "@/components/compare/CompareView";
 import { CHIP_MAP, FREE_TEXT_FALLBACK } from "@/components/ai/chipMap";
 
 type Issue = {
@@ -75,6 +76,11 @@ export default function Home() {
   // Active heatmap layer — friction is the Phase 1-6 default. Layer state
   // is global across pages: switching pages preserves the chosen lens.
   const [layer, setLayer] = useState<HeatmapLayerId>("friction");
+  // Phase 7c — side-by-side compare. When non-null, the CompareView overlay
+  // mounts above the home canvas and the home main fades out + becomes
+  // pointer-event-disabled. Layer is locked at the value captured here so
+  // the user cannot switch lenses mid-comparison.
+  const [compareIssueId, setCompareIssueId] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(currentTime);
@@ -208,6 +214,32 @@ export default function Home() {
     [router],
   );
 
+  /** Phase 7c — Compare side-by-side. Only ISS-002 ships fix data, so other
+   *  issues fall back to a coming-soon toast (the affordance still surfaces
+   *  on every card so the pattern reads as universal). */
+  const onCompare = useCallback((id: string) => {
+    if (!FIX_SUPPORTED.has(id)) {
+      setToast(
+        "Side-by-side compare available for KanbanColumn — coming soon for this issue.",
+      );
+      return;
+    }
+    setCompareIssueId(id);
+  }, []);
+
+  /** Closing compare returns the user to the canvas with the diagnosis card
+   *  still open at the same zone. The card's hover-close timer can fire
+   *  during compare (the cursor leaves the zone to click Compare; while
+   *  pointer-events on the home main are disabled the close timer is not
+   *  intercepted by the cursor re-entering the card), so we re-pin the open
+   *  zone to the compared issue here. */
+  const onCompareClose = useCallback(() => {
+    setCompareIssueId((id) => {
+      if (id) setOpenZoneId(id);
+      return null;
+    });
+  }, []);
+
   /** Phase 7b: clicking a related-issue chip closes the current card and
    *  opens the related issue's card at its hot zone. If the peak day differs
    *  the scrubber animates to the new peak so the heatmap reflects the
@@ -231,11 +263,26 @@ export default function Home() {
     [animateScrubberTo],
   );
 
+  // Compare mounted? Home main fades out + ignores pointer events. We keep
+  // the home tree mounted so closing returns the user to the same scrubber
+  // position with the diagnosis card still open at its zone.
+  const compareOpen = compareIssueId !== null;
+
   return (
     <div className="min-h-screen bg-paper text-ink flex">
       <LeftRail />
 
-      <main className="flex-1 min-w-0">
+      <main
+        className="flex-1 min-w-0"
+        style={{
+          opacity: compareOpen ? 0 : 1,
+          pointerEvents: compareOpen ? "none" : "auto",
+          transition: reducedMotion
+            ? "none"
+            : "opacity 180ms var(--ease-base)",
+        }}
+        aria-hidden={compareOpen}
+      >
         <div
           className="mx-auto px-12 lg:px-16 py-10 xl:py-14"
           style={{ maxWidth: "var(--content-max)" }}
@@ -263,6 +310,7 @@ export default function Home() {
                 fixedIssues={fixedIssues}
                 onRevert={onRevert}
                 onViewDetails={onViewDetails}
+                onCompare={onCompare}
                 onRelatedClick={onRelatedClick}
                 layer={layer}
                 reducedMotion={reducedMotion}
@@ -286,6 +334,20 @@ export default function Home() {
           toRect={aiFly.toRect}
           reducedMotion={reducedMotion}
           onComplete={onFlyComplete}
+        />
+      )}
+
+      {compareIssueId && (
+        <CompareView
+          issueId={compareIssueId}
+          layer={layer}
+          currentTime={currentTime}
+          onCurrentTimeChange={setCurrentTime}
+          onScrubStart={onScrubStart}
+          onScrubEnd={onScrubEnd}
+          isDragging={isScrubbing}
+          onClose={onCompareClose}
+          reducedMotion={reducedMotion}
         />
       )}
 
@@ -615,6 +677,7 @@ function Canvas({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onCompare,
   onRelatedClick,
   layer,
   reducedMotion,
@@ -629,6 +692,7 @@ function Canvas({
   fixedIssues: string[];
   onRevert: (id: string) => void;
   onViewDetails: (id: string) => void;
+  onCompare: (id: string) => void;
   onRelatedClick: (id: string) => void;
   layer: HeatmapLayerId;
   reducedMotion: boolean;
@@ -662,6 +726,7 @@ function Canvas({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        onCompare={onCompare}
         onRelatedClick={onRelatedClick}
         layer={layer}
         reducedMotion={reducedMotion}

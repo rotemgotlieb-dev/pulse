@@ -31,6 +31,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeftRight } from "lucide-react";
 import { getSeverityColor, type Severity } from "@/lib/utils";
 import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { Sparkline } from "./Sparkline";
@@ -67,6 +68,10 @@ type Props = {
   onRevert?: (id: string) => void;
   /** Called when the user clicks "View change details" (fixed state). */
   onViewDetails?: (id: string) => void;
+  /** Called when the user clicks the "Compare side-by-side" affordance.
+   *  Phase 7c. Parent decides whether to open the compare overlay or surface
+   *  a "coming soon for this issue" toast. */
+  onCompare?: (id: string) => void;
   /** Called when a related-issue chip is clicked — parent handles handoff. */
   onRelatedClick?: (id: string) => void;
   /** Active heatmap layer — prepends a behavior summary in plain language. */
@@ -117,6 +122,7 @@ export function DiagnosisCard({
   onShowFix,
   onRevert,
   onViewDetails,
+  onCompare,
   onRelatedClick,
   layer = "friction",
   reducedMotion = false,
@@ -461,10 +467,44 @@ export function DiagnosisCard({
             </div>
           )}
 
-          {/* ROW 8 — CTA */}
+          {/* ROW 8a — Compare side-by-side affordance (Phase 7c). Sits above
+              the primary CTA so the morph-in-place flow remains the default
+              path; compare is the deeper, deliberate choice. */}
+          <div style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              onClick={() => onCompare?.(data.id)}
+              className="cta-compare"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 10px",
+                borderRadius: 999,
+                background: "transparent",
+                border: 0,
+                cursor: "pointer",
+                fontFamily: "var(--font-geist), sans-serif",
+                fontWeight: 500,
+                fontSize: 12,
+                color: "var(--graphite)",
+                transition: "background 120ms var(--ease-base)",
+              }}
+            >
+              <ArrowLeftRight
+                size={14}
+                strokeWidth={1.8}
+                style={{ color: "var(--slate)" }}
+                aria-hidden
+              />
+              Compare side-by-side
+            </button>
+          </div>
+
+          {/* ROW 8b — CTA */}
           <div
             style={{
-              marginTop: 12,
+              marginTop: 8,
               display: "flex",
               alignItems: "center",
               gap: 10,
@@ -547,6 +587,13 @@ export function DiagnosisCard({
           background: var(--warm-gray-50);
         }
         :global(.cta-revert:focus-visible) {
+          outline: 2px solid var(--graphite);
+          outline-offset: 2px;
+        }
+        :global(.cta-compare:hover) {
+          background: var(--warm-gray-50);
+        }
+        :global(.cta-compare:focus-visible) {
           outline: 2px solid var(--graphite);
           outline-offset: 2px;
         }

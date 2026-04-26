@@ -39,6 +39,9 @@ type Props = {
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
+  /** Click on the Compare side-by-side affordance — parent decides whether
+   *  to open the compare overlay or surface a coming-soon toast. */
+  onCompare?: (id: string) => void;
   /** Click on a related-issue chip — parent handles scrubber jump + open. */
   onRelatedClick?: (id: string) => void;
   layer?: HeatmapLayerId;
@@ -124,6 +127,7 @@ export function DiagnosisOverlay({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onCompare,
   onRelatedClick,
   layer = "friction",
   reducedMotion = false,
@@ -302,6 +306,7 @@ export function DiagnosisOverlay({
             onShowFix={onShowFix}
             onRevert={onRevert}
             onViewDetails={onViewDetails}
+            onCompare={onCompare}
             onRelatedClick={onRelatedClick}
             layer={layer}
             reducedMotion={reducedMotion}

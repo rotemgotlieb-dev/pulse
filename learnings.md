@@ -559,3 +559,54 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry)
 
 ---
+
+## Session 2026-04-26e — Phase 7c: Side-by-side compare (broken vs fixed)
+
+### What was attempted
+- Added a second tier of "see the fix" affordance: a `⇄ Compare side-by-side` button on the diagnosis card, sitting above the primary `Show me the fix →` CTA. Surfaces on every issue card. For ISS-002 (the only morph-supported issue) it opens a fullscreen Compare overlay; for any other issue it surfaces a `setToast("Side-by-side compare available for KanbanColumn — coming soon for this issue.")`. Threaded `onCompare?: (id: string) => void` through `DiagnosisCard → DiagnosisOverlay → CanvasStage → app/page.tsx`.
+- Built `components/compare/CompareView.tsx` — a `position: fixed; inset: 0` paper-bleed overlay with role="dialog" aria-modal="true". Top bar (64 px sticky) carries a back chevron + "Back to canvas", a centered title (`{issue.title}` Geist 600 16 px) with mono `KANBANCOLUMN · ISS-002` subtitle, and an inert Camera placeholder on the right. Body: two `--cream` cards in a 1:1 grid with 32 px column-gap, each labeled `BEFORE` (slate) / `AFTER` (--friction-cool). Each card hosts the same wireframe + heatmap stack as `TaskBoardSubstrate`: `<TaskBoardWireframe fixedIssues={...}/>` plus `<HeatmapLayer zones layer fixedIssues currentTime isDragging/>` — but no DiagnosisOverlay (no hover hit-targets in compare). LEFT renders broken (`fixedIssues=[]`); RIGHT renders fixed (`fixedIssues=["ISS-002"]`) so both the morph-to-fix substrate transform and the `FIX_COOL_FACTOR=0.15` heatmap cooling apply on the right.
+- Below the canvases: a single shared `<Scrubber>` driving the parent's `currentTime`. Drag → both heatmaps re-render simultaneously; same-component-instance behavior, no second timeline. Below the scrubber: an evidence comparison strip, three columns (SESSIONS / TOP SEGMENT / TREND) with `before → after` triplets (Geist 500 18 px values, mono 11 px labels, mono `→` arrow in `--friction-cool`). Pulled from a hardcoded `COMPARE_EVIDENCE_BY_ID["ISS-002"]` table — same numbers as `DiagnosisCard`'s `FIXED_EVIDENCE_BY_ID` but rendered larger and as paired rows.
+- Layer is locked at the value the home view had when compare opened. CompareView doesn't render a LayerToggle; the prop just travels in. Hot zones inside compare are not interactive (no hover overlay) — the user's attention sticks on the compare itself.
+- Choreography: parent fades home `<main>` to opacity 0 over 180 ms (`pointer-events: none`, `aria-hidden`). Compare overlay enters with opacity 0→1 + translateY 12→0 over 240 ms. Scrubber + evidence strip fade in 140 ms after the canvases land (220 ms opacity ease) so the canvases register as the figure first. Esc / Back triggers a 200 ms compare fade-out, then unmounts; home main fades back in over 180 ms. `prefers-reduced-motion` snaps both directions.
+- A11y: Esc closes; the back button is the first tab stop inside compare; the Camera placeholder is `disabled` (still tab-reachable for parity but inert). Compare view is `role="dialog" aria-modal="true" aria-labelledby={titleId}`.
+- Captures via Playwright + ffmpeg, dropped through the `dropToDesktop("phase-07c")` helper:
+  - `phase-07c-compare-rest.png` (default scrubber = today)
+  - `phase-07c-compare-mid-week.png` (Shift+ArrowLeft × 3 → 3 days back)
+  - `phase-07c-entry.mov` (6.4 s — card open → click Compare → enter → drag scrubber → Esc → home returns with card still open)
+- Reviewer notes addressed (per spec):
+  - **Layer-locked inside compare felt right.** Locking forces the user to commit to a lens before entering compare, which keeps the compare reading as a deliberate *moment* rather than a configurable workspace. If we'd shipped a layer toggle inside compare it would have invited tinkering and pulled focus from the side-by-side itself. Confidence: High.
+  - **Evidence strip below the scrubber does not compete with it.** The scrubber strip is `--warm-gray-50` chrome with mono 10 px ticks; the evidence strip is unboxed Geist text on bare `--paper`. Different surface, different typeface — they read as different objects. Confidence: Medium (verified at 1440; not stress-tested at 1280 where the side-stacking layout might force a reflow under both elements).
+  - **Compare entry choreography reads as deliberate.** Frame-by-frame extraction at 10 fps shows: 0.7 s home-with-card → 0.8 s compare canvases landed but scrubber/evidence still fading in → 0.9 s scrubber fully visible → 1.0 s+ ready to drive. The 140 ms gap between canvases-landed and scrubber-visible is the moment that reads as deliberate; without it the whole UI would arrive in one block and look snappier-than-intentional. Confidence: High.
+
+### What worked
+- **Reusing `TaskBoardWireframe` + `HeatmapLayer` directly inside CompareView.** Both already accept `fixedIssues` as a prop and apply the morph + cooling internally — passing `[]` to LEFT and `[issueId]` to RIGHT was the entire diff. No special "compare mode" prop was needed on either component. Two `<HeatmapLayer>` instances run their own rAF loops independently; per-zone phase-offset hashing in `phaseFromId` already prevents the two heartbeats from strobing in unison even at identical layer + zone configurations. Confidence: High.
+- **`fixedIssuesRef.current` initializing the per-instance `fixFactor` to 0.15 means the AFTER side mounts already-cooled.** No "broken→cooled" animation runs when compare opens — the right canvas just is cool from the first frame. This was the right behavior: if compare animated AFTER from hot to cool on entry, the user's eye would track that motion instead of the side-by-side comparison. Confidence: High.
+- **Re-pinning `openZoneId` to the compared issue on Compare close.** First pass had a subtle bug: the diagnosis card's hover-close timer fires on `pointerLeave` of the zone hit-target with a 200 ms grace. When the user hovers ISS-002, then moves to click `.cta-compare`, the cursor leaves the zone → timer starts → 200 ms later (compare already open, home `<main>` `pointer-events: none`), the timer fires `onOpenChange(null)`. The card was thus closed under the hood while compare was visible, and home returned with no card. The first capture caught this — frames 50–60 showed home + zone but no card. Fix in `onCompareClose`: snapshot `compareIssueId` and `setOpenZoneId(id)` before clearing. Now the home returns with the card pinned to the same zone, leader line and all. Confidence: High.
+- **Scrubber state owned by `app/page.tsx`, threaded into CompareView as a prop.** Drag inside compare mutates the same `currentTime` the home heatmap reads — closing returns the user to the time they had set (the mid-week capture proves it). No state duplication. Confidence: High.
+
+### What broke
+- **Pre-existing TS errors in `TaskBoardWireframe.tsx` (3) and `app/page.tsx` (1, in chipMap union narrowing) appear under `tsc --noEmit` but are not introduced by Phase 7c.** Verified by `git stash` + re-running tsc on the parent commit `461a035` — the same four errors. Phase 7c adds zero TS errors. We've been carrying these for a while; they don't block runtime. Will batch-fix in a future polish pass.
+- **First entry-recording trim used `-sseof -5.4` (Phase 7b template) but the Phase 7c sequence needs a longer dwell on the returned card.** Bumped to `-sseof -6.4` and added a 5.5–6.0 s dwell after Esc. Now the .mov ends on a clear "card is back, scrubber is at mid-week, leader line is drawn" beat instead of cutting on the exit cross-fade. Lesson for future hero captures: budget at least a 0.6 s post-exit dwell so the return state is the final freeze frame.
+- **Ran `node _review/record-phase-07c-entry.mjs` from the wrong cwd once (`/Users/rotemgotlieb/Desktop/Pulse` instead of `/Users/rotemgotlieb/Desktop/Pulse/pulse`).** The lib/drop-to-desktop.mjs import resolves relative to the script file, not cwd, but the script still failed with MODULE_NOT_FOUND on the *outer* path because the script path was relative. Always `cd pulse/` before invoking review scripts (this is the same lesson as session 1 — it keeps coming back).
+
+### Lessons for next session
+- **Compare view is the case-study hero shot.** It demonstrates the full Pulse loop in a single frame: heatmap as diagnosis (BEFORE), wireframe morph as projected fix (AFTER), shared time as the connective tissue, evidence strip as the receipt. When future phases pull from this for video edits, lean on the mid-week capture rather than the rest capture — the mid-week shows the heatmaps DIFFER, which is the proof the comparison is doing real work.
+- **`pointer-events: none` on a fading-out parent breaks any hover lifecycle inside it.** The diagnosis card's 200 ms close grace is normally invisible because the cursor returns to the card before the timer fires; once the parent's pointer-events are off, the timer fires unobstructed. For any future overlay-style screen takeover, audit hover-close timers in the underlying tree and either cancel them on takeover entry or restore them on takeover exit. Phase 7c chose the latter (restore `openZoneId` on close) because it's a one-line fix at the boundary; canceling would have required threading a "freeze close timers" signal into DiagnosisOverlay.
+- **Re-using a second `<Scrubber>` instance vs. sharing one via props.** Phase 7c uses a single Scrubber instance lifted into CompareView with the parent's `currentTime` threaded through. This was simpler than maintaining a "compare scrubber" alongside the home scrubber and keeping them in sync. Future "two views, one timeline" features should follow the same pattern: lift state once at the parent, render the timeline component once where it's needed, never duplicate.
+
+### Files modified
+- pulse/components/compare/CompareView.tsx (new)
+- pulse/components/diagnosis/DiagnosisCard.tsx (Compare affordance row + `onCompare` prop + `.cta-compare` styles)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (thread `onCompare`)
+- pulse/components/canvas/CanvasStage.tsx (thread `onCompare`)
+- pulse/app/page.tsx (compareIssueId state + onCompare/onCompareClose; home main fades + ignores pointer events while compare is open; restore openZoneId on close)
+- pulse/_review/shoot-phase-07c-stills.mjs (new — rest + mid-week stills)
+- pulse/_review/record-phase-07c-entry.mjs (new — 6.4 s entry/exit movie)
+- pulse/_review/smoke-phase-07c.mjs (new — quick smoke for the compare path)
+- pulse/_review/phase-07c-compare-rest.png (new)
+- pulse/_review/phase-07c-compare-mid-week.png (new)
+- pulse/_review/phase-07c-entry.mov (new)
+- ~/Desktop/Pulse-Reviews/phase-07c-review.zip (new — bundled capture)
+- pulse/learnings.md (this entry)
+
+---

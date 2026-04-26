@@ -65,6 +65,8 @@ type StageProps = {
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
+  /** Click on the Compare side-by-side affordance. */
+  onCompare?: (id: string) => void;
   /** Click on a related-issue chip — parent handles scrubber jump + open. */
   onRelatedClick?: (id: string) => void;
   /** Active heatmap layer — friction (default), rage clicks, dead clicks, attention. */
@@ -115,6 +117,7 @@ function TaskBoardSubstrate({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onCompare,
   onRelatedClick,
   layer = "friction",
   reducedMotion = false,
@@ -148,6 +151,7 @@ function TaskBoardSubstrate({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        onCompare={onCompare}
         onRelatedClick={onRelatedClick}
         layer={layer}
         reducedMotion={reducedMotion}
@@ -168,6 +172,7 @@ function PageSubstrate({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onCompare,
   onRelatedClick,
   layer = "friction",
   reducedMotion = false,
@@ -199,6 +204,7 @@ function PageSubstrate({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        onCompare={onCompare}
         onRelatedClick={onRelatedClick}
         layer={layer}
         reducedMotion={reducedMotion}
