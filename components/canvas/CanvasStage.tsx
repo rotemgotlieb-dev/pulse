@@ -3,15 +3,21 @@
 /**
  * CanvasStage — switches the canvas-card content by active page.
  *
- * Phase 2: Task Board renders the procedural wireframe + breathing heatmap.
- * Phase 4: adds the DiagnosisOverlay (hover hit-targets + popover card +
- * leader line). Other pages still show the italic-serif placeholder so the
- * substrate work doesn't regress them.
+ * Phase 6: every page (not just Task Board) renders a real wireframe + the
+ * breathing heatmap + the hover diagnosis overlay. The morph-to-fix only
+ * runs on ISS-002 (Task Board); other pages' "Show me the fix" CTAs are
+ * intercepted earlier by app/page.tsx and surface a "Fix preview coming
+ * soon" toast instead.
  */
 
+import type { ComponentType } from "react";
 import { useMemo } from "react";
 import issuesData from "@/data/issues.json";
 import { TaskBoardWireframe } from "@/components/wireframes/TaskBoardWireframe";
+import { OnboardingWireframe } from "@/components/wireframes/OnboardingWireframe";
+import { SettingsWireframe } from "@/components/wireframes/SettingsWireframe";
+import { DashboardWireframe } from "@/components/wireframes/DashboardWireframe";
+import { ProjectViewWireframe } from "@/components/wireframes/ProjectViewWireframe";
 import { HeatmapLayer, type HotZone } from "./HeatmapLayer";
 import { DiagnosisOverlay, type DiagnosisZone } from "@/components/diagnosis/DiagnosisOverlay";
 import type { Severity } from "@/lib/utils";
@@ -45,8 +51,41 @@ type StageProps = {
   onViewDetails?: (id: string) => void;
 };
 
-export function CanvasStage({
-  activePage,
+/* Per-page wireframe component — keyed by issues.json `page` value. */
+const WIREFRAMES: Record<string, ComponentType> = {
+  Onboarding: OnboardingWireframe,
+  Settings: SettingsWireframe,
+  Dashboard: DashboardWireframe,
+  "Project View": ProjectViewWireframe,
+};
+
+export function CanvasStage(props: StageProps) {
+  if (props.activePage === "Task Board") {
+    return <TaskBoardSubstrate {...props} />;
+  }
+  const Wireframe = WIREFRAMES[props.activePage];
+  if (!Wireframe) {
+    return (
+      <p
+        className="text-center px-6"
+        style={{
+          fontFamily: "var(--font-mono-display)",
+          fontWeight: 500,
+          fontSize: 18,
+          letterSpacing: "-0.01em",
+          color: "var(--slate)",
+        }}
+      >
+        {props.activePage} canvas — heatmap mounts here
+      </p>
+    );
+  }
+  return <PageSubstrate {...props} Wireframe={Wireframe} />;
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
+function TaskBoardSubstrate({
   currentTime = 0,
   isDragging = false,
   openZoneId = null,
@@ -56,97 +95,17 @@ export function CanvasStage({
   onRevert,
   onViewDetails,
 }: StageProps) {
-  if (activePage === "Task Board") {
-    return (
-      <TaskBoardSubstrate
-        currentTime={currentTime}
-        isDragging={isDragging}
-        openZoneId={openZoneId}
-        onOpenZoneChange={onOpenZoneChange ?? (() => {})}
-        onShowFix={onShowFix ?? (() => {})}
-        fixedIssues={fixedIssues}
-        onRevert={onRevert}
-        onViewDetails={onViewDetails}
-      />
-    );
-  }
-
-  return (
-    <p
-      className="text-center px-6"
-      style={{
-        fontFamily: "var(--font-serif)",
-        fontStyle: "italic",
-        fontSize: 32,
-        lineHeight: 1.3,
-        color: "var(--slate)",
-      }}
-    >
-      {activePage} canvas — heatmap mounts here
-    </p>
-  );
-}
-
-function TaskBoardSubstrate({
-  currentTime,
-  isDragging,
-  openZoneId,
-  onOpenZoneChange,
-  onShowFix,
-  fixedIssues,
-  onRevert,
-  onViewDetails,
-}: {
-  currentTime: number;
-  isDragging: boolean;
-  openZoneId: string | null;
-  onOpenZoneChange: (id: string | null) => void;
-  onShowFix: (id: string) => void;
-  fixedIssues?: string[];
-  onRevert?: (id: string) => void;
-  onViewDetails?: (id: string) => void;
-}) {
   const taskBoardIssues = useMemo<Issue[]>(
     () => (issuesData as Issue[]).filter((i) => i.page === "Task Board"),
     [],
   );
-
-  const zones = useMemo<HotZone[]>(
-    () =>
-      taskBoardIssues.map((i) => ({
-        id: i.id,
-        severity: i.severity,
-        affectedUsers: i.affectedUsers,
-        position: i.position,
-        peakDayOffset: i.peakDayOffset,
-      })),
-    [taskBoardIssues],
-  );
-
-  const diagnosisZones = useMemo<DiagnosisZone[]>(
-    () =>
-      taskBoardIssues.map((i) => ({
-        id: i.id,
-        title: i.title,
-        severity: i.severity,
-        component: i.component,
-        diagnosis: i.diagnosis,
-        uxPrinciple: i.uxPrinciple,
-        wcagCriteria: i.wcagCriteria,
-        affectedUsers: i.affectedUsers,
-        position: i.position,
-        page: i.page,
-      })),
+  const { zones, diagnosisZones } = useMemo(
+    () => mapIssues(taskBoardIssues),
     [taskBoardIssues],
   );
 
   return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 32, // 32px inset inside the canvas card
-      }}
-    >
+    <div style={{ position: "absolute", inset: 32 }}>
       <div style={{ position: "absolute", inset: 0 }}>
         <TaskBoardWireframe fixedIssues={fixedIssues} />
       </div>
@@ -159,12 +118,84 @@ function TaskBoardSubstrate({
       <DiagnosisOverlay
         zones={diagnosisZones}
         openZoneId={openZoneId}
-        onOpenChange={onOpenZoneChange}
-        onShowFix={onShowFix}
+        onOpenChange={onOpenZoneChange ?? (() => {})}
+        onShowFix={onShowFix ?? (() => {})}
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
       />
     </div>
   );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
+function PageSubstrate({
+  activePage,
+  currentTime = 0,
+  isDragging = false,
+  openZoneId = null,
+  onOpenZoneChange,
+  onShowFix,
+  fixedIssues,
+  onRevert,
+  onViewDetails,
+  Wireframe,
+}: StageProps & { Wireframe: ComponentType }) {
+  const pageIssues = useMemo<Issue[]>(
+    () => (issuesData as Issue[]).filter((i) => i.page === activePage),
+    [activePage],
+  );
+  const { zones, diagnosisZones } = useMemo(() => mapIssues(pageIssues), [pageIssues]);
+
+  return (
+    <div style={{ position: "absolute", inset: 32 }}>
+      <div style={{ position: "absolute", inset: 0 }}>
+        <Wireframe />
+      </div>
+      <HeatmapLayer
+        zones={zones}
+        currentTime={currentTime}
+        isDragging={isDragging}
+        fixedIssues={fixedIssues}
+      />
+      <DiagnosisOverlay
+        zones={diagnosisZones}
+        openZoneId={openZoneId}
+        onOpenChange={onOpenZoneChange ?? (() => {})}
+        onShowFix={onShowFix ?? (() => {})}
+        fixedIssues={fixedIssues}
+        onRevert={onRevert}
+        onViewDetails={onViewDetails}
+      />
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
+function mapIssues(pageIssues: Issue[]): {
+  zones: HotZone[];
+  diagnosisZones: DiagnosisZone[];
+} {
+  const zones: HotZone[] = pageIssues.map((i) => ({
+    id: i.id,
+    severity: i.severity,
+    affectedUsers: i.affectedUsers,
+    position: i.position,
+    peakDayOffset: i.peakDayOffset,
+  }));
+  const diagnosisZones: DiagnosisZone[] = pageIssues.map((i) => ({
+    id: i.id,
+    title: i.title,
+    severity: i.severity,
+    component: i.component,
+    diagnosis: i.diagnosis,
+    uxPrinciple: i.uxPrinciple,
+    wcagCriteria: i.wcagCriteria,
+    affectedUsers: i.affectedUsers,
+    position: i.position,
+    page: i.page,
+  }));
+  return { zones, diagnosisZones };
 }

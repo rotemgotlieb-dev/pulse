@@ -818,53 +818,6 @@
     "peakDayOffset": 1
   },
   {
-    "id": "ISS-017",
-    "title": "Team Members avatar tooltip has insufficient delay, triggering on accidental hover",
-    "severity": "low",
-    "page": "Team Members",
-    "component": "AvatarTooltip",
-    "affectedUsers": 890,
-    "trend": 0,
-    "diagnosis": "The tooltip on team member avatars has a 0ms hover delay, causing erratic appearance. Best practice is a 200-300ms entrance delay.",
-    "recommendation": [
-      "Add a 200-300ms hover delay before showing the tooltip",
-      "Implement a small exit delay (100ms) to prevent flicker when moving between avatars",
-      "Ensure the tooltip does not obscure the hovered element"
-    ],
-    "estimatedImpact": "Implementing these changes could reduce accidental tooltip triggers by ~80%",
-    "firstDetected": "2026-03-03",
-    "lastDetected": "2026-03-10",
-    "status": "open",
-    "wcagRelated": false,
-    "wcagCriteria": null,
-    "relatedIssueIds": [],
-    "position": {
-      "x": 50,
-      "y": 50
-    },
-    "userBehavior": [
-      {
-        "icon": "click",
-        "text": "Tooltip flickers 4.8 times per grid scroll on average"
-      },
-      {
-        "icon": "error",
-        "text": "Tooltip obscures adjacent avatars in 60% of hover events"
-      },
-      {
-        "icon": "navigation",
-        "text": "Users slow cursor movement significantly to avoid triggers"
-      }
-    ],
-    "confidence": "medium",
-    "uxPrinciple": "Aesthetic and Minimalist Design",
-    "fixAvailable": false,
-    "frustrationSignals": {
-      "deadClicks": 120
-    },
-    "peakDayOffset": 5
-  },
-  {
     "id": "ISS-018",
     "title": "Empty state illustration on Dashboard lacks alt text",
     "severity": "low",

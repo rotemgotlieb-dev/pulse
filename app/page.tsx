@@ -9,7 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Layers, FileText } from "lucide-react";
+import { Activity, Layers, FileText, ArrowRight } from "lucide-react";
 import issuesData from "@/data/issues.json";
 import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
@@ -35,7 +35,6 @@ const PAGES = [
   "Settings",
   "Dashboard",
   "Project View",
-  "Team Members",
 ] as const;
 type Page = (typeof PAGES)[number];
 
@@ -182,8 +181,6 @@ export default function Home() {
   const onPromptSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setToast(FREE_TEXT_FALLBACK.message);
-    const form = e.currentTarget;
-    form.reset();
   }, []);
 
   /** "Show me the fix" CTA. For supported issues this triggers the morph;
@@ -282,10 +279,12 @@ function useReducedMotion(): boolean {
 
 function LeftRail() {
   const items = [
-    { Icon: Activity,  label: "Observatory", active: true },
-    { Icon: Layers,    label: "Components",  active: false },
-    { Icon: FileText,  label: "Brief",       active: false },
+    { Icon: Activity, label: "Dashboard",  active: true },
+    { Icon: Layers,   label: "Components", active: false },
+    { Icon: FileText, label: "Brief",      active: false },
   ];
+  const [hovered, setHovered] = useState<string | null>(null);
+
   return (
     <aside
       className="shrink-0 border-r flex flex-col items-center"
@@ -296,11 +295,12 @@ function LeftRail() {
       }}
     >
       <div
-        className="pt-6 pb-8 leading-none italic"
+        className="pt-6 pb-8 leading-none"
         style={{
-          fontFamily: "var(--font-serif)",
-          fontSize: 18,
-          letterSpacing: "-0.01em",
+          fontFamily: "var(--font-mono-display)",
+          fontSize: 17,
+          fontWeight: 600,
+          letterSpacing: "-0.02em",
           color: "var(--ink)",
         }}
       >
@@ -308,30 +308,62 @@ function LeftRail() {
       </div>
       <nav className="flex flex-col gap-2 mt-2">
         {items.map(({ Icon, label, active }) => (
-          <button
+          <div
             key={label}
-            type="button"
-            title={label}
-            aria-label={label}
-            className="relative grid place-items-center transition-colors"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              background: active ? "var(--cream)" : "transparent",
-              color: active ? "var(--ink)" : "var(--graphite)",
-              transitionDuration: "var(--dur-micro)",
-              transitionTimingFunction: "var(--ease-base)",
-            }}
-            onMouseEnter={(e) => {
-              if (!active) e.currentTarget.style.color = "var(--ink)";
-            }}
-            onMouseLeave={(e) => {
-              if (!active) e.currentTarget.style.color = "var(--graphite)";
-            }}
+            style={{ position: "relative" }}
+            onMouseEnter={() => setHovered(label)}
+            onMouseLeave={() => setHovered((h) => (h === label ? null : h))}
+            onFocus={() => setHovered(label)}
+            onBlur={() => setHovered((h) => (h === label ? null : h))}
           >
-            <Icon size={18} strokeWidth={1.6} />
-          </button>
+            <button
+              type="button"
+              aria-label={label}
+              className="relative grid place-items-center transition-colors"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                background: active ? "var(--cream)" : "transparent",
+                color: active ? "var(--ink)" : "var(--graphite)",
+                transitionDuration: "var(--dur-micro)",
+                transitionTimingFunction: "var(--ease-base)",
+              }}
+              onMouseEnter={(e) => {
+                if (!active) e.currentTarget.style.color = "var(--ink)";
+              }}
+              onMouseLeave={(e) => {
+                if (!active) e.currentTarget.style.color = "var(--graphite)";
+              }}
+            >
+              <Icon size={18} strokeWidth={1.6} />
+            </button>
+            <span
+              role="tooltip"
+              aria-hidden={hovered !== label}
+              style={{
+                position: "absolute",
+                left: "calc(100% + 6px)",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "var(--ink)",
+                color: "var(--paper)",
+                fontFamily: "var(--font-mono-display)",
+                fontSize: 11,
+                letterSpacing: "0.02em",
+                padding: "4px 8px",
+                borderRadius: 6,
+                whiteSpace: "nowrap",
+                boxShadow: "var(--shadow-card)",
+                opacity: hovered === label ? 1 : 0,
+                transition: "opacity 200ms var(--ease-base)",
+                pointerEvents: "none",
+                zIndex: 60,
+              }}
+            >
+              {label}
+            </span>
+          </div>
         ))}
       </nav>
     </aside>
@@ -347,45 +379,106 @@ function PromptBar({
   onChipSelect: (label: string, el: HTMLButtonElement) => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }) {
+  const [value, setValue] = useState("");
+  const hasContent = value.trim().length > 0;
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    onSubmit(e);
+    setValue("");
+  };
+
   return (
     <section>
-      <form onSubmit={onSubmit}>
-        <div
-          className="pt-2 pb-4"
-          style={{ borderBottom: "1px solid var(--warm-gray-50)" }}
-        >
-          <input
-            type="text"
-            name="q"
-            aria-label="Ask Pulse"
-            placeholder="Ask about your users — try ‘what's my worst issue?’"
-            className="w-full bg-transparent outline-none border-0"
+      <div
+        style={{
+          background: "var(--cream)",
+          border: "1px solid var(--warm-gray-100)",
+          borderRadius: 14,
+          padding: 16,
+        }}
+      >
+        <form onSubmit={handleSubmit}>
+          <label
+            htmlFor="ask-pulse-input"
             style={{
-              fontFamily: "var(--font-serif)",
-              fontStyle: "italic",
-              fontSize: 20,
-              lineHeight: 1.4,
-              color: "var(--ink)",
+              display: "block",
+              fontFamily: "var(--font-mono-display)",
+              fontSize: 11,
+              letterSpacing: "0.10em",
+              textTransform: "uppercase",
+              color: "var(--slate)",
+              marginBottom: 6,
             }}
-          />
-        </div>
-      </form>
+          >
+            Ask Pulse
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              id="ask-pulse-input"
+              type="text"
+              name="q"
+              aria-label="Ask Pulse"
+              autoComplete="off"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="Ask about your users — try “what's my worst issue?”"
+              className="prompt-input w-full bg-transparent outline-none border-0"
+              style={{
+                fontFamily: "var(--font-geist), sans-serif",
+                fontSize: 18,
+                lineHeight: 1.4,
+                color: "var(--ink)",
+              }}
+            />
+            <button
+              type="submit"
+              aria-label="Submit prompt"
+              className="prompt-send"
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 999,
+                border: 0,
+                background: "var(--accent)",
+                color: "var(--cream)",
+                display: "grid",
+                placeItems: "center",
+                opacity: hasContent ? 1 : 0,
+                transform: hasContent ? "scale(1)" : "scale(0.8)",
+                pointerEvents: hasContent ? "auto" : "none",
+                transition:
+                  "opacity 160ms var(--ease-base), transform 160ms var(--ease-base)",
+                cursor: "pointer",
+                flexShrink: 0,
+              }}
+            >
+              <ArrowRight size={14} strokeWidth={2.4} />
+            </button>
+          </div>
+        </form>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {PROMPT_CHIPS.map((chip) => (
-          <PromptChip
-            key={chip}
-            label={chip}
-            onSelect={(el) => onChipSelect(chip, el)}
-          />
-        ))}
+        <div
+          style={{
+            marginTop: 12,
+            paddingTop: 12,
+            borderTop: "1px solid var(--warm-gray-50)",
+          }}
+          className="flex flex-wrap gap-2"
+        >
+          {PROMPT_CHIPS.map((chip) => (
+            <PromptChip
+              key={chip}
+              label={chip}
+              onSelect={(el) => onChipSelect(chip, el)}
+            />
+          ))}
+        </div>
       </div>
 
       <style jsx>{`
-        input::placeholder {
+        :global(.prompt-input::placeholder) {
           color: var(--slate);
-          font-style: italic;
-          opacity: 1;
+          opacity: 0.6;
         }
       `}</style>
     </section>
@@ -548,9 +641,10 @@ function FrictionPanel({
     <aside className="side-panel">
       <h2
         style={{
-          fontFamily: "var(--font-serif)",
-          fontStyle: "italic",
-          fontSize: 18,
+          fontFamily: "var(--font-mono-display)",
+          fontWeight: 500,
+          fontSize: 16,
+          letterSpacing: "-0.01em",
           color: "var(--ink)",
         }}
       >

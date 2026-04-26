@@ -17,7 +17,7 @@
     "issueCount": 1,
     "instanceCount": 1,
     "category": "navigation",
-    "pages": ["Dashboard", "Task Board", "Settings", "Onboarding", "Project View", "Team Members"],
+    "pages": ["Dashboard", "Task Board", "Settings", "Onboarding", "Project View"],
     "trend": [68, 69, 69, 70, 70, 71, 71],
     "lastUpdated": "2026-03-10"
   },
@@ -39,7 +39,7 @@
     "issueCount": 2,
     "instanceCount": 8,
     "category": "input",
-    "pages": ["Task Board", "Project View", "Team Members"],
+    "pages": ["Task Board", "Project View"],
     "trend": [58, 57, 56, 56, 55, 55, 55],
     "lastUpdated": "2026-03-10"
   },
@@ -72,7 +72,7 @@
     "issueCount": 1,
     "instanceCount": 18,
     "category": "feedback",
-    "pages": ["Task Board", "Project View", "Settings", "Team Members"],
+    "pages": ["Task Board", "Project View", "Settings"],
     "trend": [60, 61, 61, 62, 62, 62, 62],
     "lastUpdated": "2026-03-08"
   },
@@ -171,7 +171,7 @@
     "issueCount": 1,
     "instanceCount": 32,
     "category": "feedback",
-    "pages": ["Team Members", "Task Board", "Project View"],
+    "pages": ["Task Board", "Project View"],
     "trend": [77, 77, 78, 78, 78, 78, 78],
     "lastUpdated": "2026-03-10"
   },
@@ -204,7 +204,7 @@
     "issueCount": 0,
     "instanceCount": 4,
     "category": "input",
-    "pages": ["Dashboard", "Task Board", "Project View", "Team Members"],
+    "pages": ["Dashboard", "Task Board", "Project View"],
     "trend": [84, 84, 85, 85, 85, 85, 85],
     "lastUpdated": "2026-03-10"
   },
@@ -215,7 +215,7 @@
     "issueCount": 0,
     "instanceCount": 7,
     "category": "navigation",
-    "pages": ["Project View", "Settings", "Team Members"],
+    "pages": ["Project View", "Settings"],
     "trend": [80, 81, 81, 82, 82, 82, 82],
     "lastUpdated": "2026-03-10"
   },
@@ -237,7 +237,7 @@
     "issueCount": 0,
     "instanceCount": 45,
     "category": "display",
-    "pages": ["Task Board", "Project View", "Team Members"],
+    "pages": ["Task Board", "Project View"],
     "trend": [85, 85, 86, 86, 86, 86, 86],
     "lastUpdated": "2026-03-10"
   },
@@ -259,7 +259,7 @@
     "issueCount": 0,
     "instanceCount": 1,
     "category": "feedback",
-    "pages": ["Dashboard", "Task Board", "Settings", "Project View", "Team Members"],
+    "pages": ["Dashboard", "Task Board", "Settings", "Project View"],
     "trend": [90, 90, 91, 91, 91, 91, 91],
     "lastUpdated": "2026-03-10"
   },
@@ -270,7 +270,7 @@
     "issueCount": 0,
     "instanceCount": 22,
     "category": "feedback",
-    "pages": ["Dashboard", "Task Board", "Project View", "Team Members", "Settings"],
+    "pages": ["Dashboard", "Task Board", "Project View", "Settings"],
     "trend": [86, 86, 87, 87, 87, 87, 87],
     "lastUpdated": "2026-03-10"
   },
@@ -281,7 +281,7 @@
     "issueCount": 0,
     "instanceCount": 6,
     "category": "layout",
-    "pages": ["Dashboard", "Task Board", "Settings", "Project View", "Team Members", "Onboarding"],
+    "pages": ["Dashboard", "Task Board", "Settings", "Project View", "Onboarding"],
     "trend": [92, 92, 93, 93, 93, 93, 93],
     "lastUpdated": "2026-03-10"
   },
@@ -292,7 +292,7 @@
     "issueCount": 0,
     "instanceCount": 5,
     "category": "display",
-    "pages": ["Team Members", "Project View", "Settings"],
+    "pages": ["Project View", "Settings"],
     "trend": [74, 75, 75, 76, 76, 76, 76],
     "lastUpdated": "2026-03-10"
   },
@@ -314,7 +314,7 @@
     "issueCount": 0,
     "instanceCount": 8,
     "category": "feedback",
-    "pages": ["Task Board", "Settings", "Project View", "Team Members"],
+    "pages": ["Task Board", "Settings", "Project View"],
     "trend": [82, 82, 83, 83, 83, 83, 83],
     "lastUpdated": "2026-03-10"
   },
@@ -347,7 +347,7 @@
     "issueCount": 0,
     "instanceCount": 120,
     "category": "display",
-    "pages": ["Task Board", "Project View", "Team Members", "Settings"],
+    "pages": ["Task Board", "Project View", "Settings"],
     "trend": [87, 87, 88, 88, 88, 88, 88],
     "lastUpdated": "2026-03-10"
   }

@@ -95,9 +95,9 @@
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
 
-  --font-sans:  var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
-  --font-mono:  var(--font-mono), ui-monospace, "JetBrains Mono", monospace;
+  --font-sans:         var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono-display: var(--font-mono-display), ui-monospace, "Geist Mono", monospace;
+  --font-mono:         var(--font-mono), ui-monospace, "JetBrains Mono", monospace;
 }
 
 * {

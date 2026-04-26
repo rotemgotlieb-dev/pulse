@@ -211,8 +211,7 @@ export function DiagnosisCard({
           >
             <span
               style={{
-                fontFamily: "var(--font-serif), serif",
-                fontStyle: "italic",
+                fontFamily: "var(--font-geist), sans-serif",
                 fontSize: 11,
                 color: "var(--slate)",
               }}

@@ -1,39 +1,61 @@
 "use client";
 
 /**
- * AIChase — the cursor-fly choreography that follows a chip click. The dot
- * fades in at the chip, idles while the scrubber jumps + settles, traces
- * an upward-arcing quadratic bezier toward the target hot zone, marks the
- * spot with a soft pulse, then dissolves while the parent opens the card.
+ * AIChase — the cursor-fly choreography that follows a chip click.
  *
- * Choreography (ms timeline; total ≈ 1.78 s before card-enter):
- *   0       180     400         640      1360    1640      1780
- *   ├ fade ┼ idle ─┼ scrubber ─┼ fly ───┼ mark ─┼ dissolve ┤
- *           ↑settled (parent's animator)
+ * Phase 6 polish: discrete beats. The dot scales in from 0.6→1.0, holds 100ms,
+ * then the label appears; during flight the label trails the dot with a soft
+ * spring; on arrival the label is gone before the dot pulses, and the dot
+ * dissolves after a 60ms breath.
  *
- * Per resolution 1 of the Phase 4 spec sign-off:
- *   - Mark:     scale 1.0 → 1.4 → 1.0 over 280 ms (a settling pulse)
- *   - Dissolve: scale 1.0 → 0.6 over 140 ms      (continues from settled state)
+ * Choreography (ms timeline):
+ *   0     240  340   460   640    1360  1500   1780  1840   1980
+ *   ├ in ─┤    ├ lin ┤     ├ fly ─┤     ├ pulse ┤    ├ out ─┤
+ *        ↑hold       ↑idle (scrubber settle)
+ *        100ms       180ms
  *
- * Reduced-motion: skip the entire animation; fire `onComplete` after a
- * short delay so the parent opens the card with its own native fade.
+ * Per the Phase 6 spec:
+ *   - In:        scale 0.6 → 1.0, opacity 0 → 1, 240 ms (was a pop, now a swell)
+ *   - Hold:      100 ms after the dot reaches scale 1.0, label still hidden
+ *   - Label-in:  opacity 0 → 1, 120 ms
+ *   - Fly:       720 ms upward-arcing quadratic; label trails dot with a spring
+ *                (stiffness 180, damping 22)
+ *   - Label-out: opacity → 0 over 140 ms ("label gone")
+ *   - Pulse:     scale 1.0 → 1.4 → 1.0 over 280 ms ("dot pulses")
+ *   - 60 ms gap before dissolve so the pulse beat is felt
+ *   - Dissolve:  scale 1.0 → 0.6 + opacity → 0, 140 ms
+ *
+ * Reduced-motion: skip the entire animation; fire `onComplete` after a short
+ * delay so the parent opens the card with its own native fade.
  */
 
 import { useEffect, useRef } from "react";
 import { cubicBezierEase } from "@/lib/utils";
 
-const FADE_IN_MS = 180;
-const PRE_FLY_END_MS = 640; // pause covers scrubber settle + 240 ms hold
+const FADE_IN_MS = 240;
+const HOLD_MS = 100;
+const LABEL_IN_MS = 120;
+const PRE_FLY_END_MS = 640; // 240 + 100 + 120 + 180 = covers scrubber settle
 const FLY_DURATION_MS = 720;
-const MARK_DURATION_MS = 280;
+const LABEL_OUT_MS = 140;
+const PULSE_MS = 280;
+const PRE_DISSOLVE_GAP_MS = 60;
 const DISSOLVE_MS = 140;
 
-const T_FLY_START = PRE_FLY_END_MS;
-const T_FLY_END = T_FLY_START + FLY_DURATION_MS; // 1360
-const T_MARK_END = T_FLY_END + MARK_DURATION_MS; // 1640
-const T_DISSOLVE_END = T_MARK_END + DISSOLVE_MS; // 1780
+const T_LABEL_IN_START = FADE_IN_MS + HOLD_MS;            // 340
+const T_LABEL_IN_END = T_LABEL_IN_START + LABEL_IN_MS;    // 460
+const T_FLY_START = PRE_FLY_END_MS;                       // 640
+const T_FLY_END = T_FLY_START + FLY_DURATION_MS;          // 1360
+const T_LABEL_OUT_END = T_FLY_END + LABEL_OUT_MS;         // 1500
+const T_PULSE_END = T_LABEL_OUT_END + PULSE_MS;           // 1780
+const T_DISSOLVE_START = T_PULSE_END + PRE_DISSOLVE_GAP_MS; // 1840
+const T_DISSOLVE_END = T_DISSOLVE_START + DISSOLVE_MS;    // 1980
 
 const EASE = cubicBezierEase(0.32, 0.72, 0, 1);
+
+// Framer-Motion-style spring for the trailing label position.
+const SPRING_STIFFNESS = 180;
+const SPRING_DAMPING = 22;
 
 type Props = {
   /** Source rect — where the dot fades in (the clicked chip). */
@@ -64,6 +86,7 @@ export function AIChase({ fromRect, toRect, reducedMotion = false, onComplete }:
       return () => window.clearTimeout(timer);
     }
 
+    // Compute the chip's center programmatically — never use the chip edge.
     const fromX = fromRect.left + fromRect.width / 2;
     const fromY = fromRect.top + fromRect.height / 2;
     const toX = toRect.left + toRect.width / 2;
@@ -90,52 +113,91 @@ export function AIChase({ fromRect, toRect, reducedMotion = false, onComplete }:
       el.style.opacity = String(opacity);
     };
 
+    // Spring state for the trailing label position. Initialized to chip
+    // center so the first label-visible frame has zero overshoot.
+    let labelX = fromX;
+    let labelY = fromY;
+    let labelVX = 0;
+    let labelVY = 0;
+
     let raf = 0;
     const start = performance.now();
+    let lastTs = start;
 
     const tick = (now: number) => {
       const t = now - start;
-      let x = fromX;
-      let y = fromY;
-      let scale = 1;
+      const dt = Math.min(0.05, (now - lastTs) / 1000); // clamp huge gaps
+      lastTs = now;
+
+      let dotX = fromX;
+      let dotY = fromY;
+      let dotScale = 1;
       let dotOpacity = 0;
       let labelOpacity = 0;
+      let labelTargetX = fromX;
+      let labelTargetY = fromY;
 
       if (t < FADE_IN_MS) {
-        // Phase A: fade in at the chip
-        const a = t / FADE_IN_MS;
+        // Phase A: fade in at the chip — scale 0.6 → 1.0, opacity 0 → 1
+        const a = EASE(t / FADE_IN_MS);
         dotOpacity = a;
-        labelOpacity = a;
-      } else if (t < T_FLY_START) {
-        // Phase B: idle at chip while scrubber jumps + settles
+        dotScale = 0.6 + 0.4 * a;
+      } else if (t < T_LABEL_IN_START) {
+        // Phase B: hold at scale 1.0; label still hidden
         dotOpacity = 1;
+        dotScale = 1;
+      } else if (t < T_LABEL_IN_END) {
+        // Phase C: label fades in
+        dotOpacity = 1;
+        dotScale = 1;
+        labelOpacity = (t - T_LABEL_IN_START) / LABEL_IN_MS;
+      } else if (t < T_FLY_START) {
+        // Phase D: idle — dot + label both visible while scrubber settles
+        dotOpacity = 1;
+        dotScale = 1;
         labelOpacity = 1;
       } else if (t < T_FLY_END) {
-        // Phase C: fly along the upward-arcing quadratic bezier
+        // Phase E: fly — quadratic bezier, label springs after the dot
         const linT = (t - T_FLY_START) / FLY_DURATION_MS;
         const easedT = EASE(linT);
         const u = 1 - easedT;
-        x = u * u * fromX + 2 * u * easedT * midX + easedT * easedT * toX;
-        y = u * u * fromY + 2 * u * easedT * midY + easedT * easedT * toY;
+        dotX = u * u * fromX + 2 * u * easedT * midX + easedT * easedT * toX;
+        dotY = u * u * fromY + 2 * u * easedT * midY + easedT * easedT * toY;
+        dotScale = 1;
         dotOpacity = 1;
         labelOpacity = 1;
-      } else if (t < T_MARK_END) {
-        // Phase D: mark — pulse 1.0 → 1.4 → 1.0; label fades out concurrently
-        x = toX;
-        y = toY;
-        const m = (t - T_FLY_END) / MARK_DURATION_MS;
-        const triangle = m < 0.5 ? m * 2 : (1 - m) * 2;
-        scale = 1 + triangle * 0.4;
+        labelTargetX = dotX;
+        labelTargetY = dotY;
+      } else if (t < T_LABEL_OUT_END) {
+        // Phase F: label fades out at the destination ("label gone")
+        dotX = toX;
+        dotY = toY;
+        dotScale = 1;
         dotOpacity = 1;
-        labelOpacity = Math.max(0, 1 - m * 1.5);
+        labelOpacity = 1 - (t - T_FLY_END) / LABEL_OUT_MS;
+        labelTargetX = dotX;
+        labelTargetY = dotY;
+      } else if (t < T_PULSE_END) {
+        // Phase G: dot pulses 1.0 → 1.4 → 1.0 (label gone, beat felt alone)
+        dotX = toX;
+        dotY = toY;
+        const m = (t - T_LABEL_OUT_END) / PULSE_MS;
+        const triangle = m < 0.5 ? m * 2 : (1 - m) * 2;
+        dotScale = 1 + triangle * 0.4;
+        dotOpacity = 1;
+      } else if (t < T_DISSOLVE_START) {
+        // Phase H: 60 ms breath — dot at rest before dissolve
+        dotX = toX;
+        dotY = toY;
+        dotScale = 1;
+        dotOpacity = 1;
       } else if (t < T_DISSOLVE_END) {
-        // Phase E: dissolve — scale 1.0 → 0.6 + opacity 1 → 0
-        x = toX;
-        y = toY;
-        const d = (t - T_MARK_END) / DISSOLVE_MS;
-        scale = 1 - d * 0.4;
+        // Phase I: dot dissolves
+        dotX = toX;
+        dotY = toY;
+        const d = (t - T_DISSOLVE_START) / DISSOLVE_MS;
+        dotScale = 1 - d * 0.4;
         dotOpacity = 1 - d;
-        labelOpacity = 0;
       } else {
         if (!completedRef.current) {
           completedRef.current = true;
@@ -144,8 +206,18 @@ export function AIChase({ fromRect, toRect, reducedMotion = false, onComplete }:
         return;
       }
 
-      setDot(x, y, scale, dotOpacity);
-      setLabel(x, y, labelOpacity);
+      // Spring-integrate the label toward its target. During flight this
+      // gives the label a soft trailing feel; in non-flight phases the
+      // target equals the dot position so the spring quickly settles.
+      const ax = SPRING_STIFFNESS * (labelTargetX - labelX) - SPRING_DAMPING * labelVX;
+      const ay = SPRING_STIFFNESS * (labelTargetY - labelY) - SPRING_DAMPING * labelVY;
+      labelVX += ax * dt;
+      labelVY += ay * dt;
+      labelX += labelVX * dt;
+      labelY += labelVY * dt;
+
+      setDot(dotX, dotY, dotScale, dotOpacity);
+      setLabel(labelX, labelY, labelOpacity);
       raf = requestAnimationFrame(tick);
     };
 
@@ -184,8 +256,7 @@ export function AIChase({ fromRect, toRect, reducedMotion = false, onComplete }:
           background: "var(--cream)",
           borderRadius: 999,
           boxShadow: "var(--shadow-float)",
-          fontFamily: "var(--font-serif), serif",
-          fontStyle: "italic",
+          fontFamily: "var(--font-geist), sans-serif",
           fontSize: 13,
           color: "var(--graphite)",
           whiteSpace: "nowrap",
