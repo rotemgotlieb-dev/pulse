@@ -413,3 +413,21 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry)
 
 ---
+
+## Session 2026-04-26 — contract change
+
+**2026-04-26 — contract change**
+- Observation: the previous session-entry template (What was attempted / What worked / What broke / Lessons / Files modified) is descriptive — it logs a session as a story rather than as guidance the next session can act on. By the end of Phase 5 the file was 350+ lines and a future session reading it had to re-derive the takeaways from prose paragraphs.
+- Action: switched the contract to Observation / Action / Confidence triplets. Each entry now states a concrete rule for the next session up front, with a confidence rating so high-confidence learnings can be acted on directly while low-confidence ones get re-verified before use. Past entries keep their old format (do not rewrite history); new entries from this session forward use the new format.
+- Confidence: High
+
+**2026-04-26 — contract change**
+- Observation: confidence ratings need explicit semantics or they decay into "everything is High." Without a definition, the writer drifts toward over-confidence and the rating loses signal.
+- Action: pinned the rating semantics in CLAUDE_pulse.md — High = directly verified this session; Medium = strong inference from one data point; Low = speculation. The rating reflects how the lesson was earned, not how strongly the writer feels about it.
+- Confidence: Medium
+
+### Files modified
+- ~/Desktop/Pulse/CLAUDE_pulse.md (rewrote THE LEARNINGS.MD CONTRACT section — new template, added confidence-rating semantics, kept session-start rule)
+- pulse/learnings.md (this entry — first use of the new format)
+
+---
