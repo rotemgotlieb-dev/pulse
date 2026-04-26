@@ -141,7 +141,12 @@
         "linesRemoved": 0,
         "affectedInstances": 1847
       }
-    ]
+    ],
+    "projectedEvidence": {
+      "affectedSessions": "14.8k → 3.1k",
+      "topSegment": "Mobile 64% → 18%",
+      "recentSpike": "+12% → −71%"
+    }
   },
   {
     "id": "ISS-002",
@@ -1608,7 +1613,12 @@
         "linesRemoved": 0,
         "affectedInstances": 1203
       }
-    ]
+    ],
+    "projectedEvidence": {
+      "affectedSessions": "3.7k → 0.9k",
+      "topSegment": "CVD 92% → 28%",
+      "recentSpike": "+2% → −62%"
+    }
   },
   {
     "id": "ISS-011",
@@ -1658,7 +1668,7 @@
       "rageClicks": 240,
       "scrollBouncing": 160
     },
-    "peakDayOffset": 2,
+    "peakDayOffset": 6,
     "layerIntensities": {
       "friction": 1,
       "rageClicks": 0.5,
@@ -1748,7 +1758,12 @@
         "linesRemoved": 0,
         "affectedInstances": 156
       }
-    ]
+    ],
+    "projectedEvidence": {
+      "affectedSessions": "5.0k → 0.6k",
+      "topSegment": "Customizers 47% → 8%",
+      "recentSpike": "−1% → −89%"
+    }
   },
   {
     "id": "ISS-012",

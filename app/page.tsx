@@ -70,9 +70,9 @@ export default function Home() {
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // Issue ids whose substrate + heatmap should render in the fixed
-  // (post-morph) state. Phase 5 only ships the morph for ISS-002.
+  // (post-morph) state. Phase 9 ships morphs for ISS-001/002/010/011.
   const [fixedIssues, setFixedIssues] = useState<string[]>([]);
-  const FIX_SUPPORTED = new Set(["ISS-002"]);
+  const FIX_SUPPORTED = new Set(["ISS-001", "ISS-002", "ISS-010", "ISS-011"]);
   // Active heatmap layer — friction is the Phase 1-6 default. Layer state
   // is global across pages: switching pages preserves the chosen lens.
   const [layer, setLayer] = useState<HeatmapLayerId>("friction");
@@ -206,6 +206,20 @@ export default function Home() {
     [router],
   );
 
+  /** Phase 9 — secondary "Apply fix here" CTA. Triggers the in-place morph
+   *  on the home canvas. For issues without a built morph, surfaces a
+   *  coming-soon toast (the affordance still renders on every broken card
+   *  so the pattern reads as universal). */
+  const onApplyFix = useCallback((id: string) => {
+    if (!FIX_SUPPORTED.has(id)) {
+      setToast(
+        "Inline fix preview available for SubmitButton, KanbanColumn, ToggleSwitch, and WidgetGrid — coming soon for this issue.",
+      );
+      return;
+    }
+    setFixedIssues((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
+
   const onRevert = useCallback((id: string) => {
     setFixedIssues((prev) => prev.filter((x) => x !== id));
   }, []);
@@ -223,7 +237,7 @@ export default function Home() {
   const onCompare = useCallback((id: string) => {
     if (!FIX_SUPPORTED.has(id)) {
       setToast(
-        "Side-by-side compare available for KanbanColumn — coming soon for this issue.",
+        "Side-by-side compare available for KanbanColumn, SubmitButton, ToggleSwitch, and WidgetGrid — coming soon for this issue.",
       );
       return;
     }
@@ -310,6 +324,7 @@ export default function Home() {
                 openZoneId={openZoneId}
                 onOpenZoneChange={setOpenZoneId}
                 onShowFix={onShowFix}
+                onApplyFix={onApplyFix}
                 fixedIssues={fixedIssues}
                 onRevert={onRevert}
                 onViewDetails={onViewDetails}
@@ -677,6 +692,7 @@ function Canvas({
   openZoneId,
   onOpenZoneChange,
   onShowFix,
+  onApplyFix,
   fixedIssues,
   onRevert,
   onViewDetails,
@@ -692,6 +708,7 @@ function Canvas({
   openZoneId: string | null;
   onOpenZoneChange: (id: string | null) => void;
   onShowFix: (id: string) => void;
+  onApplyFix: (id: string) => void;
   fixedIssues: string[];
   onRevert: (id: string) => void;
   onViewDetails: (id: string) => void;
@@ -726,6 +743,7 @@ function Canvas({
         openZoneId={openZoneId}
         onOpenZoneChange={onOpenZoneChange}
         onShowFix={onShowFix}
+        onApplyFix={onApplyFix}
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}

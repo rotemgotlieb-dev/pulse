@@ -8,6 +8,13 @@
  * disabled by the parent — we don't unmount it so returning to the canvas
  * lands on the same scrubber position with the diagnosis card still open.
  *
+ * Phase 9: generalized across all 5 pages. The compared issue's `page`
+ * field selects the wireframe; both BEFORE and AFTER canvases render that
+ * wireframe with the page's full zone set, the AFTER side carries the
+ * compared issue id in `fixedIssues`. Projected evidence is read from the
+ * issue's own `projectedEvidence` (broken-state from `evidence`) so the
+ * compare strip stays in sync with the DiagnosisCard's projection.
+ *
  * Layout
  *   ┌───────────────────────────────────────────────────────────────┐
  *   │  ← Back to canvas    KanbanColumn drag targets…           ⤴  │  64 px
@@ -23,7 +30,7 @@
  *   └───────────────────────────────────────────────────────────────┘
  *
  * Both canvases drive off the same `currentTime`. The right canvas renders
- * with `fixedIssues={["ISS-002"]}` so the substrate morph + heatmap cooling
+ * with `fixedIssues={[issueId]}` so the substrate morph + heatmap cooling
  * apply per Phase 5. The left renders broken. Heartbeat is per-zone-phase-
  * offset already so both sides won't strobe in unison.
  *
@@ -45,11 +52,15 @@
  * prefers-reduced-motion: snap in / out, no transforms.
  */
 
-import { useEffect, useRef, useState } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType } from "react";
 import { ArrowLeft, Camera } from "lucide-react";
 import issuesData from "@/data/issues.json";
 import { TaskBoardWireframe } from "@/components/wireframes/TaskBoardWireframe";
+import { OnboardingWireframe } from "@/components/wireframes/OnboardingWireframe";
+import { SettingsWireframe } from "@/components/wireframes/SettingsWireframe";
+import { DashboardWireframe } from "@/components/wireframes/DashboardWireframe";
+import { ProjectViewWireframe } from "@/components/wireframes/ProjectViewWireframe";
 import { HeatmapLayer, type HotZone, type LayerIntensities } from "@/components/canvas/HeatmapLayer";
 import { Scrubber } from "@/components/scrubber/Scrubber";
 import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
@@ -65,10 +76,20 @@ type Issue = {
   peakDayOffset: number;
   component: string;
   layerIntensities: LayerIntensities;
+  evidence: {
+    affectedSessions: string;
+    topSegment: string;
+    recentSpike: string;
+  };
+  projectedEvidence?: {
+    affectedSessions: string;
+    topSegment: string;
+    recentSpike: string;
+  } | null;
 };
 
 type Props = {
-  /** Issue id under compare. Phase 7c only ships ISS-002. */
+  /** Issue id under compare. */
   issueId: string;
   /** Active heatmap layer at the moment compare opened — locked here. */
   layer: HeatmapLayerId;
@@ -84,21 +105,42 @@ type Props = {
   reducedMotion?: boolean;
 };
 
-const COMPARED_PAGE = "Task Board"; // ISS-002 lives here; Phase 7c is Task Board only.
+type WireframeProps = { fixedIssues?: string[] };
+type WireframeComponent = ComponentType<WireframeProps>;
 
-/** Projected post-fix evidence values. The card-internal evidence strip
- *  uses the same numbers (DiagnosisCard's FIXED_EVIDENCE_BY_ID), but here
- *  we render them larger and as paired before → after triplets. */
-const COMPARE_EVIDENCE_BY_ID: Record<
-  string,
-  Array<{ label: string; before: string; after: string }>
-> = {
-  "ISS-002": [
-    { label: "SESSIONS",    before: "12.7k",         after: "2.4k"   },
-    { label: "TOP SEGMENT", before: "Trackpad 71%",  after: "22%"    },
-    { label: "TREND",       before: "+23%",          after: "−84%"   },
-  ],
+const WIREFRAME_BY_PAGE: Record<string, WireframeComponent> = {
+  "Task Board": TaskBoardWireframe as WireframeComponent,
+  Onboarding: OnboardingWireframe,
+  Settings: SettingsWireframe,
+  Dashboard: DashboardWireframe,
+  "Project View": ProjectViewWireframe,
 };
+
+/** Compose the compare evidence strip from the issue's own
+ *  `evidence` (broken) and `projectedEvidence` (fixed) so the values stay
+ *  consistent with the DiagnosisCard projection. We split each pair into
+ *  before / after — `topSegment` carries the segment label only on the
+ *  broken value, then the after value drops the label since the segment
+ *  identity is unchanged. */
+function buildEvidenceRows(issue: Issue | null) {
+  if (!issue || !issue.projectedEvidence) return [];
+  const { evidence: ev, projectedEvidence: pe } = issue;
+  return [
+    { label: "SESSIONS",    before: ev.affectedSessions, after: pe.affectedSessions },
+    { label: "TOP SEGMENT", before: ev.topSegment,       after: pe.topSegment },
+    { label: "TREND",       before: ev.recentSpike,      after: pe.recentSpike },
+  ].map(({ label, before, after }) => {
+    // If the projected value is already in "X → Y" format, peel it apart
+    // so the strip can render the X (left) and Y (right) cleanly. The
+    // DiagnosisCard's FIXED_EVIDENCE_BY_ID uses this format, but a
+    // projected value authored as a single string ("22%") works just as
+    // well — we render `before` on the left and `after` on the right.
+    const arrow = " → ";
+    const beforePart = before.includes(arrow) ? before.split(arrow)[0] : before;
+    const afterPart = after.includes(arrow) ? after.split(arrow)[1] : after;
+    return { label, before: beforePart, after: afterPart };
+  });
+}
 
 export function CompareView({
   issueId,
@@ -166,10 +208,13 @@ export function CompareView({
     [issueId],
   );
 
-  const taskBoardZones = useMemo<HotZone[]>(
+  const comparedPage = issue?.page ?? "Task Board";
+  const Wireframe = WIREFRAME_BY_PAGE[comparedPage] ?? TaskBoardWireframe as WireframeComponent;
+
+  const pageZones = useMemo<HotZone[]>(
     () =>
       (issuesData as Issue[])
-        .filter((i) => i.page === COMPARED_PAGE)
+        .filter((i) => i.page === comparedPage)
         .map((i) => ({
           id: i.id,
           severity: i.severity,
@@ -178,10 +223,10 @@ export function CompareView({
           peakDayOffset: i.peakDayOffset,
           layerIntensities: i.layerIntensities,
         })),
-    [],
+    [comparedPage],
   );
 
-  const evidence = COMPARE_EVIDENCE_BY_ID[issueId] ?? [];
+  const evidence = useMemo(() => buildEvidenceRows(issue), [issue]);
 
   const overlayVisible = mounted && !closing;
 
@@ -243,7 +288,8 @@ export function CompareView({
           <CompareSide
             label="BEFORE"
             labelColor="var(--slate)"
-            zones={taskBoardZones}
+            Wireframe={Wireframe}
+            zones={pageZones}
             fixedIssues={[]}
             currentTime={currentTime}
             isDragging={isDragging}
@@ -252,7 +298,8 @@ export function CompareView({
           <CompareSide
             label="AFTER"
             labelColor="var(--friction-cool)"
-            zones={taskBoardZones}
+            Wireframe={Wireframe}
+            zones={pageZones}
             fixedIssues={[issueId]}
             currentTime={currentTime}
             isDragging={isDragging}
@@ -426,6 +473,7 @@ function TopBar({
 function CompareSide({
   label,
   labelColor,
+  Wireframe,
   zones,
   fixedIssues,
   currentTime,
@@ -434,6 +482,7 @@ function CompareSide({
 }: {
   label: string;
   labelColor: string;
+  Wireframe: WireframeComponent;
   zones: HotZone[];
   fixedIssues: string[];
   currentTime: number;
@@ -467,7 +516,7 @@ function CompareSide({
             footprint matches the home canvas pixel-for-pixel proportionally. */}
         <div style={{ position: "absolute", inset: 32 }}>
           <div style={{ position: "absolute", inset: 0 }}>
-            <TaskBoardWireframe fixedIssues={fixedIssues} />
+            <Wireframe fixedIssues={fixedIssues} />
           </div>
           <HeatmapLayer
             zones={zones}

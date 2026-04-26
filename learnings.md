@@ -716,3 +716,81 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry)
 
 ---
+
+## Phase 9 — Port morph + compare to three new issues across three new pages (2026-04-26)
+
+### What shipped
+- Three new in-place morphs on the home canvas, each representing a different KIND of visual transformation:
+  - **ISS-001 · Onboarding · SubmitButton — CONTRAST FIX**: a low-contrast disabled-looking pill (warm-gray-50 bg, slate label at 50%) cross-fades to a high-contrast solid (--ink bg, --paper label, semibold weight); a `--sev-critical` 12px inline error message ("Email and password required to continue.") fades in below the form.
+  - **ISS-010 · Settings · ToggleSwitch — LABEL FIX**: every toggle on the page surfaces inner ON/OFF text (mono 8 px uppercase, --paper for ON / --graphite for OFF) — and active toggles fire a single 2 px --accent outline-ring pulse on enter (one cycle, not continuous).
+  - **ISS-011 · Dashboard · WidgetGrid — AFFORDANCE FIX**: each metric card surfaces a 12 px Lucide Pin icon top-right (in --slate); a persistence chip ("Layout preferences saved · Auto-restoring on next visit" with a Check icon in --friction-cool) slides up 8 px → 0 with the fade below the metrics row.
+- All three morphs run on the shared MORPH_TRANSITION (720 ms / cubic-bezier(0.32, 0.72, 0, 1)) and the heatmap cools the affected zone to FIX_COOL_FACTOR = 0.15 — same vocabulary as ISS-002.
+- `OnboardingWireframe`, `SettingsWireframe`, `DashboardWireframe`, `ProjectViewWireframe` all now accept a uniform `{ fixedIssues?: string[] }` prop interface; CanvasStage + CompareView pass it through. ProjectView pass-through is no-op for now (no morphs), preserving the universal interface.
+- `CompareView` generalized: it now reads `issue.page` to pick the wireframe component, pulls `evidence` (broken) + `projectedEvidence` (fixed) per-issue from `issues.json`, and splits "X → Y" projection strings into BEFORE/AFTER columns automatically.
+- New secondary CTA on every broken DiagnosisCard: `▸ Apply fix here` (Geist 12 px medium, --graphite, hover --ink), under the existing primary `Show me the fix →`. The primary keeps Phase 8a's deep-dive routing intact; the secondary triggers the in-place morph. Both behaviors coexist — that was the deliberate choice flagged in the brief.
+- `FIX_SUPPORTED` set in `app/page.tsx` now contains 4 ids: `ISS-001`, `ISS-002`, `ISS-010`, `ISS-011`. Issues outside the set still surface the secondary affordance but click→toast ("Inline fix preview available for SubmitButton, KanbanColumn, ToggleSwitch, and WidgetGrid — coming soon for this issue."). Same pattern as Compare's coming-soon toast (which got the same vocabulary refresh).
+
+### Brief vs. data — issue-id transcription drift
+- The brief named ISS-008 (ToggleSwitch) and ISS-009 (WidgetGrid). In `data/issues.json` those ids are FilterDropdown (Task Board) and Modal (Project View); the actual issues described — Settings ToggleSwitch and Dashboard WidgetGrid — are ISS-010 and ISS-011. Flagged this at the top of the response and proceeded against the descriptions, not the numbers.
+- Lesson reinforced: when a brief specifies *both* the id and the human descriptor, the descriptor (component + page + issue) is the authoritative anchor. IDs are easy to drift across phases as the data file evolves; component/page references rarely lie.
+- Confidence: High
+
+### The "id from the open card came back wrong" debugging arc
+- Initial Playwright capture run reported `onApplyFix("ISS-005")` even though the broken-state screenshot clearly showed the ISS-001 card open. Symptom looked like state corruption (FIX_SUPPORTED.has returning false for an id that was definitely in the set).
+- Root cause: Onboarding's hot-zones `ISS-001` (50%, 85%, large radius) and `ISS-005` (50%, 68%, large radius) overlap heavily at coordinate (50%, 85%), and ISS-005 is rendered later in DOM order, putting it on top. My initial open-zone helper raised the target zone's z-index to 9999 just for the hover, then reset it. The reset happened BEFORE the click on "Apply fix here" — and when the synthetic mouse moved from the zone to the card's button, its trajectory crossed the now-restored ISS-005 hit-target. ISS-005's pointerEnter fired → `requestOpen("ISS-005")` → card data swapped to ISS-005 mid-flight → the click landed on a button whose `data.id` was now ISS-005 → toast fired (correctly! — ISS-005 has no morph).
+- Fix: pin the target zone's z-index ABOVE its overlapping siblings for the *entire iteration*, not just for the hover. Buttons are transparent so this is visually invisible. Also: don't use `getByRole({name: "Dashboard"})` without scoping — "Dashboard" is also the LeftRail aria-label, so `.first()` matched the wrong button. Scoped to `nav[aria-label="Pages"]`.
+- Lesson: when a Playwright test runs across overlapping click targets in a heatmap UI, the trajectory of the synthetic mouse between hover and click matters. Pinning z-index for the hover phase only is *not enough* — pin it for the whole "open card → click button inside card" sequence. Also: aria-label collisions between sidebar nav and page nav are easy to miss when both use `getByRole`.
+- Confidence: High
+
+### Three morph patterns, three distinct visual moves
+- I deliberately chose morphs that exercise different rendering layers, not just three flavors of the same trick:
+  - **Onboarding** is a *replace-an-element* morph — the button cross-fades between two stacked layers (broken pill / fixed solid) of identical footprint. Cross-fade approach beats animating CSS variables here because the label needs to swap weight + color + opacity in one composite step, and the bg/border transition crisply with the label.
+  - **Settings** is a *micro-content addition* — the toggles structurally don't change, but inner ON/OFF text fades in and an outline-ring pulses once on active toggles. The pulse uses Framer Motion `animate` keyframes with `times: [0, 0.5, 1]` so it runs ONE cycle and rests, not a continuous attention-grab. Active toggles only — the OFF toggle gets the label but no pulse, since the pulse is a "this-just-fixed" celebration cue, not an ongoing state indicator.
+  - **Dashboard** is a *chrome + UI affordance* morph — pin icons fade into existing cards (no layout shift) and a persistence chip slides up + fades in below the metrics row. The chip's slot height is reserved unconditionally (26 px) so toggling fixed ↔ broken doesn't reflow the chart row underneath. This is the pattern most likely to generalize to other "affordance/chrome" fixes (pinned cards, save indicators, persistence affordances).
+- The three morphs read as visually distinct from each other in the side-by-side compare PNGs and the morph-tour video. None of the three feels like a copy of another. Settings's pulse is the most "delightful" of the three — confirming once that the fix took effect — without becoming the dominant character of the morph (the labeled toggle is the actual fix; the pulse is the announcement).
+- Confidence: High
+
+### "Apply fix here" vs. "Show me the fix →" — does the secondary affordance fight the primary?
+- After Phase 8a routed Show-me-the-fix to the deep-dive, we explicitly *kept* that behavior in Phase 9. The new Apply-fix-here is a smaller, lower-weight CTA *below* the primary, in --graphite vs the primary's --accent. Visual hierarchy reads cleanly: Show me the fix wins the primary slot; Apply fix here is the "I just want to see what the fix looks like, don't take me away" affordance.
+- They don't compete because they're answering *different questions*: the primary is "tell me about this fix" (deep-dive page with reasoning, recommendations, diff, WCAG verification); the secondary is "show me the fix here, on this canvas, right now" (in-place morph). Two separate verbs.
+- Confidence: High — but worth re-examining once we see the deep-dive page in context across more issues. If the deep-dive becomes the dominant fix-flow in a portfolio narrative, the secondary affordance might feel like a side door that only the most visually-curious user takes. For now, BOTH paths are surfacing the same projected-evidence values (DiagnosisCard's FIXED_EVIDENCE_BY_ID and the issue's `projectedEvidence` are kept in sync), so users see the same numbers regardless of path.
+
+### Wireframe components needed structural rework, not just variant rendering
+- `OnboardingWireframe`'s Continue button was previously rendered with the shared `WireframeButton` primitive. To support the broken/fixed cross-fade I had to replace that with a custom `ContinueButton` component that stacks two motion-animated layers in absolutely-positioned overlay. The shared primitive doesn't compose with motion's animate semantics cleanly when both bg + label color + label weight change together.
+- `SettingsWireframe`'s `WireframeToggle` primitive similarly didn't compose. I inlined a `LabeledToggle` with the same shape but extra slots for inner text + outline-ring pulse. The shared primitive stayed intact for non-fix usage (Onboarding's toggle row), but Settings now uses its own toggle.
+- `DashboardWireframe` was the easiest — `MetricCard` got a single Pin icon child added with motion's opacity transition; no structural rework. `PersistenceChip` is new but slots cleanly between the metrics grid and the chart row with a fixed-height reservation.
+- Lesson: shared wireframe primitives are a useful starting point but should NOT be the bottleneck for animated state-change visualizations. When a primitive needs to support a fix-state morph, the cost of forking it locally is small (the primitive isn't structural code, it's design vocabulary), and forking keeps the morph code readable.
+- Confidence: High
+
+### Stale-closure scare with `FIX_SUPPORTED` (false alarm — but worth flagging the pattern)
+- During the debugging arc above, I briefly thought `FIX_SUPPORTED = new Set(...)` was being captured stale by `useCallback` with `[]` deps. The Set is recreated on every render, but only the first-render instance is closed over. In this case it was a false alarm — both old and new Sets contained the same ids — but in general, `new Foo()` inside a component body that's referenced by a `useCallback([])` is a footgun. The closure has the FIRST render's instance forever, which is fine for value semantics but not for identity-sensitive comparisons.
+- Pattern to prefer for static lookups: hoist the Set outside the component (`const FIX_SUPPORTED = new Set([...]);` at module scope). It's static data, not state.
+- Confidence: High — and ought to be applied here before Phase 10 lands.
+
+### Files modified
+- pulse/data/issues.json (added `projectedEvidence` to ISS-001/010/011; bumped ISS-011's `peakDayOffset` from 2 → 6 so its hot zone reads at default scrubber position)
+- pulse/components/wireframes/OnboardingWireframe.tsx (accepts `fixedIssues`; new `ContinueButton` cross-fade component; `--sev-critical` inline error message fades in on fix)
+- pulse/components/wireframes/SettingsWireframe.tsx (accepts `fixedIssues`; new `LabeledToggle` with inner ON/OFF text + single-cycle outline-ring pulse on active toggles; `FormRow` threads `transition` + `isFixed` to its toggle)
+- pulse/components/wireframes/DashboardWireframe.tsx (accepts `fixedIssues`; `MetricCard` gains a Lucide Pin icon top-right that fades in on fix; new `PersistenceChip` with Lucide Check icon slides up + fades in below the metrics grid; reserved-height slot prevents reflow)
+- pulse/components/wireframes/ProjectViewWireframe.tsx (accepts `fixedIssues` as a no-op pass-through for uniform interface)
+- pulse/components/canvas/CanvasStage.tsx (typed `WIREFRAMES` as `ComponentType<WireframeProps>`; passes `fixedIssues` to all wireframes; threads `onApplyFix` through both TaskBoardSubstrate and PageSubstrate to DiagnosisOverlay)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (accepts + threads `onApplyFix` through to DiagnosisCard)
+- pulse/components/diagnosis/DiagnosisCard.tsx (extended `FIXED_DIAGNOSIS_TEXT_BY_ID` + `FIXED_EVIDENCE_BY_ID` for ISS-001/010/011; new `onApplyFix` prop; new `▸ Apply fix here` secondary CTA below the primary with hover/focus styles; ChevronRight icon imported from lucide-react)
+- pulse/components/compare/CompareView.tsx (generalized — looks up wireframe by `issue.page` from a `WIREFRAME_BY_PAGE` map; reads `evidence` + `projectedEvidence` from the issue itself; splits "X → Y" projection strings into BEFORE/AFTER columns automatically; `CompareSide` accepts a `Wireframe` component prop instead of hardcoding TaskBoardWireframe)
+- pulse/app/page.tsx (`FIX_SUPPORTED` extended to ISS-001/002/010/011; new `onApplyFix` callback that toggles `fixedIssues` for supported ids and falls back to a coming-soon toast for others; refreshed Compare's coming-soon toast vocabulary; threaded `onApplyFix` through `Canvas` → `CanvasStage`)
+- pulse/_review/phase-09-shoot.mjs (new — captures 9 PNGs across 3 pages: broken/fixed/compare for each. Pins target zone's z-index for the iteration to defeat overlapping hit-targets; scopes page-tab selector to `nav[aria-label="Pages"]` to avoid LeftRail aria-label collision)
+- pulse/_review/record-phase-09-morph-tour.mjs (new — 12 s morph-tour .mov: navigates Onboarding → Settings → Dashboard, applying each fix and resting on the morph)
+- pulse/_review/phase-09-onboarding-broken.png (new)
+- pulse/_review/phase-09-onboarding-fixed.png (new)
+- pulse/_review/phase-09-onboarding-compare.png (new)
+- pulse/_review/phase-09-settings-broken.png (new)
+- pulse/_review/phase-09-settings-fixed.png (new)
+- pulse/_review/phase-09-settings-compare.png (new)
+- pulse/_review/phase-09-dashboard-broken.png (new)
+- pulse/_review/phase-09-dashboard-fixed.png (new)
+- pulse/_review/phase-09-dashboard-compare.png (new)
+- pulse/_review/phase-09-morph-tour.mov (new — 12 s, 1440×900 @ libx264)
+- ~/Desktop/Pulse-Reviews/phase-09-review.zip (new — bundled capture)
+- pulse/learnings.md (this entry)
+
+---

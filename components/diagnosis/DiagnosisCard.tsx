@@ -31,7 +31,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronRight } from "lucide-react";
 import { getSeverityColor, type Severity } from "@/lib/utils";
 import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { Sparkline } from "./Sparkline";
@@ -62,8 +62,13 @@ type Props = {
   open: boolean;
   /** Whether this issue is currently in fixed (post-morph) state. */
   isFixed?: boolean;
-  /** Called when the user clicks the "Show me the fix" CTA (broken state). */
+  /** Called when the user clicks the primary "Show me the fix" CTA (broken
+   *  state) — Phase 8a routes this to the deep-dive page. */
   onShowFix?: (id: string) => void;
+  /** Phase 9 — secondary "Apply fix here" CTA. Triggers the in-place morph
+   *  on the home canvas. Only rendered for issues that have a built morph;
+   *  falls back to a coming-soon toast handled by the parent for others. */
+  onApplyFix?: (id: string) => void;
   /** Called when the user clicks "Revert" (fixed state). */
   onRevert?: (id: string) => void;
   /** Called when the user clicks "View change details" (fixed state). */
@@ -80,21 +85,44 @@ type Props = {
 };
 
 const FIXED_DIAGNOSIS_TEXT_BY_ID: Record<string, string> = {
+  "ISS-001":
+    "The fix raises the disabled-state contrast above WCAG 1.4.3, swaps the label to semibold paper-on-ink, and surfaces an inline error explaining what's missing. Heatmap reflects the projected cooling.",
   "ISS-002":
     "The fix widens drop zones from 4px to 24px, bringing Fitts's Law targets into reliable range. Heatmap reflects the projected cooling.",
+  "ISS-010":
+    "The fix surfaces explicit ON/OFF labels inside each toggle and pulses a 2px accent ring on active state, so users no longer need to infer state from knob position alone. Heatmap reflects the projected cooling.",
+  "ISS-011":
+    "The fix pins the widget arrangement and surfaces a persistence chip confirming layout will auto-restore. The dashboard now respects user customization across reloads. Heatmap reflects the projected cooling.",
 };
 
-/** Phase 7b: only ISS-002 ships projected post-fix evidence. Others fall
- *  through to the broken-state numbers (still readable; just no projection
- *  pair). When more morphs ship, add their projected values here. */
+/** Phase 9: projected post-fix evidence for every issue with a built morph.
+ *  Other issues fall through to the broken-state numbers (still readable;
+ *  just no projection pair). When more morphs ship, add their projected
+ *  values here — keep the keys consistent with the morph-supported set in
+ *  app/page.tsx (FIX_SUPPORTED). */
 const FIXED_EVIDENCE_BY_ID: Record<
   string,
   { affectedSessions: string; topSegment: string; recentSpike: string }
 > = {
+  "ISS-001": {
+    affectedSessions: "14.8k → 3.1k",
+    topSegment: "Mobile 64% → 18%",
+    recentSpike: "+12% → −71%",
+  },
   "ISS-002": {
     affectedSessions: "12.7k → 2.4k",
     topSegment: "71% → 22%",
     recentSpike: "+23% → −84%",
+  },
+  "ISS-010": {
+    affectedSessions: "3.7k → 0.9k",
+    topSegment: "CVD 92% → 28%",
+    recentSpike: "+2% → −62%",
+  },
+  "ISS-011": {
+    affectedSessions: "5.0k → 0.6k",
+    topSegment: "Customizers 47% → 8%",
+    recentSpike: "−1% → −89%",
   },
 };
 
@@ -120,6 +148,7 @@ export function DiagnosisCard({
   open,
   isFixed = false,
   onShowFix,
+  onApplyFix,
   onRevert,
   onViewDetails,
   onCompare,
@@ -549,23 +578,65 @@ export function DiagnosisCard({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={() => onShowFix?.(data.id)}
-                className="cta-show-fix"
+              <div
                 style={{
-                  background: "transparent",
-                  border: 0,
-                  padding: 0,
-                  fontFamily: "var(--font-geist), sans-serif",
-                  fontWeight: 500,
-                  fontSize: 13,
-                  color: "var(--accent)",
-                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  alignItems: "flex-start",
                 }}
               >
-                Show me the fix →
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onShowFix?.(data.id)}
+                  className="cta-show-fix"
+                  style={{
+                    background: "transparent",
+                    border: 0,
+                    padding: 0,
+                    fontFamily: "var(--font-geist), sans-serif",
+                    fontWeight: 500,
+                    fontSize: 13,
+                    color: "var(--accent)",
+                    cursor: "pointer",
+                  }}
+                >
+                  Show me the fix →
+                </button>
+                {/* Phase 9 — secondary "Apply fix here" CTA. Lower visual
+                    weight than the primary; routes the in-place morph back
+                    to the home canvas without leaving the page. Always
+                    rendered on broken cards; the parent decides whether to
+                    morph or surface a coming-soon toast for issues without
+                    a built morph yet. */}
+                <button
+                  type="button"
+                  onClick={() => onApplyFix?.(data.id)}
+                  className="cta-apply-fix"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 2,
+                    background: "transparent",
+                    border: 0,
+                    padding: 0,
+                    fontFamily: "var(--font-geist), sans-serif",
+                    fontWeight: 500,
+                    fontSize: 12,
+                    color: "var(--graphite)",
+                    cursor: "pointer",
+                    transition: "color 120ms var(--ease-base)",
+                  }}
+                >
+                  <ChevronRight
+                    size={12}
+                    strokeWidth={2}
+                    style={{ marginRight: 2 }}
+                    aria-hidden
+                  />
+                  Apply fix here
+                </button>
+              </div>
             )}
           </div>
         </motion.div>
@@ -596,6 +667,14 @@ export function DiagnosisCard({
         :global(.cta-compare:focus-visible) {
           outline: 2px solid var(--graphite);
           outline-offset: 2px;
+        }
+        :global(.cta-apply-fix:hover) {
+          color: var(--ink) !important;
+        }
+        :global(.cta-apply-fix:focus-visible) {
+          outline: 2px solid var(--graphite);
+          outline-offset: 2px;
+          border-radius: 4px;
         }
         :global(.related-chip:hover) {
           background: var(--warm-gray-100) !important;

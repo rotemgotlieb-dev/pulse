@@ -61,6 +61,8 @@ type StageProps = {
   openZoneId?: string | null;
   onOpenZoneChange?: (id: string | null) => void;
   onShowFix?: (id: string) => void;
+  /** Phase 9 — secondary "Apply fix here" CTA. Triggers the in-place morph. */
+  onApplyFix?: (id: string) => void;
   /** Issue ids whose substrate + heatmap should render in fixed (post-morph) state. */
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
@@ -74,8 +76,10 @@ type StageProps = {
   reducedMotion?: boolean;
 };
 
+type WireframeProps = { fixedIssues?: string[] };
+
 /* Per-page wireframe component — keyed by issues.json `page` value. */
-const WIREFRAMES: Record<string, ComponentType> = {
+const WIREFRAMES: Record<string, ComponentType<WireframeProps>> = {
   Onboarding: OnboardingWireframe,
   Settings: SettingsWireframe,
   Dashboard: DashboardWireframe,
@@ -114,6 +118,7 @@ function TaskBoardSubstrate({
   openZoneId = null,
   onOpenZoneChange,
   onShowFix,
+  onApplyFix,
   fixedIssues,
   onRevert,
   onViewDetails,
@@ -148,6 +153,7 @@ function TaskBoardSubstrate({
         openZoneId={openZoneId}
         onOpenChange={onOpenZoneChange ?? (() => {})}
         onShowFix={onShowFix ?? (() => {})}
+        onApplyFix={onApplyFix}
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
@@ -169,6 +175,7 @@ function PageSubstrate({
   openZoneId = null,
   onOpenZoneChange,
   onShowFix,
+  onApplyFix,
   fixedIssues,
   onRevert,
   onViewDetails,
@@ -177,7 +184,7 @@ function PageSubstrate({
   layer = "friction",
   reducedMotion = false,
   Wireframe,
-}: StageProps & { Wireframe: ComponentType }) {
+}: StageProps & { Wireframe: ComponentType<WireframeProps> }) {
   const pageIssues = useMemo<Issue[]>(
     () => (issuesData as Issue[]).filter((i) => i.page === activePage),
     [activePage],
@@ -187,7 +194,7 @@ function PageSubstrate({
   return (
     <div style={{ position: "absolute", inset: 32 }}>
       <div style={{ position: "absolute", inset: 0 }}>
-        <Wireframe />
+        <Wireframe fixedIssues={fixedIssues} />
       </div>
       <HeatmapLayer
         zones={zones}
@@ -201,6 +208,7 @@ function PageSubstrate({
         openZoneId={openZoneId}
         onOpenChange={onOpenZoneChange ?? (() => {})}
         onShowFix={onShowFix ?? (() => {})}
+        onApplyFix={onApplyFix}
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}

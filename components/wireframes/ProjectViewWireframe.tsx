@@ -30,7 +30,7 @@ const GANTT_ROWS: GanttRow[] = [
   { start: 0.30, width: 0.50 },
 ];
 
-export function ProjectViewWireframe() {
+export function ProjectViewWireframe(_props: { fixedIssues?: string[] } = {}) {
   return (
     <div
       style={{

@@ -10,13 +10,52 @@
  *
  * Hot zones land on a metric card, on the chart, and in the corner where
  * the notification badge lives.
+ *
+ * Phase 9: morphs for ISS-011 (widget arrangement persistence affordance).
+ * When `"ISS-011"` is in `fixedIssues`, each metric card surfaces a small
+ * Pin icon top-right and a persistence chip slides up + fades in below the
+ * metrics row ("Layout preferences saved · Auto-restoring on next visit"
+ * with a Check icon in --friction-cool). Shared MORPH_TRANSITION (720 ms,
+ * ease [0.32, 0.72, 0, 1]).
  */
 
+import { motion, useReducedMotion, type Transition } from "motion/react";
+import { Pin, Check } from "lucide-react";
+import type { CSSProperties } from "react";
 import { WireframeBar, WireframeCard } from "./wireframePrimitives";
 
-function MetricCard() {
+const MORPH_TRANSITION: Transition = {
+  duration: 0.72,
+  ease: [0.32, 0.72, 0, 1],
+};
+
+function MetricCard({
+  isFixed,
+  transition,
+}: {
+  isFixed: boolean;
+  transition: Transition;
+}) {
   return (
-    <WireframeCard padding={16} style={{ minWidth: 0 }}>
+    <WireframeCard padding={16} style={{ minWidth: 0, position: "relative" }}>
+      {/* Pin icon — fades in on fix, top-right */}
+      <motion.span
+        aria-hidden
+        initial={{ opacity: isFixed ? 1 : 0 }}
+        animate={{ opacity: isFixed ? 1 : 0 }}
+        transition={transition}
+        style={{
+          position: "absolute",
+          top: 10,
+          right: 10,
+          color: "var(--slate)",
+          display: "inline-flex",
+          pointerEvents: "none",
+        }}
+      >
+        <Pin size={12} strokeWidth={1.6} />
+      </motion.span>
+
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <WireframeBar width="55%" height={6} opacity={0.5} />
         <WireframeBar width="40%" height={20} opacity={0.7} />
@@ -119,7 +158,15 @@ function ActivityFeed() {
   );
 }
 
-export function DashboardWireframe() {
+export function DashboardWireframe({
+  fixedIssues = [],
+}: {
+  fixedIssues?: string[];
+}) {
+  const reducedMotion = useReducedMotion();
+  const transition: Transition = reducedMotion ? { duration: 0 } : MORPH_TRANSITION;
+  const isFixed = fixedIssues.includes("ISS-011");
+
   return (
     <div
       style={{
@@ -138,17 +185,65 @@ export function DashboardWireframe() {
           gap: 16,
         }}
       >
-        <MetricCard />
-        <MetricCard />
-        <MetricCard />
-        <MetricCard />
+        <MetricCard isFixed={isFixed} transition={transition} />
+        <MetricCard isFixed={isFixed} transition={transition} />
+        <MetricCard isFixed={isFixed} transition={transition} />
+        <MetricCard isFixed={isFixed} transition={transition} />
       </div>
+
+      {/* Persistence chip — slides up 8 px + fades in on fix. Reserved space
+          (height: 26 px regardless) so the chart row doesn't reflow. */}
+      <PersistenceChip isFixed={isFixed} transition={transition} />
 
       {/* Middle — chart + activity feed */}
       <div style={{ display: "flex", gap: 16, flex: 1, minHeight: 0 }}>
         <ChartPanel />
         <ActivityFeed />
       </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
+function PersistenceChip({
+  isFixed,
+  transition,
+}: {
+  isFixed: boolean;
+  transition: Transition;
+}) {
+  // Reserve a fixed-height slot so toggling the chip doesn't reflow the chart.
+  const slotStyle: CSSProperties = {
+    height: 26,
+    display: "flex",
+    alignItems: "center",
+  };
+  return (
+    <div style={slotStyle}>
+      <motion.div
+        initial={{ opacity: isFixed ? 1 : 0, y: isFixed ? 0 : 8 }}
+        animate={{ opacity: isFixed ? 1 : 0, y: isFixed ? 0 : 8 }}
+        transition={transition}
+        aria-hidden
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          background: "var(--warm-gray-50)",
+          border: "1px solid var(--warm-gray-100)",
+          borderRadius: 999,
+          padding: "4px 10px",
+          fontFamily: "var(--font-geist), sans-serif",
+          fontSize: 11,
+          color: "var(--graphite)",
+          lineHeight: 1.2,
+          pointerEvents: "none",
+        }}
+      >
+        <Check size={12} strokeWidth={2} style={{ color: "var(--friction-cool)" }} />
+        Layout preferences saved · Auto-restoring on next visit
+      </motion.div>
     </div>
   );
 }

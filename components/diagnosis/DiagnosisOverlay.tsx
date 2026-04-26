@@ -36,6 +36,9 @@ type Props = {
   openZoneId: string | null;
   onOpenChange: (id: string | null) => void;
   onShowFix: (id: string) => void;
+  /** Phase 9 — secondary "Apply fix here" CTA on broken cards. Triggers the
+   *  in-place morph rather than navigating to the deep-dive page. */
+  onApplyFix?: (id: string) => void;
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
@@ -124,6 +127,7 @@ export function DiagnosisOverlay({
   openZoneId,
   onOpenChange,
   onShowFix,
+  onApplyFix,
   fixedIssues,
   onRevert,
   onViewDetails,
@@ -304,6 +308,7 @@ export function DiagnosisOverlay({
             open={!!openZoneId}
             isFixed={fixedIssues?.includes(openZone.id) ?? false}
             onShowFix={onShowFix}
+            onApplyFix={onApplyFix}
             onRevert={onRevert}
             onViewDetails={onViewDetails}
             onCompare={onCompare}
