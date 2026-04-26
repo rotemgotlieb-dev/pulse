@@ -27,6 +27,10 @@ export type DiagnosisZone = DiagnosisCardData & {
 const HOVER_OPEN_MS = 120;
 const HOVER_CLOSE_MS = 200;
 const CARD_WIDTH = 320;
+/** Bridge padding (px) — gives the cursor a forgiving "tube" between the
+ *  zone and the card so a slightly-off-axis movement doesn't fall outside
+ *  the bridge. 24 px reads as ample without bleeding into adjacent zones. */
+const BRIDGE_PAD = 24;
 // Phase 7b: cards grew ~80-120 px taller. The estimate is only used for
 // first-paint placement before useLayoutEffect refines it from offsetHeight.
 const CARD_HEIGHT_EST = 360;
@@ -276,6 +280,33 @@ export function DiagnosisOverlay({
         );
       })}
       </div>
+
+      {/* Hover bridge — Phase 10. An invisible rectangle spanning from the
+          zone center to the card's leader-line attachment, padded `BRIDGE_PAD`
+          on each side, that participates in the open/close timing the same
+          way the card itself does (enter cancels close, leave starts close).
+          Without this the 200 ms close grace fires while the cursor crosses
+          cool space between the zone and the card.
+
+          The bridge sits BEHIND the card (rendered before it as a sibling of
+          the clip layer) so the card's own handlers still win when the
+          cursor lands on the card. The bridge is never rendered when card
+          is closed. */}
+      {placement && zoneCenterPx && (
+        <div
+          aria-hidden
+          onPointerEnter={onCardEnter}
+          onPointerLeave={onCardLeave}
+          style={{
+            position: "absolute",
+            left: Math.min(zoneCenterPx.x, placement.leaderFrom.x) - BRIDGE_PAD,
+            top: Math.min(zoneCenterPx.y, placement.leaderFrom.y) - BRIDGE_PAD,
+            width: Math.abs(placement.leaderFrom.x - zoneCenterPx.x) + 2 * BRIDGE_PAD,
+            height: Math.abs(placement.leaderFrom.y - zoneCenterPx.y) + 2 * BRIDGE_PAD,
+            pointerEvents: "auto",
+          }}
+        />
+      )}
 
       {/* Leader line */}
       {placement && zoneCenterPx && (

@@ -3,25 +3,27 @@
 /**
  * AIChase — the cursor-fly choreography that follows a chip click.
  *
- * Phase 6 polish: discrete beats. The dot scales in from 0.6→1.0, holds 100ms,
- * then the label appears; during flight the label trails the dot with a soft
- * spring; on arrival the label is gone before the dot pulses, and the dot
- * dissolves after a 60ms breath.
+ * Phase 10 pacing: the previous 720 ms flight read frenetic in live use;
+ * extended to 1100 ms so the deceleration in the last 30 % of the curve
+ * (cubic-bezier(0.32, 0.72, 0, 1)) becomes visible and the dot lands
+ * deliberately rather than flicking. Pulse bumps from 280 → 360 ms for
+ * weight; dissolve stays at 140 ms (the dot is vanishing, not transitioning).
  *
  * Choreography (ms timeline):
- *   0     240  340   460   640    1360  1500   1780  1840   1980
+ *   0     240  340   460   640   1740  1880   2240  2300   2440
  *   ├ in ─┤    ├ lin ┤     ├ fly ─┤     ├ pulse ┤    ├ out ─┤
  *        ↑hold       ↑idle (scrubber settle)
  *        100ms       180ms
  *
- * Per the Phase 6 spec:
+ * Total sequence: ~2.4 s (was ~2.0 s). Reads deliberate.
+ *
  *   - In:        scale 0.6 → 1.0, opacity 0 → 1, 240 ms (was a pop, now a swell)
  *   - Hold:      100 ms after the dot reaches scale 1.0, label still hidden
  *   - Label-in:  opacity 0 → 1, 120 ms
- *   - Fly:       720 ms upward-arcing quadratic; label trails dot with a spring
+ *   - Fly:       1100 ms upward-arcing quadratic; label trails dot with a spring
  *                (stiffness 180, damping 22)
  *   - Label-out: opacity → 0 over 140 ms ("label gone")
- *   - Pulse:     scale 1.0 → 1.4 → 1.0 over 280 ms ("dot pulses")
+ *   - Pulse:     scale 1.0 → 1.4 → 1.0 over 360 ms ("dot pulses")
  *   - 60 ms gap before dissolve so the pulse beat is felt
  *   - Dissolve:  scale 1.0 → 0.6 + opacity → 0, 140 ms
  *
@@ -36,9 +38,9 @@ const FADE_IN_MS = 240;
 const HOLD_MS = 100;
 const LABEL_IN_MS = 120;
 const PRE_FLY_END_MS = 640; // 240 + 100 + 120 + 180 = covers scrubber settle
-const FLY_DURATION_MS = 720;
+const FLY_DURATION_MS = 1100;
 const LABEL_OUT_MS = 140;
-const PULSE_MS = 280;
+const PULSE_MS = 360;
 const PRE_DISSOLVE_GAP_MS = 60;
 const DISSOLVE_MS = 140;
 

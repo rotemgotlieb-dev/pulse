@@ -794,3 +794,97 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry)
 
 ---
+
+## Phase 10 — Polish + Connect affordance + Brief drawer + Components drawer + content (2026-04-26)
+
+### What shipped (7-item polish phase)
+
+**Item 1 · Hover bridge fix** — diagnosis card no longer "runs away" when the cursor crosses cool space toward it.
+- Picked the invisible-bridge-div approach over the velocity-vector approach. Cleaner: zero state, no math, the bridge mounts when card is open, unmounts when closed.
+- Bridge is a rectangle from `zoneCenterPx` to `placement.leaderFrom` (the leader-line attachment point on the card edge), padded by 24 px on every side. Same `pointerenter` / `pointerleave` handlers as the card itself, so the close grace timer is cancelled the moment the cursor lands inside the bridge.
+- The bridge is rendered behind the card (sibling, but earlier in DOM order). The card's own handlers still win when the cursor lands on the card; the bridge only does work in the gap.
+- Worked first try.
+
+**Item 2 · Cursor-fly speed** — `FLY_DURATION_MS` 720 → 1100 ms; `PULSE_MS` 280 → 360 ms; everything else preserved.
+- The existing `cubic-bezier(0.32, 0.72, 0, 1)` ease was already strongly decelerating in the last ~30 % of the curve, so no easing change was needed — extending the duration was enough to make the deceleration *visible*. At 720 ms the dot was visibly "snappy"; at 1100 ms it lands deliberately.
+- Total sequence is now ~2.4 s (was ~2.0 s). On second viewing the new pacing reads as "the AI is taking a moment to think" rather than "the AI is showing off."
+
+**Item 3 · Scrubber enhancement** — caption header above the strip, active-tick emphasis, always-visible floating pill at 60 % opacity.
+- Caption row pattern: a flex row with "SHOWING DATA THROUGH" mono-uppercase label + bold weekday-month-day on the left, italic "drag to explore the week" hint right-aligned. The whole row sits 8 px above the strip with `marginBottom`.
+- Active day-tick: detected by `Math.round(6 * xRatio)` where `xRatio = 1 - value/168`. The active tick gets `width: 2`, `--ink` paint, semibold label color, plus a 1 px hairline climbing 10 px from the top of the tick to the bottom of the handle. Reads as a quiet alignment guide rather than a chart axis.
+- Floating pill: previous version was conditional on `dragging`; now always renders, with `opacity: dragging ? 1 : 0.6` + `transition: opacity var(--dur-micro)`. The 60 % rest-state reads as "this is your selection" without competing with the day-tick label below it.
+
+**Item 4 · Connect-your-design-system pill** — moved to its own right-aligned row above the page tabs.
+- Tried fitting it on the page-tabs row first per the brief's primary suggestion, but at 1440 px the trio (page tabs + Connect + layer toggle) wrapped — and the wrap dragged the layer toggle down beneath the page tabs, breaking the established row rhythm. Took the brief's documented fallback ("if it doesn't fit, move it ABOVE the page tabs as its own row, right-aligned").
+- The own-row position has the side benefit of giving the "this is a tool meant to connect to real systems" signal more visual weight — exactly the goal stated in the brief. The fallback turned out to be the better placement.
+- Visual: `--ink` bg, `--paper` text, `--accent` hairline border (the colored hairline earns its weight given the bg/text pair already feels heavy), `Plug` Lucide icon at 14 px, hover bg flips to `--accent`.
+
+**Item 5 · Task Board + Onboarding real-content upgrade** — pushed both wireframes from "blueprint abstraction" toward "stylized real."
+- Task Board went from all-SVG (Phase 5–9) to HTML-first with embedded SVG only for the dropzone overlays. HTML lets real text render with proper font metrics across breakpoints; the SVG morph approach was clean for the gap animation but boxed us out of real typography.
+- Real content: BACKLOG / IN PROGRESS / REVIEW / DONE columns with hand-authored counts (7, 4, 3, 12); 9 task titles ("Refactor authentication flow", "Update onboarding copy", "Fix mobile nav overflow", "Design system audit Q3", etc.); assignee avatar dots with single-letter initials in 4 tones; due-date pills ("Due Apr 28" / "Due Tomorrow" / "Due Today"); priority stripe on the left edge of high/medium-priority cards; a top toolbar with "+ New task" + search input; filter pills row above the columns ("All", "My tasks", "Mentions", "Recent"); right-aligned SORT · DUE / VIEW · KANBAN affordances.
+- Onboarding got real form labels ("Workspace name", "Team size") with placeholder copy ("Acme Inc.", "1–10"); dropdown chevron on Team size; 3 labeled toggles ("Sync with Figma", "Connect Slack notifications", "Enable AI suggestions"); progress dots gained step labels ("Account", "Workspace", "Team", "Confirm") with the active one rendered in `--ink`; real heading ("Tell us about your workspace") + subtitle.
+- ISS-001 morph still works: broken state shows the disabled-looking "Continue →" pill, fixed state swaps to the high-contrast `--ink`/`--paper` solid + the `--sev-critical` "Workspace name and team size are required." inline error.
+- Both wireframes read as a real kanban / a real onboarding form on first glance — that was the brittle test, and it passed. The cards on Task Board are dense enough that the heatmap zones land plausibly on real components rather than on abstract rectangles.
+
+**Item 6 · Components drawer** — right-side drawer, 480 px wide, 32 component cards sorted by health-ascending.
+- Built a shared `Drawer` chrome component since both this and the Brief drawer use the same outer skeleton (slide-in from right, sticky header with eyebrow/title/subtitle/close, scrollable body, Esc + backdrop-click closes). Two-stage mount/unmount: render the panel at `translateX(100%)`, rAF-defer to `0` so the open animation is visible; on close, animate to `100%` then unmount after 240 ms.
+- Each component card has a 32 px health ring (SVG arc rotated `-90deg` so it draws clockwise from top), the component name in mono, instance count, a 40×16 px sparkline of the 7-day trend, and an issue-count badge. Color-coded ring by score: `>= 80` cool, `>= 60` warm, `< 60` critical.
+- Click a card → routes to the component's first issue's deep-dive page. The drawer auto-closes via `onClose` before the route push, so returning via the back button lands on the canvas with the drawer closed (clean handoff).
+
+**Item 7 · Weekly Brief drawer** — the executive surface. Hardcoded for v1.
+- Structure: HEALTH (78 + ↓ 4 from last week + "NEEDS ATTENTION" warning pill) → WHAT IMPROVED (2 down-arrow bullets in `--friction-cool`) → WHAT DEGRADED (2 up-arrow bullets in `--sev-critical`) → TOP PRIORITY NEXT SPRINT (a focused recommendation card surfacing ISS-002 with "Open issue →" that closes the drawer + routes to the deep-dive) → COMPONENT SPOTLIGHT (a small card with a 32 px health ring, ToggleSwitch + 1.2k instances + Health 76 ↑ from 62) → ACCESSIBILITY SCORECARD (3 inline mini-stats with semantic icons) → FOOTER (italic small-print "based on 47,231 sessions this week").
+- Voice: written like a thoughtful weekly-briefing genre. Not dashboard prose. Sentences carry context + cause + effect ("Settings page friction dropped 14% **after the toggle label fix shipped Tuesday**") rather than just metrics.
+- Open from the FileText icon in the LeftRail; both drawer-bound rail icons (Layers + FileText) carry a small `--accent` indicator dot top-right while their drawer is open.
+
+### Drawer mutual exclusion + interaction with compare
+- Single-state model: `openDrawer: "components" | "brief" | null` lives in the Home component. Opening one drawer closes the other automatically (state replacement). Clicking the same icon while its drawer is open closes it.
+- The drawers sit at `z-index: 60`; CompareView sits at `z-index: 50`. Opening a drawer over a compare view would visually layer correctly, but in practice the user can't trigger that — the rail is occluded by the compare modal's `pointer-events: auto` overlay. The two surfaces stay mutually invisible to each other.
+- No animation interference observed across hot-reload: opening Components, closing it, then opening Brief inside the 320 ms window simply animates Brief in without skipping a frame.
+
+### Whether the wireframe content reads as real or stage-set
+- Task Board passes. The combination of "BACKLOG · 7" mono headers + "Refactor authentication flow" Geist body + small avatar dots + due-date pills reads as a generic-but-credible kanban product on first glance. The thing that sells it is the *mix*: not every card has a priority stripe, not every card has the FE tag, due dates vary between absolute ("Apr 28") and relative ("Tomorrow"). Uniform content reads as fake; varied content reads as real.
+- Onboarding passes harder. Real labels + 3-step progress + the specific "Acme Inc." / "1–10" placeholders + the 3 toggles addressing tools the audience uses (Figma, Slack, AI) all combine to read as a SaaS workspace setup screen. The choice to keep `Workspace` as the active step (not `Account`) makes the form feel mid-flow, which is correct for a friction surface.
+- The choice not to upgrade Settings / Dashboard / Project View was deliberate and remains correct. Reviewers will spend ≥ 80 % of time on Task Board + Onboarding; pouring real-content effort into the surfaces that get less hover time would have diluted the polish budget.
+- Confidence: High.
+
+### Whether 1100 ms feels slow or right
+- Right. The previous 720 ms was specifically too fast for a dot that visually represents an AI thinking-and-searching beat. At 1100 ms the dot has time to *travel* — the deceleration is visible, the landing is anticipated, and the pulse-then-dissolve sequence reads as a single landing rather than a flick.
+- Watching the .mov side-by-side with Phase 6's, the new pacing also feels more proportional to the diagnosis card's enter (240 ms) — the card now arrives "after the journey" rather than "in the middle of the flick."
+- Confidence: High. Could be slowed even further (1300–1400 ms) without breaking; but more would push from "deliberate" toward "sluggish." 1100 is a good landing.
+
+### Connect pill placement: a note on the brief's fallbacks
+- The brief gave a primary placement (in the page-tabs row) and a fallback (own row above). Implemented primary first, screenshotted, found the wrap, switched to the fallback. The fallback turned out to be the *better* primary because the row dedicated to "connect to real systems" is itself a quieter signal that this tool integrates with external systems — exactly the goal.
+- Lesson: when a brief specifies fallback placements, the fallback is often where you actually want to land; the primary is where the brief author pictured it before seeing the layout. Worth screenshotting the primary first before assuming the fallback is needed, but be quick to take the fallback when the primary is cramped.
+- Confidence: High.
+
+### Drawer animation interference (or lack of)
+- No interference. The shared `Drawer` chrome serializes mount → animate-in via rAF deferred state, which means even if the user toggles drawers rapidly, each open animation starts cleanly from `translateX(100%)`. The close animation runs to completion (240 ms) before unmount because `onClose` flips parent state to `null`, and the `Drawer` keeps `mounted=true` for the 240 ms while it animates out.
+- One subtle gotcha: when switching directly from one drawer to the other (Components → click Brief icon), the parent state immediately becomes `"brief"`. From the Components drawer's perspective, `open` flips false → its exit animation starts. From the Brief drawer's perspective, `open` flips true → its enter animation starts. Both run in parallel (different DOM trees, different transforms), which reads as a cross-fade-with-position rather than a serialized "first close, then open." That looks intentional and is actually nicer than waiting for one to finish.
+- Confidence: High.
+
+### Files modified
+
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (new `BRIDGE_PAD` constant; added invisible bridge `<div>` between zone-center and `placement.leaderFrom` that participates in the same `onCardEnter` / `onCardLeave` timing as the card)
+- pulse/components/ai/AIChase.tsx (`FLY_DURATION_MS` 720 → 1100; `PULSE_MS` 280 → 360; choreography header rewritten with new ms timeline and "deliberate not frantic" rationale)
+- pulse/components/scrubber/Scrubber.tsx (full rewrite: caption header row above the strip with "SHOWING DATA THROUGH · {weekday, month day}" + italic right-aligned hint; active-tick emphasis with hairline-up-to-handle + 2 px stroke + `--ink` label; floating caption pill always visible at 60 % opacity, 100 % during drag)
+- pulse/components/wireframes/TaskBoardWireframe.tsx (full rewrite — HTML-first kanban with real columns / cards / toolbar / filters; ISS-002 morph preserved via `motion.div` animating gap + dropzone overlays)
+- pulse/components/wireframes/OnboardingWireframe.tsx (full rewrite — real form: step labels under progress dots, heading + subtitle, labeled inputs with placeholders, dropdown chevron on Team size, 3 labeled toggles; ISS-001 morph preserved with real "Continue →" copy + new error text "Workspace name and team size are required.")
+- pulse/components/drawers/Drawer.tsx (new — shared right-side drawer chrome: 480 px wide, slide-in 320 ms, slide-out 240 ms, sticky header with eyebrow/title/subtitle/close button + optional headerAction, scrollable body, Esc + backdrop-click closes)
+- pulse/components/drawers/ComponentsDrawer.tsx (new — reads `data/components.json`, sorts ascending by health, renders 32 cards with health rings + sparklines + issue badges; click routes to first issue's deep-dive)
+- pulse/components/drawers/WeeklyBriefDrawer.tsx (new — 6-section executive briefing: Health / Improved / Degraded / Top Priority / Component Spotlight / Accessibility Scorecard / Footer; hardcoded copy in voice of a designer's weekly note)
+- pulse/app/page.tsx (added `Plug` icon import; added `openDrawer` state + drawer mount; restructured top: Connect pill on its own right-aligned row above the page-tabs row; LeftRail rebuilt to take `openDrawer` + `onOpenDrawer` props with per-icon click handlers + indicator dots on active drawer's icon; new `ConnectPill` component definition)
+- pulse/_review/phase-10-shoot.mjs (new — captures 6 stills: task-board, onboarding, connect close-up, scrubber close-up via root-element walk, components drawer, brief drawer)
+- pulse/_review/record-phase-10-fly-pace.mjs (new — 3.4 s .mov of new slower cursor-fly)
+- pulse/_review/record-phase-10-hover-fix.mjs (new — 4 s .mov demonstrating the hover bridge: hover ISS-002, slow drift via `page.mouse.move(..., { steps: 60 })` to exercise the bridge, click Compare side-by-side)
+- pulse/_review/phase-10-task-board.png (new)
+- pulse/_review/phase-10-onboarding.png (new)
+- pulse/_review/phase-10-connect.png (new)
+- pulse/_review/phase-10-scrubber.png (new)
+- pulse/_review/phase-10-components.png (new)
+- pulse/_review/phase-10-brief.png (new)
+- pulse/_review/phase-10-fly-pace.mov (new)
+- pulse/_review/phase-10-hover-fix.mov (new)
+- ~/Desktop/Pulse-Reviews/phase-10-review.zip (new — bundled capture)
+- pulse/learnings.md (this entry)
+
+---
