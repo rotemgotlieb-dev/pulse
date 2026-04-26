@@ -18,7 +18,8 @@ import { OnboardingWireframe } from "@/components/wireframes/OnboardingWireframe
 import { SettingsWireframe } from "@/components/wireframes/SettingsWireframe";
 import { DashboardWireframe } from "@/components/wireframes/DashboardWireframe";
 import { ProjectViewWireframe } from "@/components/wireframes/ProjectViewWireframe";
-import { HeatmapLayer, type HotZone } from "./HeatmapLayer";
+import { HeatmapLayer, type HotZone, type LayerIntensities } from "./HeatmapLayer";
+import type { HeatmapLayerId } from "./LayerToggle";
 import { DiagnosisOverlay, type DiagnosisZone } from "@/components/diagnosis/DiagnosisOverlay";
 import type { Severity } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ type Issue = {
   uxPrinciple: string;
   component: string;
   wcagCriteria: string | null;
+  layerIntensities: LayerIntensities;
 };
 
 type StageProps = {
@@ -49,6 +51,8 @@ type StageProps = {
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
+  /** Active heatmap layer — friction (default), rage clicks, dead clicks, attention. */
+  layer?: HeatmapLayerId;
 };
 
 /* Per-page wireframe component — keyed by issues.json `page` value. */
@@ -94,6 +98,7 @@ function TaskBoardSubstrate({
   fixedIssues,
   onRevert,
   onViewDetails,
+  layer = "friction",
 }: StageProps) {
   const taskBoardIssues = useMemo<Issue[]>(
     () => (issuesData as Issue[]).filter((i) => i.page === "Task Board"),
@@ -114,6 +119,7 @@ function TaskBoardSubstrate({
         currentTime={currentTime}
         isDragging={isDragging}
         fixedIssues={fixedIssues}
+        layer={layer}
       />
       <DiagnosisOverlay
         zones={diagnosisZones}
@@ -123,6 +129,7 @@ function TaskBoardSubstrate({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        layer={layer}
       />
     </div>
   );
@@ -140,6 +147,7 @@ function PageSubstrate({
   fixedIssues,
   onRevert,
   onViewDetails,
+  layer = "friction",
   Wireframe,
 }: StageProps & { Wireframe: ComponentType }) {
   const pageIssues = useMemo<Issue[]>(
@@ -158,6 +166,7 @@ function PageSubstrate({
         currentTime={currentTime}
         isDragging={isDragging}
         fixedIssues={fixedIssues}
+        layer={layer}
       />
       <DiagnosisOverlay
         zones={diagnosisZones}
@@ -167,6 +176,7 @@ function PageSubstrate({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        layer={layer}
       />
     </div>
   );
@@ -184,6 +194,7 @@ function mapIssues(pageIssues: Issue[]): {
     affectedUsers: i.affectedUsers,
     position: i.position,
     peakDayOffset: i.peakDayOffset,
+    layerIntensities: i.layerIntensities,
   }));
   const diagnosisZones: DiagnosisZone[] = pageIssues.map((i) => ({
     id: i.id,

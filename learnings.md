@@ -431,3 +431,62 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry — first use of the new format)
 
 ---
+
+## Session 2026-04-26b — Phase 7a: Heatmap layer system (Friction / Rage / Dead / Attention)
+
+**2026-04-26 — Hit-targets at heatmap edge silently extended past the canvas card**
+- Observation: ISS-013 (NotificationBadge, 92 %, 5 %) on Dashboard had a 106 px hit-target whose top edge sat ~22 px above the canvas-card top — invisible on the cream substrate, but `pointer-events: auto`. Phase 6 layout had no interactive elements directly above the canvas card, so this was a latent bug. Phase 7a added the LayerToggle row directly above the canvas at `mt-10`, and the ISS-013 hit-target physically intercepted clicks on the Friction radio button. Playwright caught it: "ISS-013 from <div class='mt-6 side-grid'> subtree intercepts pointer events" with the radio button as the click target.
+- Action: split the DiagnosisOverlay into two layers — a `position: absolute, inset: 0, overflow: hidden` clip-wrapper around the hit-target buttons, and the diagnosis card + leader line as siblings *outside* that clip so they remain free to render into the right-gap corridor (the Phase 4b 72 px overflow corridor still works). The visible heatmap canvas was already clipped to its element bounds, so this only constrains the hit-test geometry — no visual change. Future-proof: any new interactive surface above the canvas will not be intercepted by edge zones.
+- Confidence: High
+
+**2026-04-26 — Per-layer 4-stop palettes inside HeatmapLayer beat new CSS tokens**
+- Observation: the spec called the heatmap palettes "Rage / Dead / Attention" with 4 OKLab-interpolated stops each. Friction already reads its anchors from `--friction-*` tokens at runtime. Tempting to add 12 more tokens (`--rage-*`, `--dead-*`, `--attention-*`) for symmetry. But those tokens have no other consumer — the layer-pill dot indicator uses the *summary* color (`--sev-critical`, `--sev-medium`, `--sev-info`), not the palette mid-stops. Adding tokens nobody reads is just noise.
+- Action: kept Friction reading from CSS tokens (the LUT may need theming when the dark palette ships) and put Rage / Dead / Attention anchors as `const` arrays inside `HeatmapLayer.tsx`. One file, one source of truth, and the palette dot mapping in `LayerToggle.tsx` continues to use existing semantic tokens (`--friction-hot`, `--sev-critical`, `--sev-medium`, `--sev-info`).
+- Confidence: High
+
+**2026-04-26 — Cross-fade by capturing prev-layer + wall-clock timestamp, not per-frame interpolation**
+- Observation: when the user clicks a new layer mid-fade, the naive approach (per-frame lerp of a single blend factor) snaps to the new layer's prev (which is the not-yet-finished old layer). Two-state ref pattern handles this cleanly: `prevLayerRef` captures whatever was current at the moment of the change, and `layerChangeMsRef` stores the timestamp. The rAF loop reads `(now - changeStartMs) / 400` and clamps. When the change happens mid-fade, capturing `prevLayerRef = layerRef.current` (which is itself the eased state) keeps the visual continuous — no snap.
+- Action: built `layerBlend(now)` and `sampleLut(heat, blend)` helpers inside the rAF effect. `sampleLut` interpolates two precomputed LUTs RGB-wise per gradient stop. Per-zone `layerMult(z, blend)` does the same for the multiplier. Both fall back to a fast path when `blend ≥ 1` (no transition active). Reduced-motion branch sets `layerChangeMsRef = null` immediately so there's no fade pass — a single render snaps the new layer in.
+- Confidence: High
+
+**2026-04-26 — Attention palette reads faint when composited via `multiply` over cream**
+- Observation: the four palettes are visually distinct (coral / red / amber / blue) but the Attention layer reads noticeably more subdued than the click layers. Three compounding causes: (1) Attention's mid-anchor `#9CC4EE` is much lighter than Dead's `#F8C969` or Rage's `#F7857F`, so a moderate-intensity radial samples a paler color; (2) `mix-blend-mode: multiply` darkens cream most when multiplied with warm reds/ambers — cool blues just shift the cream toward gray-blue without much value drop; (3) on Task Board, the highest Attention multiplier on a today-peaking zone is ISS-002 at 0.25 (the spec deliberately set this low because KanbanColumn's pain is rage-clicks, not attention dwell). The result is technically faithful to the data — just borderline-readable on a casual glance.
+- Action: shipped as-is for review. Two ways to brighten if reviewer wants: (a) shift Attention anchors so the mid-stop is darker (e.g., `#6B9DDB` instead of `#9CC4EE`) — keeps the cool reading but multiplies harder; (b) hand-up the Task Board attention multipliers for ISS-002 / ISS-007 (currently 0.25 / 0.30) — but that breaks the data narrative. (a) is one-line; (b) is data-side. **Flagged in the report — recommend (a) before iterating.**
+- Confidence: Medium
+
+**2026-04-26 — Layer-multiplier of 0 cleanly hides a zone (verified by α probe)**
+- Observation: a zone with `layerIntensities[currentLayer] = 0` should not paint. ISS-018 (Dashboard EmptyState) has `rageClicks: 0`, `deadClicks: 0`, `attention: 0.2`. Center pixel α at (50 %, 60 %) on Dashboard: Friction = 49, Rage = 11, Dead = 3, Attention = 22. The α=11 / α=3 readings on Rage/Dead are *not* ISS-018 leaking — they're ISS-011's bloom edge (ISS-011 sits at 50 %, 55 %, 5 % away, with rageClicks=0.5 / deadClicks=0.15). Verified by the relative drop: ISS-018's contribution ≈ 27 (49 – 22 attention floor) → 0 on rage/dead. Bail-out at `intensity < ZONE_VISIBLE_EPSILON = 0.01` in `drawZone` skips the whole `createRadialGradient` call when the layer multiplier zeros out, so the zone really does not paint at all.
+- Action: smoke-test now uses *relative* drops (`R < F * 0.4`) instead of absolute thresholds. Saved a chase next time two zones overlap and a future smoke probes through both.
+- Confidence: High
+
+**2026-04-26 — Smoke-before-shoot caught the layout intercept; would have lost a take otherwise**
+- Observation: same lesson the Phase 6 entry already saved — running `smoke-phase-07a.mjs` before recording the toggle-mov caught the ISS-013-vs-Friction click intercept. If I'd recorded first, the .mov would show a stuck cursor failing to click "Friction" mid-sequence, and I'd have spent five minutes wondering whether the mov rig broke before realizing the page itself broke.
+- Action: keeping the doctrine. Every choreography phase ships with a smoke script that exercises every interactive surface, and the smoke runs before any artifact capture. New addition: the smoke now probes heatmap canvas pixels directly (`getImageData` α at zone center) — same trick from Phase 4b, scaled to a multi-state grid.
+- Confidence: High
+
+### Files modified
+- pulse/data/issues.json (added `layerIntensities` to all 17 active issues)
+- pulse/components/canvas/LayerToggle.tsx (new — radio-group with VIEW label + 4 colored-dot pills)
+- pulse/components/canvas/HeatmapLayer.tsx (added `layer` prop; 4 precomputed LUTs; per-layer multiplier; 400 ms cross-fade via prev-layer ref + wall-clock blend; `LayerIntensities` type export)
+- pulse/components/canvas/CanvasStage.tsx (threads `layer` to HeatmapLayer + DiagnosisOverlay; maps `layerIntensities` into `HotZone[]`)
+- pulse/components/diagnosis/DiagnosisCard.tsx (added `layer` prop; `LAYER_PREFIX_BY_LAYER` map; cross-fade key now `${isFixed}|${layer}`)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (threads `layer` to card; new clip-wrapper around hit-targets so edge zones can no longer intercept clicks above the canvas card)
+- pulse/app/page.tsx (lifted `layer` state; placed `<LayerToggle>` right-aligned in same flex row as page tabs; threaded layer through `Canvas` → `CanvasStage`)
+- pulse/_review/smoke-phase-07a.mjs (new — radio count, default state, layer-prefix copy assertion, per-layer α probe with relative-drop check)
+- pulse/_review/shoot-phase-07a-stills.mjs (new — 4 layer stills on Task Board)
+- pulse/_review/record-phase-07a-toggle.mjs (new — 5 s cross-fade tour)
+- pulse/_review/phase-07a-friction.png / rage.png / dead.png / attention.png (new)
+- pulse/_review/phase-07a-toggle.mov (new — 5.32 s)
+- pulse/learnings.md (this entry)
+
+**2026-04-26 — Attention palette tightened (mid + deep stops deepened)**
+- Observation: the initial Attention palette (`#E0EFFB → #9CC4EE → #4F7BD9 → #1A2E6B`) read too pale on cream paper — multiplied-darkness was barely-there at the moderate intensities Task Board produces today (highest current attention multiplier for a today-peaking zone is ISS-007 at 0.30). The mid stop `#9CC4EE` was the bottleneck: most blooms sample mid-LUT at low-to-moderate intensities and that's where the multiply-darkness needs to land.
+- Action: tightened to `#E0EFFB → #6B9DDB → #4F7BD9 → #14224F`. Mid `#9CC4EE → #6B9DDB` makes the moderate-intensity middle of the gradient noticeably darker against cream; deep `#1A2E6B → #14224F` gives the (rarer) high-intensity centers a stronger landing. Light end `#E0EFFB` and the third stop `#4F7BD9` unchanged — keeps the cool reading and avoids forcing dark-mid → bright-3rd → dark-deep oscillation in the LUT.
+- Confidence: High
+
+#### Files modified (palette pass)
+- pulse/components/canvas/HeatmapLayer.tsx (`ATTENTION_ANCHORS` mid + deep deepened)
+- pulse/_review/phase-07a-attention.png (re-shot)
+- pulse/_review/phase-07a-toggle.mov (re-shot — 5 s tour through all four layers with the new attention palette)
+
+---

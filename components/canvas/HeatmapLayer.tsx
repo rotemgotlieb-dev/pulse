@@ -29,6 +29,14 @@
 
 import { useEffect, useRef } from "react";
 import { severityIntensity, type Severity } from "@/lib/utils";
+import type { HeatmapLayerId } from "./LayerToggle";
+
+export type LayerIntensities = {
+  friction: number;
+  rageClicks: number;
+  deadClicks: number;
+  attention: number;
+};
 
 export type HotZone = {
   id: string;
@@ -38,6 +46,8 @@ export type HotZone = {
   position: { x: number; y: number };
   /** Day this zone peaks. 0 = leftmost (6 days ago), 6 = rightmost (today). */
   peakDayOffset: number;
+  /** Per-layer multiplier (0–1). 0 means "do not show on this layer". */
+  layerIntensities: LayerIntensities;
 };
 
 type Props = {
@@ -48,6 +58,8 @@ type Props = {
   isDragging?: boolean;
   /** Issue ids whose zones should render in the cooled (post-fix) state. */
   fixedIssues?: string[];
+  /** Active heatmap layer. Defaults to friction (the original behavior). */
+  layer?: HeatmapLayerId;
   /** Range of zone radii in CSS pixels, scaled by affectedUsers in the set. */
   minRadius?: number;
   maxRadius?: number;
@@ -145,6 +157,24 @@ function readFrictionAnchors(): string[] {
   ];
 }
 
+/* Per-layer 4-stop palettes. Cool/light at index 0 (low intensity), the
+   layer's defining color at index 3 (peak). All sampled in OKLab so the
+   midtones don't pass through gray. The Friction palette is read from
+   :root tokens; the click/attention palettes are heatmap-internal. */
+const RAGE_ANCHORS      = ["#FCDADA", "#F7857F", "#DD3F3F", "#6B1414"];
+const DEAD_ANCHORS      = ["#FFF6E0", "#F8C969", "#E08F1A", "#8A4F00"];
+const ATTENTION_ANCHORS = ["#E0EFFB", "#6B9DDB", "#4F7BD9", "#14224F"];
+
+function buildLayerLut(layer: HeatmapLayerId): RGB[] {
+  switch (layer) {
+    case "rageClicks": return buildLUT(RAGE_ANCHORS);
+    case "deadClicks": return buildLUT(DEAD_ANCHORS);
+    case "attention":  return buildLUT(ATTENTION_ANCHORS);
+    case "friction":
+    default:           return buildLUT(readFrictionAnchors());
+  }
+}
+
 /* Cheap deterministic hash; reused for phase + peak-day derivation. */
 function hashId(id: string): number {
   let h = 0;
@@ -169,6 +199,12 @@ const EASE_TAU_S = 0.04; // ≈120 ms to settle (3 τ ⇒ 95 %)
 /** Cooling/warming follows the morph: τ ≈ 240 ms ⇒ 95 % settle in ~720 ms. */
 const FIX_TAU_S = 0.24;
 const FIX_COOL_FACTOR = 0.15; // post-fix multiplier on rendered intensity
+/** Cross-fade duration when switching layers. Palettes + per-zone layer
+ *  multipliers interpolate together over this window. */
+const LAYER_BLEND_MS = 400;
+/** Below this displayed intensity, skip the gradient entirely. Keeps zones
+ *  with layerIntensity ≈ 0 from painting at all (the spec says 0 = hide). */
+const ZONE_VISIBLE_EPSILON = 0.01;
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
@@ -177,6 +213,7 @@ export function HeatmapLayer({
   currentTime = 0,
   isDragging = false,
   fixedIssues,
+  layer = "friction",
   minRadius = 80,
   maxRadius = 140,
 }: Props) {
@@ -187,9 +224,28 @@ export function HeatmapLayer({
   const currentTimeRef = useRef(currentTime);
   const isDraggingRef = useRef(isDragging);
   const fixedIssuesRef = useRef<string[]>(fixedIssues ?? []);
+  const layerRef = useRef<HeatmapLayerId>(layer);
+  /** Layer in effect at the start of the current cross-fade. When the prop
+   *  changes mid-fade we capture the current blend as the new "from" so the
+   *  transition restarts smoothly without snapping. */
+  const prevLayerRef = useRef<HeatmapLayerId>(layer);
+  /** Performance.now() when the current layer transition started. null = no
+   *  active transition (prev === current). */
+  const layerChangeMsRef = useRef<number | null>(null);
   currentTimeRef.current = currentTime;
   isDraggingRef.current = isDragging;
   fixedIssuesRef.current = fixedIssues ?? [];
+
+  // Detect layer changes between renders. We want the rAF loop to drive the
+  // cross-fade by wall clock, not by per-frame interpolation, so we just
+  // mark the timestamp + capture the previous layer.
+  useEffect(() => {
+    if (layerRef.current !== layer) {
+      prevLayerRef.current = layerRef.current;
+      layerRef.current = layer;
+      layerChangeMsRef.current = performance.now();
+    }
+  }, [layer]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -199,7 +255,14 @@ export function HeatmapLayer({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const lut = buildLUT(readFrictionAnchors());
+    // Pre-build all four LUTs. Cheap (256 × 4 entries) and means the rAF
+    // loop just blends two precomputed arrays during transitions.
+    const luts: Record<HeatmapLayerId, RGB[]> = {
+      friction:   buildLayerLut("friction"),
+      rageClicks: buildLayerLut("rageClicks"),
+      deadClicks: buildLayerLut("deadClicks"),
+      attention:  buildLayerLut("attention"),
+    };
 
     /* Pre-compute per-zone constants. */
     const userMin = Math.min(...zones.map((z) => z.affectedUsers));
@@ -214,6 +277,7 @@ export function HeatmapLayer({
         baseRadius: remap(z.affectedUsers, userMin, userMax, minRadius, maxRadius),
         phase: phaseFromId(z.id),
         peakHoursAgo,
+        layerIntensities: z.layerIntensities,
       };
     });
 
@@ -232,6 +296,47 @@ export function HeatmapLayer({
     );
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /** Compute the current cross-fade blend factor (0 = previous layer
+     *  fully visible, 1 = current layer fully visible). When no transition
+     *  is in flight, returns 1. */
+    const layerBlend = (now: number): number => {
+      const start = layerChangeMsRef.current;
+      if (start === null) return 1;
+      if (reduced) {
+        // Snap on reduced motion — no cross-fade.
+        layerChangeMsRef.current = null;
+        return 1;
+      }
+      const t = (now - start) / LAYER_BLEND_MS;
+      if (t >= 1) {
+        layerChangeMsRef.current = null;
+        return 1;
+      }
+      return Math.max(0, t);
+    };
+
+    /** Sample the active LUT at a given heat (0-1) — interpolates between
+     *  prev and current palettes during a cross-fade. */
+    const sampleLut = (heat: number, blend: number): RGB => {
+      const idx = Math.max(0, Math.min(255, Math.round(heat * 255)));
+      const cur = luts[layerRef.current][idx];
+      if (blend >= 1) return cur;
+      const prev = luts[prevLayerRef.current][idx];
+      return [
+        prev[0] + (cur[0] - prev[0]) * blend,
+        prev[1] + (cur[1] - prev[1]) * blend,
+        prev[2] + (cur[2] - prev[2]) * blend,
+      ];
+    };
+
+    /** Per-zone layer multiplier — also cross-fades during a transition. */
+    const layerMult = (z: typeof prepared[number], blend: number): number => {
+      const cur = z.layerIntensities[layerRef.current];
+      if (blend >= 1) return cur;
+      const prev = z.layerIntensities[prevLayerRef.current];
+      return prev + (cur - prev) * blend;
+    };
 
     /* Resize handling: track the container's CSS-pixel size and DPR. */
     let cssW = 0;
@@ -259,16 +364,20 @@ export function HeatmapLayer({
       r: number,
       intensity: number,
       heartbeatOpacity: number,
+      blend: number,
     ) => {
       if (r <= 0) return;
+      if (intensity < ZONE_VISIBLE_EPSILON) return;
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
       for (let k = 0; k <= STOPS; k++) {
         const rNorm = k / STOPS;
         const heat = (1 - rNorm) * intensity;
-        const idx = Math.max(0, Math.min(255, Math.round(heat * 255)));
-        const [R, G, B] = lut[idx];
+        const [R, G, B] = sampleLut(heat, blend);
         const a = heat * PEAK_ALPHA * heartbeatOpacity;
-        grad.addColorStop(rNorm, `rgba(${R},${G},${B},${a.toFixed(3)})`);
+        grad.addColorStop(
+          rNorm,
+          `rgba(${Math.round(R)},${Math.round(G)},${Math.round(B)},${a.toFixed(3)})`,
+        );
       }
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -283,13 +392,14 @@ export function HeatmapLayer({
       return Math.min(INTENSITY_CEIL, Math.max(INTENSITY_FLOOR, z.baseIntensity * g));
     };
 
-    const render = (tSec: number, dt: number) => {
+    const render = (tSec: number, dt: number, nowMs: number) => {
       ctx.clearRect(0, 0, cssW, cssH); // transparent — required for multiply blend
       const t = currentTimeRef.current;
       const dragging = isDraggingRef.current;
       const fixed = fixedIssuesRef.current;
       const lerpK = dt > 0 ? 1 - Math.exp(-dt / EASE_TAU_S) : 1;
       const fixLerpK = dt > 0 ? 1 - Math.exp(-dt / FIX_TAU_S) : 1;
+      const blend = layerBlend(nowMs);
 
       for (let i = 0; i < prepared.length; i++) {
         const z = prepared[i];
@@ -313,7 +423,9 @@ export function HeatmapLayer({
         const sine = Math.sin(omega);
         const scale = 1.015 + 0.015 * sine;
         const opacity = 0.96 + 0.04 * sine;
-        drawZone(cx, cy, z.baseRadius * scale, displayed[i] * fixFactor[i], opacity);
+        const layerFactor = layerMult(z, blend);
+        const finalIntensity = displayed[i] * fixFactor[i] * layerFactor;
+        drawZone(cx, cy, z.baseRadius * scale, finalIntensity, opacity, blend);
       }
     };
 
@@ -324,30 +436,32 @@ export function HeatmapLayer({
       if (!start) start = ts;
       const dt = lastFrameMs ? (ts - lastFrameMs) / 1000 : 1 / 60;
       lastFrameMs = ts;
-      render((ts - start) / 1000, dt);
+      render((ts - start) / 1000, dt, ts);
       raf = requestAnimationFrame(loop);
     };
 
     const ro = new ResizeObserver(() => {
       resize();
       // redraw immediately so a static frame is visible before the next rAF tick
-      if (reduced) render(0, 0);
+      if (reduced) render(0, 0, performance.now());
     });
     ro.observe(host);
 
     resize();
     if (reduced) {
-      // With reduced motion: time-morph + fix-state changes both snap. The
-      // loop only re-renders when one of those refs has changed since the
+      // With reduced motion: time-morph + fix-state + layer changes all snap.
+      // The loop only re-renders when one of those refs has changed since the
       // last frame, so we're not burning rAF on a static canvas.
-      render(0, 0);
+      render(0, 0, performance.now());
       let lastT = currentTimeRef.current;
       let lastFixed = fixedIssuesRef.current.join("|");
+      let lastLayer = layerRef.current;
       const tick = () => {
         const fixedKey = fixedIssuesRef.current.join("|");
         const tChanged = currentTimeRef.current !== lastT;
         const fChanged = fixedKey !== lastFixed;
-        if (tChanged || fChanged) {
+        const lChanged = layerRef.current !== lastLayer;
+        if (tChanged || fChanged || lChanged) {
           if (tChanged) {
             lastT = currentTimeRef.current;
             for (let i = 0; i < prepared.length; i++) {
@@ -362,7 +476,14 @@ export function HeatmapLayer({
                 : 1.0;
             }
           }
-          render(0, 0);
+          if (lChanged) {
+            lastLayer = layerRef.current;
+            // layerBlend() will see reduced && snap to 1, no fade — but we
+            // must clear layerChangeMsRef so prevLayer stops contributing.
+            layerChangeMsRef.current = null;
+            prevLayerRef.current = layerRef.current;
+          }
+          render(0, 0, performance.now());
         }
         raf = requestAnimationFrame(tick);
       };

@@ -13,6 +13,7 @@ import { Activity, Layers, FileText, ArrowRight } from "lucide-react";
 import issuesData from "@/data/issues.json";
 import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
+import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { Scrubber } from "@/components/scrubber/Scrubber";
 import { AIChase } from "@/components/ai/AIChase";
 import { Toast } from "@/components/ui/Toast";
@@ -71,6 +72,9 @@ export default function Home() {
   // (post-morph) state. Phase 5 only ships the morph for ISS-002.
   const [fixedIssues, setFixedIssues] = useState<string[]>([]);
   const FIX_SUPPORTED = new Set(["ISS-002"]);
+  // Active heatmap layer — friction is the Phase 1-6 default. Layer state
+  // is global across pages: switching pages preserves the chosen lens.
+  const [layer, setLayer] = useState<HeatmapLayerId>("friction");
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(currentTime);
@@ -218,9 +222,12 @@ export default function Home() {
             onSubmit={onPromptSubmit}
           />
 
-          <PageTabs active={activePage} onChange={setActivePage} />
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+            <PageTabs active={activePage} onChange={setActivePage} />
+            <LayerToggle value={layer} onChange={setLayer} />
+          </div>
 
-          <div className="mt-8 side-grid">
+          <div className="mt-6 side-grid">
             <div>
               <Canvas
                 canvasRef={canvasRef}
@@ -233,6 +240,7 @@ export default function Home() {
                 fixedIssues={fixedIssues}
                 onRevert={onRevert}
                 onViewDetails={onViewDetails}
+                layer={layer}
               />
               <Scrubber
                 value={currentTime}
@@ -536,7 +544,7 @@ function PageTabs({
   onChange: (p: Page) => void;
 }) {
   return (
-    <nav className="mt-10 flex flex-wrap gap-1.5" aria-label="Pages">
+    <nav className="flex flex-wrap gap-1.5" aria-label="Pages">
       {PAGES.map((page) => {
         const isActive = page === active;
         return (
@@ -582,6 +590,7 @@ function Canvas({
   fixedIssues,
   onRevert,
   onViewDetails,
+  layer,
 }: {
   canvasRef: React.RefObject<HTMLDivElement | null>;
   activePage: Page;
@@ -593,6 +602,7 @@ function Canvas({
   fixedIssues: string[];
   onRevert: (id: string) => void;
   onViewDetails: (id: string) => void;
+  layer: HeatmapLayerId;
 }) {
   const isSubstrate = activePage === "Task Board";
   return (
@@ -623,6 +633,7 @@ function Canvas({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        layer={layer}
       />
     </div>
   );

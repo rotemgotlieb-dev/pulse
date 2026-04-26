@@ -21,6 +21,7 @@
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { getSeverityColor, type Severity } from "@/lib/utils";
+import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
 
 export type DiagnosisCardData = {
   id: string;
@@ -44,11 +45,23 @@ type Props = {
   onRevert?: (id: string) => void;
   /** Called when the user clicks "View change details" (fixed state). */
   onViewDetails?: (id: string) => void;
+  /** Active heatmap layer — prepends a behavior summary in plain language. */
+  layer?: HeatmapLayerId;
 };
 
 const FIXED_DIAGNOSIS_TEXT_BY_ID: Record<string, string> = {
   "ISS-002":
     "The fix widens drop zones from 4px to 24px, bringing Fitts's Law targets into reliable range. Heatmap reflects the projected cooling.",
+};
+
+/** Layer-specific lede prepended to the diagnosis paragraph. The vocabulary
+ *  rule applies: never say "rage clicks" / "dead clicks" in user-facing copy
+ *  — translate to plain language. The "via [principle]" pill is unchanged. */
+const LAYER_PREFIX_BY_LAYER: Record<HeatmapLayerId, string> = {
+  friction:   "",
+  rageClicks: "Users repeatedly clicking — they're stuck. ",
+  deadClicks: "Users tapping non-interactive elements. ",
+  attention:  "Users lingering here longer than expected. ",
 };
 
 export function DiagnosisCard({
@@ -58,6 +71,7 @@ export function DiagnosisCard({
   onShowFix,
   onRevert,
   onViewDetails,
+  layer = "friction",
 }: Props) {
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
@@ -74,6 +88,10 @@ export function DiagnosisCard({
   const visible = open && mounted;
   const sevColor = isFixed ? "var(--graphite)" : getSeverityColor(data.severity);
   const fixedText = FIXED_DIAGNOSIS_TEXT_BY_ID[data.id] ?? data.diagnosis;
+  // Friction is the existing default — empty prefix preserves Phase 4-6 copy.
+  // Other layers prepend a behavior summary; not shown in fixed state since
+  // the fix-summary text is layer-agnostic.
+  const layerPrefix = isFixed ? "" : LAYER_PREFIX_BY_LAYER[layer];
 
   return (
     <div
@@ -99,7 +117,7 @@ export function DiagnosisCard({
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={isFixed ? "fixed" : "broken"}
+          key={`${isFixed ? "fixed" : "broken"}|${layer}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -194,6 +212,11 @@ export function DiagnosisCard({
               overflow: "hidden",
             }}
           >
+            {layerPrefix && (
+              <span style={{ color: "var(--ink)", fontWeight: 500 }}>
+                {layerPrefix}
+              </span>
+            )}
             {isFixed ? fixedText : data.diagnosis}
           </p>
 

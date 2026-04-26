@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { computeZoneRadius } from "@/lib/utils";
 import { DiagnosisCard, type DiagnosisCardData } from "./DiagnosisCard";
 import { LeaderLine } from "./LeaderLine";
+import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
 
 export type DiagnosisZone = DiagnosisCardData & {
   affectedUsers: number;
@@ -36,6 +37,7 @@ type Props = {
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
+  layer?: HeatmapLayerId;
 };
 
 type Placement = {
@@ -117,6 +119,7 @@ export function DiagnosisOverlay({
   fixedIssues,
   onRevert,
   onViewDetails,
+  layer = "friction",
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -213,7 +216,19 @@ export function DiagnosisOverlay({
         pointerEvents: "none", // children opt in
       }}
     >
-      {/* Hit targets */}
+      {/* Hit-target layer — clipped to the heatmap container so a zone near
+          the top edge (e.g. y=5%) does not stick out past the canvas card and
+          intercept clicks on whatever sits above (page tabs, layer toggle).
+          The diagnosis card + leader line are siblings of this clip, so they
+          remain free to render into the right-gap corridor. */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          overflow: "hidden",
+          pointerEvents: "none",
+        }}
+      >
       {zones.map((z) => {
         const r = computeZoneRadius(z.affectedUsers, allUsers);
         const size = r * 2;
@@ -245,6 +260,7 @@ export function DiagnosisOverlay({
           />
         );
       })}
+      </div>
 
       {/* Leader line */}
       {placement && zoneCenterPx && (
@@ -279,6 +295,7 @@ export function DiagnosisOverlay({
             onShowFix={onShowFix}
             onRevert={onRevert}
             onViewDetails={onViewDetails}
+            layer={layer}
           />
         </div>
       )}
