@@ -31,7 +31,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeftRight, ChevronRight } from "lucide-react";
+import { ArrowLeftRight, Wand2 } from "lucide-react";
 import { getSeverityColor, type Severity } from "@/lib/utils";
 import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { Sparkline } from "./Sparkline";
@@ -628,10 +628,13 @@ export function DiagnosisCard({
                     transition: "color 120ms var(--ease-base)",
                   }}
                 >
-                  <ChevronRight
+                  <Wand2
                     size={12}
-                    strokeWidth={2}
-                    style={{ marginRight: 2 }}
+                    strokeWidth={1.6}
+                    style={{
+                      marginRight: 6,
+                      color: "var(--graphite)",
+                    }}
                     aria-hidden
                   />
                   Apply fix here

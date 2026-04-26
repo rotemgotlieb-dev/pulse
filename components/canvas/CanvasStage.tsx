@@ -20,6 +20,7 @@ import { SettingsWireframe } from "@/components/wireframes/SettingsWireframe";
 import { DashboardWireframe } from "@/components/wireframes/DashboardWireframe";
 import { ProjectViewWireframe } from "@/components/wireframes/ProjectViewWireframe";
 import { HeatmapLayer, type HotZone, type LayerIntensities } from "./HeatmapLayer";
+import { ZoneIndicators, type IndicatorZone } from "./ZoneIndicators";
 import type { HeatmapLayerId } from "./LayerToggle";
 import { DiagnosisOverlay, type DiagnosisZone } from "@/components/diagnosis/DiagnosisOverlay";
 import type { Severity } from "@/lib/utils";
@@ -131,7 +132,7 @@ function TaskBoardSubstrate({
     () => (issuesData as Issue[]).filter((i) => i.page === "Task Board"),
     [],
   );
-  const { zones, diagnosisZones } = useMemo(
+  const { zones, indicatorZones, diagnosisZones } = useMemo(
     () => mapIssues(taskBoardIssues),
     [taskBoardIssues],
   );
@@ -148,6 +149,7 @@ function TaskBoardSubstrate({
         fixedIssues={fixedIssues}
         layer={layer}
       />
+      <ZoneIndicators zones={indicatorZones} layer={layer} />
       <DiagnosisOverlay
         zones={diagnosisZones}
         openZoneId={openZoneId}
@@ -189,7 +191,10 @@ function PageSubstrate({
     () => (issuesData as Issue[]).filter((i) => i.page === activePage),
     [activePage],
   );
-  const { zones, diagnosisZones } = useMemo(() => mapIssues(pageIssues), [pageIssues]);
+  const { zones, indicatorZones, diagnosisZones } = useMemo(
+    () => mapIssues(pageIssues),
+    [pageIssues],
+  );
 
   return (
     <div style={{ position: "absolute", inset: 32 }}>
@@ -203,6 +208,7 @@ function PageSubstrate({
         fixedIssues={fixedIssues}
         layer={layer}
       />
+      <ZoneIndicators zones={indicatorZones} layer={layer} />
       <DiagnosisOverlay
         zones={diagnosisZones}
         openZoneId={openZoneId}
@@ -225,6 +231,7 @@ function PageSubstrate({
 
 function mapIssues(pageIssues: Issue[]): {
   zones: HotZone[];
+  indicatorZones: IndicatorZone[];
   diagnosisZones: DiagnosisZone[];
 } {
   const zones: HotZone[] = pageIssues.map((i) => ({
@@ -233,6 +240,11 @@ function mapIssues(pageIssues: Issue[]): {
     affectedUsers: i.affectedUsers,
     position: i.position,
     peakDayOffset: i.peakDayOffset,
+    layerIntensities: i.layerIntensities,
+  }));
+  const indicatorZones: IndicatorZone[] = pageIssues.map((i) => ({
+    id: i.id,
+    position: i.position,
     layerIntensities: i.layerIntensities,
   }));
 
@@ -272,5 +284,5 @@ function mapIssues(pageIssues: Issue[]): {
       relatedIssues,
     };
   });
-  return { zones, diagnosisZones };
+  return { zones, indicatorZones, diagnosisZones };
 }

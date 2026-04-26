@@ -888,3 +888,70 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry)
 
 ---
+
+## Phase 11 — Heatmap polish: indicator dots, layer-aware hide, position re-author (2026-04-26)
+
+### What shipped
+
+**Item 1 · Indicator-dot stability** — every hot zone now renders a static 6 px dot (--ink fill, 1.5 px --paper outline) anchored to `issue.position {x, y}` as an absolute % inside the heatmap container.
+- New component: `components/canvas/ZoneIndicators.tsx`. Mounted as a sibling between HeatmapLayer (mix-blend-mode: multiply canvas) and DiagnosisOverlay (hit targets + leader line + card). One `<span>` per zone; no rAF loop, no time-modulation, no heartbeat coupling.
+- The dot is purely a CSS-anchored marker: `left: ${x}%; top: ${y}%; transform: translate(-50%, -50%)`. The bloom in HeatmapLayer modulates its own `scale` (1.00–1.03) and `opacity` (0.92–1.00) on a 2.4 s sine; the dot ignores all of that. Ground truth for the visual anchor is the issue data, not the painted bloom.
+- Stability test: `record-phase-11-stability.mjs` parks the cursor on ISS-002 for 5+ seconds while the bloom heartbeat runs; the dot is pixel-fixed in the resulting `.mov`. If the dot were heartbeat-bound it would drift in the same 2.4 s rhythm.
+
+**Item 2 · Per-layer dot hide** — dot opacity = `clamp(layerIntensities[currentLayer], 0, 1)` with a `MIN_VISIBLE_INTENSITY = 0.05` threshold below which opacity snaps to 0.
+- A 200 ms `opacity` CSS transition (half the heatmap's `LAYER_BLEND_MS = 400 ms` palette cross-fade) means the dot fades a touch ahead of the bloom, never lingering after the heat is gone. No per-frame JS needed — pure CSS does the cross-fade.
+- Test capture: Onboarding on Rage Clicks layer (ISS-012 has rageClicks=0). The progress-stepper dot is hidden; ISS-005 (rage 0.6) and ISS-001 (rage 0.85) remain visible. Switching back to Friction restores all three. Confirmed in `phase-11-layer-empty.png`.
+- The brief's example said "Task Board on Attention layer for issues with attention=0," but Task Board's lowest attention is 0.25 — no zone there hits the 0.05 threshold. Switched the demo capture to Onboarding+RageClicks where the contract actually fires. Constraint stayed honored: didn't modify `layerIntensities` data to make the test pass; chose a page+layer combo where the existing data demonstrates it.
+
+**Item 3 · Position re-author for Task Board + Onboarding** — every zone on the two upgraded wireframes now lands on a real UI element a designer would intuitively read as friction-prone. Used a Playwright debug script (`phase-11-debug.mjs`) to read live `getBoundingClientRect()` for cards, filter pills, due-date pills, progress steps, inputs, and the Continue button — then translated those rects to canvas-relative percentages.
+
+Final positions (canvas-relative %):
+- ISS-001 SubmitButton: (50, 85) → **(70, 87)** — directly on Continue button center
+- ISS-002 KanbanColumn: (50, 50) → **(50, 50)** [unchanged] — gutter between IN PROGRESS and REVIEW
+- ISS-003 DatePicker:    (62, 35) → **(9, 36)** — "Due Apr 28" pill on Refactor card
+- ISS-005 OnboardingForm: (50, 68) → **(50, 39)** — Workspace name input
+- ISS-007 TaskCard:      (62, 65) → **(45, 49)** — bottom-right of "Fix mobile nav overflow" card
+- ISS-008 FilterDropdown: (90, 15) → **(11, 11)** — filter pills row near "All / My tasks"
+- ISS-012 ProgressStepper: (50, 14) → **(51, 5)** — between dot 2 (Workspace) and dot 3 (Team)
+- ISS-014 PriorityLabel: (42, 80) → **(3, 27)** — priority stripe of "Refactor authentication flow"
+
+**Item 4 · Wand2 icon** — replaced `ChevronRight` with Lucide `Wand2` (12 px, strokeWidth 1.6, --graphite, 6 px right-margin) on the secondary "Apply fix here" CTA. The wand reads less like a navigational arrow and more like "this triggers a transformation," which is the actual semantics.
+
+### The position-coordinate reality vs. the mental-model gap
+- My initial position re-authoring was wrong by 5–15 percentage points on most zones. I'd estimated wireframe layout dimensions in my head (toolbar ~32 px, filter row ~24 px, card ~80 px tall) and divided by an assumed canvas height of 656 px. The real substrate height was 496 px (smaller than I thought) and the wireframe content didn't fill it the way I assumed.
+- For example, I'd put ISS-008 at y=14% expecting the filter row to be there. The live measurement said the filter row sat at y=11.4% — close-ish. But ISS-003 I'd put at y=24% expecting the bottom of the first BACKLOG card; the live measurement showed "Due Apr 28" pill center at y=36.3%. That's a 12-percentage-point miss.
+- Lesson: when authoring percentage-based positions inside a complex flex layout, *measure don't estimate*. The Playwright debug script I wrote (`phase-11-debug.mjs`) reads `getBoundingClientRect()` from live DOM nodes and prints canvas-relative percentages for every meaningful UI element. That's the source-of-truth reference. Future phase position-authoring should start there.
+- Confidence: High. The debug script is reusable (works for any wireframe via element selectors) and lives in `_review/` for future phases.
+
+### Indicator-bloom binding fix during layer cross-fade
+- No flicker observed. The dot's CSS opacity transition (200 ms ease) and the heatmap canvas's palette + per-zone-multiplier cross-fade (400 ms) run on independent compositor layers. The dot fading out doesn't reflow or repaint the heatmap canvas; the heatmap canvas painting a new palette doesn't repaint the dot. They cooperate visually because they share the same input (`layerIntensities[layer]`) but render with independent timing.
+- Picking 200 ms for the dot vs. 400 ms for the bloom was deliberate: the dot is a fast confirmation signal ("there's an issue here on this layer"), and finishing its fade ahead of the bloom prevents a jarring "no heat but a dot is still saying issue" half-second mid-transition.
+- Confidence: High.
+
+### Re-author overlap risk: ISS-014 + ISS-003 on the same card
+- The brief specified both zones land on the *same* "Refactor authentication flow" card (ISS-014 on the priority stripe, ISS-003 on the "Due Apr 28" pill). Their final positions (3, 27) and (9, 36) sit ~9% apart with bloom radii 7.6% and 11.1%. The blooms overlap heavily — the card visually reads as one warm region rather than two distinct hot spots.
+- This is a *narrative* feature, not a bug: a card with two friction issues on it is realistically what a kanban product looks like, and the merged bloom communicates "this card has multiple problems." The two indicator dots stay distinct (only ~9% apart) so a designer reviewing the heatmap can still read which UI elements are involved.
+- The other pairs are well-separated (>15% apart), so no other unintended overlap.
+- Confidence: High — but flagging that future phases adding more zones to Task Board should target empty card areas rather than stacking on already-zoned cards.
+
+### Wand2 at 12 px stroke renders cleanly
+- At strokeWidth=1.6 the wand reads as crisp linework rather than as a fat icon. strokeWidth=2 (the default for the prior ChevronRight) was visibly heavier; 1.6 matches the Lucide library's "secondary affordance" weight conventions and harmonizes with the 12 px font-size of the "Apply fix here" label next to it.
+- The 6 px right-margin pulls the icon tightly into the label group; with the 2 px margin I'd kept on ChevronRight the icon felt detached. The new spacing reads as a single CTA unit.
+- Confidence: High.
+
+### Files modified
+- pulse/components/canvas/ZoneIndicators.tsx (new — per-zone indicator-dot layer; static `issue.position` anchor; per-layer opacity with 200 ms CSS cross-fade and 0.05 hide threshold)
+- pulse/components/canvas/CanvasStage.tsx (mounts `<ZoneIndicators>` between HeatmapLayer and DiagnosisOverlay in both substrates; `mapIssues` returns `indicatorZones` alongside `zones` and `diagnosisZones`)
+- pulse/components/diagnosis/DiagnosisCard.tsx (replaced `ChevronRight` import + render with `Wand2`; strokeWidth 1.6, marginRight 6 px on the "Apply fix here" CTA)
+- pulse/data/issues.json (re-authored 7 of 8 Task Board + Onboarding positions; ISS-002 unchanged)
+- pulse/_review/phase-11-debug.mjs (new — Playwright reflector for live canvas-relative percentages of cards, filter pills, due-date pills, progress steps, inputs, Continue button, and rendered indicator dots)
+- pulse/_review/phase-11-shoot.mjs (new — 3 stills: Task Board with re-anchored zones, Onboarding with re-anchored zones, Onboarding+RageClicks demonstrating per-layer hide)
+- pulse/_review/record-phase-11-stability.mjs (new — 5+ s ISS-002 hover-hold .mov)
+- pulse/_review/phase-11-task-board-positions.png (new)
+- pulse/_review/phase-11-onboarding-positions.png (new)
+- pulse/_review/phase-11-layer-empty.png (new)
+- pulse/_review/phase-11-stability.mov (new)
+- ~/Desktop/Pulse-Reviews/phase-11-review.zip (new — bundled capture)
+- pulse/learnings.md (this entry)
+
+---
