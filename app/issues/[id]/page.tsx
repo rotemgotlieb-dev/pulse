@@ -1,26 +1,53 @@
 import Link from "next/link";
 import issuesData from "@/data/issues.json";
 import componentsData from "@/data/components.json";
+import principlesData from "@/data/principles.json";
 import { DeepDiveClient } from "./DeepDiveClient";
-import type { DeepIssue } from "./DeepDiveClient";
+import type { DeepIssue, RelatedIssueDeepRef, PrincipleEntry } from "./DeepDiveClient";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
 export default async function IssueDeepDivePage({ params }: RouteParams) {
   const { id } = await params;
-  const issue = (issuesData as unknown as DeepIssue[]).find((i) => i.id === id);
+  const allIssues = issuesData as unknown as DeepIssue[];
+  const issue = allIssues.find((i) => i.id === id);
 
   if (!issue) {
     return <NotFoundState id={id} />;
   }
 
-  const component = (componentsData as { name: string; instanceCount: number }[]).find(
-    (c) => c.name === issue.component,
-  );
-  const productionUsageCount = component?.instanceCount ?? 0;
+  const components = componentsData as { name: string; instanceCount: number }[];
+  const compByName = Object.fromEntries(components.map((c) => [c.name, c]));
+  const productionUsageCount = compByName[issue.component]?.instanceCount ?? 0;
+
+  // Pre-resolve related issues server-side so the client component receives
+  // ready-made cards (id, title, severity, component, productionUsageCount,
+  // evidence). Pulled from the same dataset; the linked records are summaries
+  // only — the deep-dive of a related issue is loaded on click via Next nav.
+  const relatedIds = (issue as DeepIssue & { relatedIssueIds?: string[] }).relatedIssueIds ?? [];
+  const relatedIssues: RelatedIssueDeepRef[] = relatedIds
+    .map((rid) => allIssues.find((i) => i.id === rid))
+    .filter((r): r is DeepIssue => Boolean(r))
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      severity: r.severity,
+      component: r.component,
+      productionUsageCount: compByName[r.component]?.instanceCount ?? 0,
+      affectedSessions: r.evidence?.affectedSessions ?? "—",
+      recentSpike: r.evidence?.recentSpike ?? "",
+    }));
+
+  const principle: PrincipleEntry | null =
+    (principlesData as Record<string, PrincipleEntry>)[issue.uxPrinciple] ?? null;
 
   return (
-    <DeepDiveClient issue={issue} productionUsageCount={productionUsageCount} />
+    <DeepDiveClient
+      issue={issue}
+      productionUsageCount={productionUsageCount}
+      relatedIssues={relatedIssues}
+      principle={principle}
+    />
   );
 }
 

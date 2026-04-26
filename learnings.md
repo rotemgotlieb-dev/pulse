@@ -660,3 +660,59 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this entry)
 
 ---
+
+## Session 2026-04-26g — Phase 8b: Issue deep-dive (Generate Fix panel + WCAG + Sessions + Related + tooltip)
+
+**2026-04-26 — Pure-HTML/CSS diff renderer beat reaching for a syntax-highlight library**
+- Observation: the spec called for "pure HTML/CSS, no syntax highlighter library" on the Generate Fix diff. Tempting to reach for `prism` or `highlight.js` for the +, −, context coloring, but those libraries impose tokenizers, language detection, and bundle weight that's wildly disproportionate to what the diff actually needs — three line-types with three colors. Built `DiffLineRow` as a `display: grid` with a 24 px marker column + 1fr text column, white-space: pre, marginInline + paddingInline negative trick to extend the row tint to the container edges. Add lines get an 8 % `--friction-cool` tint + `--ink` text; remove lines get an 8 % `--sev-critical` tint + `--graphite` strikethrough; context lines stay transparent with `--graphite` text. The whole diff component is ~50 lines, no dependencies, and matches the visual language of the rest of the deep-dive (warm-toned, hairline-bordered) without inheriting any "code editor" aesthetic that would clash with the editorial tone of the page.
+- Action: shipped `DiffLineRow` + `DiffMetaPill` inline in `sections.tsx`. Three line-type variants in a single switch on `line.type`. Copy-to-clipboard formats with `+`/`-`/space prefix per line so the pasted output is a valid unified-diff fragment readable by `git apply --check` (untested for actual application — the spec explicitly authored placeholder line numbers and elided context, so the diff is illustrative, not applicable).
+- Confidence: High
+
+**2026-04-26 — Session evidence cards' bottom strip wraps unless flexed onto two lines**
+- Observation: first pass made the bottom strip a single horizontal line: `USER #2841 · 0:42 · TRACKPAD` at mono 10 px. At 180 px card width minus 20 px padding, that's ~160 px of usable space — and the string measures ~150 px at 10 px mono with the four words and three middle-dots. *Just* fits in theory, but `flex` with `gap: 6` plus inter-word spacing pushed it over; the `USER` token wrapped to a new line on its own and the strip rendered as a two-line block with weird spacing — the worst of both options.
+- Action: deliberately split into two lines: top = `userId` (e.g. `USER #2841`) in `--graphite`, bottom = `${duration} · ${device}` in `--slate`. Bumped padding to 5 × 10 px and tightened lineHeight to 1.25 so the strip holds two lines without growing taller than the previous single-line attempt. Both lines use `whiteSpace: nowrap` + (top line only) ellipsis so a too-long userId trims rather than wraps. The hierarchy reads better in two lines anyway — the user id is the identity; the duration + device is meta. Lesson for future tight-density labels: when content + format is right at the edge of fitting, split *deliberately* before letting flex wrap *accidentally*.
+- Confidence: High (verified at 2× DPR; bottom strip captured in `phase-08b-deep-dive-bottom.png`)
+
+**2026-04-26 — Principle tooltip on `--ink` reads cleanly against the `--cream` block, even at 320 px wide**
+- Observation: spec called for `--ink` background + `--paper` text on the popover. Concern was that a fully-dark block dropped on top of a cream-toned page would feel like a foreign element — every other surface in Pulse is `--cream` / `--paper` / `--warm-gray-*`. But the dark popover actually *helps* the read: it signals "definitional context, not page content" without needing a label or border treatment. The contrast also makes the body copy land — at 12 px Geist with 80 % opacity the text reads cleanly against the dark background, and the title at 13 px / 100 % opacity has clear hierarchy. The shadow `0 8px 28px rgba(40,30,20,0.18)` is warm enough to feel native to the page palette even though the popover itself is the inverse.
+- Action: kept the spec's color treatment unchanged. Added a small × close affordance in the top-right at 60 % opacity (so it doesn't compete with the title) — this gives the user a third way to dismiss alongside Esc and outside-click. The "Learn more →" link uses `--paper` at 85 % opacity to read as a discoverable but secondary action; `e.preventDefault()` keeps the placeholder `#` from jumping to top.
+- Confidence: High (visual + functional — Esc, outside-click, × all close cleanly)
+
+**2026-04-26 — height: auto on motion.div animates correctly, but the inner content needs its own y-translate for the "slides up" feel**
+- Observation: the spec described the panel as "expand: height auto-grows, opacity 0→1, content slides up 8px → 0." motion-react's height: "auto" works (it measures the target height and animates to it), but a single motion.div doing both height *and* y-translate gets visually weird — the height grow is the page reflow (slow), and the content y-translate inside the same div would compete with the height transition. The slide-up happens *during* the grow rather than *after*, and the eye reads the two motions as fighting.
+- Action: nested two motion.divs. Outer: `height: 0 → auto` + `opacity: 0 → 1` over 320 ms (the structural reveal). Inner: `y: 8 → 0` + `opacity: 0 → 1` over 280 ms with a 40 ms delay (the content materialization). The 40 ms delay lets the outer reflow start before the inner content registers, so the eye sees "panel opens, then content arrives" rather than "everything happens at once." Reduced-motion path snaps both to final state. Lesson: when motion has structural + content components, separate the wrappers — don't try to do it all in one transition.
+- Confidence: High
+
+**2026-04-26 — `whileInView` viewport entry-stagger reads as deliberate even when scroll happens fast in the .mov**
+- Observation: WCAG, Sessions, Related all use `whileInView` with `viewport={{ once: true, margin: "-80px" }}` so they fade in on scroll-into-view rather than on initial mount. Concern was that the .mov capture script's smooth-scroll (~700–1100 ms per leg) would scroll past these sections so fast that the entrance transitions wouldn't read — they'd fire and finish before the section was on-screen, making the .mov feel mechanical.
+- Action: tested on the captured 8 s .mov — the entrance transitions DO register because: (a) `margin: "-80px"` is a 80 px inset on each side of the viewport, so the IO fires when the section is 80 px past the top edge, giving the transition ~150–250 ms to play before the user's eye lands on the now-centred section; (b) the scroll itself isn't instantaneous — 700 ms easing means the section's centre passes through the viewport with the transition still running. Reading order: section enters bottom of viewport with whileInView triggering → smooth-scroll continues → section centres with transition finishing → eye lands on settled state. End result: every section feels like it "lit up" as the user reached it. Lesson worth keeping for any future scroll-driven section reveals.
+- Confidence: High
+
+**2026-04-26 — Smooth-scroll-into-view on panel expand needs to clamp `overflow > 0`, not always scroll**
+- Observation: first instinct was to always scroll the page so the panel's bottom sits ~24 px above the viewport bottom, on every expansion. But for rec #1 in a top-of-page state, the panel is already entirely visible on expansion — scrolling at all would shove the rec card up out of frame, which is *worse* than not scrolling. The correct condition: scroll only when `panel.bottom > viewport.bottom - 24` (the panel actually overflows below the fold).
+- Action: in `GenerateFixPanel`, after a 340 ms post-expand setTimeout (so motion has finished and bounding boxes are stable), measure `el.getBoundingClientRect().bottom`, compute `overflow = bottom - (innerHeight - 24)`, and `window.scrollBy({ top: overflow, behavior: "smooth" })` only if `overflow > 0`. Rec #2 and #3 panels (lower on page) trigger the scroll; rec #1 doesn't. The 24 px slack matches the "Verify in dev →" affordance's bottom-edge-to-viewport breathing room.
+- Confidence: High
+
+**2026-04-26 — Stub `implementations` for non-ISS-002 issues let the panel always open, just with a degraded body**
+- Observation: spec said "Other issues' 'View implementation →' can show a single-line 'Diff preview coming soon' state inside the panel (same panel structure, empty state). Don't ship them as inert text — the panel always opens, just with degraded content for non-ISS-002 issues." The temptation was to render an inert affordance on non-ISS-002 issues to skip the panel, but that breaks the consistency promise. Authored `stubImplementations(issue)` in the data mutator that emits one `implementation` per recommendation with a single context-line `// Diff preview coming soon`. The panel renders identically (header + diff container + Verify-in-dev affordance) but the diff body shows the italicized "Diff preview coming soon" placeholder. Breakdown row hides because `diff.length <= 1` (the stub only has one line, so no point showing "0 files changed").
+- Action: every issue id reaches the deep-dive page and every "View implementation →" expands into a working panel. ISS-002 gets the rich diff; others get the placeholder. Future authoring just replaces the stub diff in `implementations[i].diff`. Lesson: when degrading by data quality (not by feature flag), keep the *component shape* identical so the degradation is invisible at the layout level.
+- Confidence: High
+
+### Files modified
+- pulse/data/issues.json (added `implementations` to all 17 issues; `wcagVerification` + `sessionEvidence` to ISS-002 only)
+- pulse/data/principles.json (new — 16 UX principles with `body` + `learnMore` for the tooltip popover)
+- pulse/app/issues/[id]/page.tsx (server resolves `relatedIssues` server-side from `relatedIssueIds`; reads `principles.json`; threads `principle` + `relatedIssues` into the client)
+- pulse/app/issues/[id]/DeepDiveClient.tsx (extended `DeepIssue` type with 8b fields; `DiagnosisBlock` accepts principle tooltip props; help button is now interactive + anchored; `Recommendations` manages single-open `expandedIndex`; `RecommendationCard` accepts `implementation` + `expanded` + `onToggle` and renders `<GenerateFixPanel>` inline below the bottom-row pills via `AnimatePresence`; rendered `<WCAGVerification>` / `<SessionEvidence>` / `<RelatedIssues>` / `<PageFooter>` after recommendations; type re-exports `RelatedIssueDeepRef` + `PrincipleEntry` for the page server component)
+- pulse/app/issues/[id]/sections.tsx (new — `GenerateFixPanel`, `DiffLineRow`, `DiffMetaPill`, `WCAGVerification`, `CompareCell`, `SessionEvidence`, `SessionThumb`, `RelatedIssues`, `RelatedCard`, `PrincipleTooltip`, `PageFooter` — every 8b component lives here)
+- pulse/_review/author-phase-08b-data.mjs (new — one-shot mutator: ISS-002 implementations + WCAG + sessions; stub implementations for the other 16; writes principles.json)
+- pulse/_review/shoot-phase-08b-stills.mjs (new — 4 stills with viewport bumps for tall captures)
+- pulse/_review/record-phase-08b-flow.mjs (new — 8.4 s flow .mov: arrive → scroll → expand diff → scroll past WCAG → scroll past Sessions → click related card → ISS-007 lands)
+- pulse/_review/phase-08b-deep-dive-full.png (new)
+- pulse/_review/phase-08b-deep-dive-bottom.png (new)
+- pulse/_review/phase-08b-generate-fix-open.png (new)
+- pulse/_review/phase-08b-tooltip.png (new)
+- pulse/_review/phase-08b-flow.mov (new — 8.4 s, 1440×900 @ libx264)
+- ~/Desktop/Pulse-Reviews/phase-08b-review.zip (new — bundled capture)
+- pulse/learnings.md (this entry)
+
+---

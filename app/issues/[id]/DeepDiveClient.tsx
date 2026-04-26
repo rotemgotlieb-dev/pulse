@@ -19,9 +19,9 @@
  * thumbnails, related issues, principle tooltip, View-implementation wiring.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
   ArrowLeft,
@@ -37,6 +37,22 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getSeverityColor, type Severity } from "@/lib/utils";
+import {
+  GenerateFixPanel,
+  WCAGVerification,
+  SessionEvidence,
+  RelatedIssues,
+  PrincipleTooltip,
+  PageFooter,
+  type DeepIssueImplementation,
+  type DeepIssueWCAG,
+  type DeepIssueSession,
+  type RelatedIssueRef,
+  type PrincipleEntry,
+} from "./sections";
+
+export type RelatedIssueDeepRef = RelatedIssueRef;
+export type { PrincipleEntry } from "./sections";
 
 /* ────────────────────────────────────────────────────────────────────────── */
 /* TYPES                                                                      */
@@ -76,11 +92,16 @@ export type DeepIssue = {
   lastDetected: string;
   affectedUsers: number;
   evidence: { affectedSessions: string; topSegment: string; recentSpike: string };
+  relatedIssueIds?: string[];
   // Phase 8a fields
   deepDiagnosis: string;
   reasoning: { icon: string; text: string }[];
   recommendations: DeepIssueRecommendation[];
   heroMetrics: DeepIssueHeroMetrics;
+  // Phase 8b fields
+  implementations: DeepIssueImplementation[];
+  wcagVerification?: DeepIssueWCAG;
+  sessionEvidence?: DeepIssueSession[];
 };
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -127,11 +148,16 @@ function formatInstances(n: number): string {
 export function DeepDiveClient({
   issue,
   productionUsageCount,
+  relatedIssues,
+  principle,
 }: {
   issue: DeepIssue;
   productionUsageCount: number;
+  relatedIssues: RelatedIssueRef[];
+  principle: PrincipleEntry | null;
 }) {
   const reducedMotion = useReducedMotion();
+  const [tooltipOpen, setTooltipOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-paper text-ink flex">
@@ -152,15 +178,36 @@ export function DeepDiveClient({
 
           <HeroMetricsStrip metrics={issue.heroMetrics} reducedMotion={reducedMotion} />
 
-          <DiagnosisBlock issue={issue} reducedMotion={reducedMotion} />
+          <DiagnosisBlock
+            issue={issue}
+            reducedMotion={reducedMotion}
+            principle={principle}
+            tooltipOpen={tooltipOpen}
+            onTooltipToggle={() => setTooltipOpen((v) => !v)}
+            onTooltipClose={() => setTooltipOpen(false)}
+          />
 
           <Recommendations
             recs={issue.recommendations}
+            implementations={issue.implementations ?? []}
             reducedMotion={reducedMotion}
           />
 
-          {/* Trailing breathing room before Phase 8b additions land. */}
-          <div style={{ height: 96 }} aria-hidden />
+          {issue.wcagVerification && (
+            <WCAGVerification data={issue.wcagVerification} reducedMotion={reducedMotion} />
+          )}
+
+          {issue.sessionEvidence && issue.sessionEvidence.length > 0 && (
+            <SessionEvidence
+              sessions={issue.sessionEvidence}
+              totalSessions={issue.evidence?.affectedSessions ?? "—"}
+              reducedMotion={reducedMotion}
+            />
+          )}
+
+          <RelatedIssues related={relatedIssues} reducedMotion={reducedMotion} />
+
+          <PageFooter />
         </div>
       </main>
     </div>
@@ -561,11 +608,20 @@ function HeroColumn({
 function DiagnosisBlock({
   issue,
   reducedMotion,
+  principle,
+  tooltipOpen,
+  onTooltipToggle,
+  onTooltipClose,
 }: {
   issue: DeepIssue;
   reducedMotion: boolean;
+  principle: PrincipleEntry | null;
+  tooltipOpen: boolean;
+  onTooltipToggle: () => void;
+  onTooltipClose: () => void;
 }) {
   const paragraphs = issue.deepDiagnosis.split(/\n{2,}/);
+  const helpRef = useRef<HTMLButtonElement | null>(null);
 
   return (
     <motion.section
@@ -696,7 +752,15 @@ function DiagnosisBlock({
         </div>
 
         {/* Via principle pill */}
-        <div style={{ marginTop: 24, display: "flex", alignItems: "center", gap: 10 }}>
+        <div
+          style={{
+            marginTop: 24,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            position: "relative",
+          }}
+        >
           <span
             style={{
               display: "inline-flex",
@@ -728,8 +792,11 @@ function DiagnosisBlock({
             </span>
           </span>
           <button
+            ref={helpRef}
             type="button"
             aria-label={`Learn more about ${issue.uxPrinciple}`}
+            aria-expanded={tooltipOpen}
+            onClick={onTooltipToggle}
             className="principle-help"
             style={{
               display: "inline-grid",
@@ -746,6 +813,19 @@ function DiagnosisBlock({
           >
             <HelpCircle size={14} strokeWidth={1.8} aria-hidden />
           </button>
+
+          <AnimatePresence>
+            {tooltipOpen && (
+              <PrincipleTooltip
+                key="popover"
+                principleName={issue.uxPrinciple}
+                entry={principle}
+                open={tooltipOpen}
+                onClose={onTooltipClose}
+                anchorRef={helpRef}
+              />
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -765,11 +845,25 @@ function DiagnosisBlock({
 
 function Recommendations({
   recs,
+  implementations,
   reducedMotion,
 }: {
   recs: DeepIssueRecommendation[];
+  implementations: DeepIssueImplementation[];
   reducedMotion: boolean;
 }) {
+  // Single-open coordinator. Re-clicking the open card collapses it. Clicking
+  // a different card collapses the previous and opens the new one.
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+
+  const onToggle = (i: number) => {
+    setExpandedIndex((prev) => (prev === i ? null : i));
+  };
+
+  const implByIndex = new Map(
+    implementations.map((impl) => [impl.recommendationIndex, impl]),
+  );
+
   return (
     <section style={{ marginTop: 48 }}>
       <motion.div
@@ -815,6 +909,9 @@ function Recommendations({
             key={i}
             rec={rec}
             index={i}
+            implementation={implByIndex.get(i)}
+            expanded={expandedIndex === i}
+            onToggle={() => onToggle(i)}
             reducedMotion={reducedMotion}
           />
         ))}
@@ -826,10 +923,16 @@ function Recommendations({
 function RecommendationCard({
   rec,
   index,
+  implementation,
+  expanded,
+  onToggle,
   reducedMotion,
 }: {
   rec: DeepIssueRecommendation;
   index: number;
+  implementation: DeepIssueImplementation | undefined;
+  expanded: boolean;
+  onToggle: () => void;
   reducedMotion: boolean;
 }) {
   const baseDelay = 0.6 + index * 0.08;
@@ -840,8 +943,9 @@ function RecommendationCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: baseDelay, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
       className="rec-card"
+      data-expanded={expanded ? "true" : "false"}
       style={{
-        background: "var(--cream)",
+        background: expanded ? "var(--warm-gray-50)" : "var(--cream)",
         border: "1px solid var(--warm-gray-100)",
         borderRadius: 14,
         padding: 28,
@@ -931,27 +1035,51 @@ function RecommendationCard({
         <MetaPill text={rec.effort} />
         {rec.wcag && <MetaPill text={rec.wcag} />}
         <span style={{ flex: 1 }} />
-        <span
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
           className="rec-view-impl"
           style={{
+            background: "transparent",
+            border: 0,
+            padding: 0,
+            cursor: "pointer",
             fontFamily: "var(--font-geist), sans-serif",
             fontWeight: 500,
             fontSize: 13,
             color: "var(--accent)",
-            cursor: "default",
             transition: "color 120ms var(--ease-base)",
           }}
         >
-          View implementation →
-        </span>
+          {expanded ? "Hide implementation ↑" : "View implementation →"}
+        </button>
       </div>
 
+      {/* Generate Fix panel (Phase 8b) — expands inline beneath the card */}
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <GenerateFixPanel
+            key="panel"
+            implementation={implementation}
+            reducedMotion={reducedMotion}
+          />
+        )}
+      </AnimatePresence>
+
       <style jsx>{`
-        :global(.rec-card:hover) {
+        :global(.rec-card[data-expanded="false"]:hover) {
           background: var(--warm-gray-50) !important;
         }
-        :global(.rec-card:hover .rec-view-impl) {
+        :global(.rec-view-impl:hover) {
           color: var(--accent-ink) !important;
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
+        :global(.rec-view-impl:focus-visible) {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+          border-radius: 4px;
         }
       `}</style>
     </motion.div>

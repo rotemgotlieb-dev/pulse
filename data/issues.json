@@ -113,7 +113,35 @@
       "confidenceSubtitle": "Based on 14.8k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 1847
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 1847
+      }
+    ]
   },
   {
     "id": "ISS-002",
@@ -236,7 +264,217 @@
       "confidenceSubtitle": "Based on 1,847 evidence points",
       "impactValue": "−84%",
       "impactSubtitle": "Friction reduction projected"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": ".kanban-column-gutter {"
+          },
+          {
+            "type": "remove",
+            "text": "  width: 4px;"
+          },
+          {
+            "type": "add",
+            "text": "  width: 4px;"
+          },
+          {
+            "type": "add",
+            "text": "  padding-inline: 10px;     /* invisible 24px hit target */"
+          },
+          {
+            "type": "add",
+            "text": "  margin-inline: -10px;     /* preserves visual layout */"
+          },
+          {
+            "type": "add",
+            "text": "  cursor: col-resize;"
+          },
+          {
+            "type": "context",
+            "text": "}"
+          }
+        ],
+        "filesChanged": 1,
+        "linesAdded": 4,
+        "linesRemoved": 1,
+        "affectedInstances": 247
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// components/kanban/KanbanColumn.tsx"
+          },
+          {
+            "type": "remove",
+            "text": "function KanbanColumn({ tasks, columnId }: Props) {"
+          },
+          {
+            "type": "add",
+            "text": "function KanbanColumn({ tasks, columnId, isDragging }: Props) {"
+          },
+          {
+            "type": "add",
+            "text": "  const dropAffordance = isDragging"
+          },
+          {
+            "type": "add",
+            "text": "    ? <span className=\"kanban-drop-affordance\" aria-hidden />"
+          },
+          {
+            "type": "add",
+            "text": "    : null;"
+          },
+          {
+            "type": "context",
+            "text": "  return ("
+          },
+          {
+            "type": "context",
+            "text": "    <div className=\"kanban-column\">"
+          },
+          {
+            "type": "add",
+            "text": "      {dropAffordance}"
+          },
+          {
+            "type": "context",
+            "text": "      {tasks.map(...)}"
+          },
+          {
+            "type": "context",
+            "text": "    </div>"
+          },
+          {
+            "type": "context",
+            "text": "  );"
+          },
+          {
+            "type": "context",
+            "text": "}"
+          }
+        ],
+        "filesChanged": 2,
+        "linesAdded": 5,
+        "linesRemoved": 1,
+        "affectedInstances": 247
+      },
+      {
+        "recommendationIndex": 2,
+        "diff": [
+          {
+            "type": "add",
+            "text": "import { ContextMenu } from \"@/components/ui/ContextMenu\";"
+          },
+          {
+            "type": "context",
+            "text": ""
+          },
+          {
+            "type": "context",
+            "text": "function TaskCard({ card, columns }: Props) {"
+          },
+          {
+            "type": "add",
+            "text": "  const moveItems = useMemo("
+          },
+          {
+            "type": "add",
+            "text": "    () => columns"
+          },
+          {
+            "type": "add",
+            "text": "      .filter((c) => c.id !== card.columnId)"
+          },
+          {
+            "type": "add",
+            "text": "      .map((c) => ({ label: `Move to ${c.title}`, action: () => moveCard(card.id, c.id) })),"
+          },
+          {
+            "type": "add",
+            "text": "    [columns, card],"
+          },
+          {
+            "type": "add",
+            "text": "  );"
+          },
+          {
+            "type": "remove",
+            "text": "  return <Card draggable {...handlers} />;"
+          },
+          {
+            "type": "add",
+            "text": "  return <ContextMenu items={moveItems}><Card draggable {...handlers} /></ContextMenu>;"
+          },
+          {
+            "type": "context",
+            "text": "}"
+          }
+        ],
+        "filesChanged": 3,
+        "linesAdded": 8,
+        "linesRemoved": 1,
+        "affectedInstances": 247
+      }
+    ],
+    "wcagVerification": {
+      "criterion": "2.5.5",
+      "name": "Target Size",
+      "description": "Target Size (Enhanced) requires interactive elements be at least 44×44 CSS pixels. The proposed fix brings drop zones to 24×56 — meeting the minimum standard with margin.",
+      "current": {
+        "value": "4×52px",
+        "label": "fails 2.5.5"
+      },
+      "fixed": {
+        "value": "24×52px",
+        "label": "passes 2.5.5"
+      },
+      "preserved": [
+        "Contrast ratio maintained",
+        "Keyboard accessibility unchanged",
+        "Screen reader semantics preserved"
+      ]
+    },
+    "sessionEvidence": [
+      {
+        "userId": "USER #2841",
+        "duration": "0:42",
+        "device": "TRACKPAD",
+        "outcome": "abandoned"
+      },
+      {
+        "userId": "USER #1163",
+        "duration": "1:08",
+        "device": "TRACKPAD",
+        "outcome": "succeeded-after-n-tries",
+        "attemptCount": 3
+      },
+      {
+        "userId": "USER #4502",
+        "duration": "0:31",
+        "device": "MOUSE",
+        "outcome": "succeeded-after-n-tries",
+        "attemptCount": 2
+      },
+      {
+        "userId": "USER #0917",
+        "duration": "0:54",
+        "device": "TRACKPAD",
+        "outcome": "abandoned"
+      },
+      {
+        "userId": "USER #3220",
+        "duration": "1:27",
+        "device": "TOUCH",
+        "outcome": "succeeded-after-n-tries",
+        "attemptCount": 4
+      }
+    ]
   },
   {
     "id": "ISS-003",
@@ -349,7 +587,35 @@
       "confidenceSubtitle": "Based on 9.6k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 184
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 184
+      }
+    ]
   },
   {
     "id": "ISS-004",
@@ -463,7 +729,35 @@
       "confidenceSubtitle": "Based on 6.7k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 24
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 24
+      }
+    ]
   },
   {
     "id": "ISS-005",
@@ -579,7 +873,35 @@
       "confidenceSubtitle": "Based on 11.6k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 89
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 89
+      }
+    ]
   },
   {
     "id": "ISS-006",
@@ -691,7 +1013,35 @@
       "confidenceSubtitle": "Based on 8.1k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 12
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 12
+      }
+    ]
   },
   {
     "id": "ISS-007",
@@ -805,7 +1155,35 @@
       "confidenceSubtitle": "Based on 9.2k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 412
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 412
+      }
+    ]
   },
   {
     "id": "ISS-008",
@@ -919,7 +1297,35 @@
       "confidenceSubtitle": "Based on 5.3k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 92
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 92
+      }
+    ]
   },
   {
     "id": "ISS-009",
@@ -1032,7 +1438,35 @@
       "confidenceSubtitle": "Based on 2.5k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 318
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 318
+      }
+    ]
   },
   {
     "id": "ISS-010",
@@ -1146,7 +1580,35 @@
       "confidenceSubtitle": "Based on 3.7k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 1203
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 1203
+      }
+    ]
   },
   {
     "id": "ISS-011",
@@ -1258,7 +1720,35 @@
       "confidenceSubtitle": "Based on 5.0k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 156
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 156
+      }
+    ]
   },
   {
     "id": "ISS-012",
@@ -1372,7 +1862,35 @@
       "confidenceSubtitle": "Based on 1.9k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 18
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 18
+      }
+    ]
   },
   {
     "id": "ISS-013",
@@ -1485,7 +2003,35 @@
       "confidenceSubtitle": "Based on 3.4k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 156
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 156
+      }
+    ]
   },
   {
     "id": "ISS-014",
@@ -1599,7 +2145,35 @@
       "confidenceSubtitle": "Based on 4.2k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 2840
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 2840
+      }
+    ]
   },
   {
     "id": "ISS-015",
@@ -1712,7 +2286,35 @@
       "confidenceSubtitle": "Based on 3.2k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 67
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 67
+      }
+    ]
   },
   {
     "id": "ISS-016",
@@ -1825,7 +2427,35 @@
       "confidenceSubtitle": "Based on 1.3k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 8
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 8
+      }
+    ]
   },
   {
     "id": "ISS-018",
@@ -1934,6 +2564,34 @@
       "confidenceSubtitle": "Based on 0.5k sessions",
       "impactValue": "TBD",
       "impactSubtitle": "Projection pending"
-    }
+    },
+    "implementations": [
+      {
+        "recommendationIndex": 0,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 84
+      },
+      {
+        "recommendationIndex": 1,
+        "diff": [
+          {
+            "type": "context",
+            "text": "// Diff preview coming soon"
+          }
+        ],
+        "filesChanged": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "affectedInstances": 84
+      }
+    ]
   }
 ]
