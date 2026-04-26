@@ -33,6 +33,9 @@ type Props = {
   openZoneId: string | null;
   onOpenChange: (id: string | null) => void;
   onShowFix: (id: string) => void;
+  fixedIssues?: string[];
+  onRevert?: (id: string) => void;
+  onViewDetails?: (id: string) => void;
 };
 
 type Placement = {
@@ -106,7 +109,15 @@ function placeCard(
   };
 }
 
-export function DiagnosisOverlay({ zones, openZoneId, onOpenChange, onShowFix }: Props) {
+export function DiagnosisOverlay({
+  zones,
+  openZoneId,
+  onOpenChange,
+  onShowFix,
+  fixedIssues,
+  onRevert,
+  onViewDetails,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const openTimerRef = useRef<number | null>(null);
@@ -264,7 +275,10 @@ export function DiagnosisOverlay({ zones, openZoneId, onOpenChange, onShowFix }:
             key={openZone.id}
             data={openZone}
             open={!!openZoneId}
+            isFixed={fixedIssues?.includes(openZone.id) ?? false}
             onShowFix={onShowFix}
+            onRevert={onRevert}
+            onViewDetails={onViewDetails}
           />
         </div>
       )}

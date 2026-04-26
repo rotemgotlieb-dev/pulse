@@ -68,6 +68,10 @@ export default function Home() {
     toRect: DOMRect;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Issue ids whose substrate + heatmap should render in the fixed
+  // (post-morph) state. Phase 5 only ships the morph for ISS-002.
+  const [fixedIssues, setFixedIssues] = useState<string[]>([]);
+  const FIX_SUPPORTED = new Set(["ISS-002"]);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(currentTime);
@@ -182,7 +186,21 @@ export default function Home() {
     form.reset();
   }, []);
 
-  const onShowFix = useCallback(
+  /** "Show me the fix" CTA. For supported issues this triggers the morph;
+   *  unsupported issues fall back to a "Fix preview coming soon" toast. */
+  const onShowFix = useCallback((id: string) => {
+    if (!FIX_SUPPORTED.has(id)) {
+      setToast("Fix preview coming soon");
+      return;
+    }
+    setFixedIssues((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
+
+  const onRevert = useCallback((id: string) => {
+    setFixedIssues((prev) => prev.filter((x) => x !== id));
+  }, []);
+
+  const onViewDetails = useCallback(
     (id: string) => {
       router.push(`/issues/${id}`);
     },
@@ -215,6 +233,9 @@ export default function Home() {
                 openZoneId={openZoneId}
                 onOpenZoneChange={setOpenZoneId}
                 onShowFix={onShowFix}
+                fixedIssues={fixedIssues}
+                onRevert={onRevert}
+                onViewDetails={onViewDetails}
               />
               <Scrubber
                 value={currentTime}
@@ -465,6 +486,9 @@ function Canvas({
   openZoneId,
   onOpenZoneChange,
   onShowFix,
+  fixedIssues,
+  onRevert,
+  onViewDetails,
 }: {
   canvasRef: React.RefObject<HTMLDivElement | null>;
   activePage: Page;
@@ -473,6 +497,9 @@ function Canvas({
   openZoneId: string | null;
   onOpenZoneChange: (id: string | null) => void;
   onShowFix: (id: string) => void;
+  fixedIssues: string[];
+  onRevert: (id: string) => void;
+  onViewDetails: (id: string) => void;
 }) {
   const isSubstrate = activePage === "Task Board";
   return (
@@ -500,6 +527,9 @@ function Canvas({
         openZoneId={openZoneId}
         onOpenZoneChange={onOpenZoneChange}
         onShowFix={onShowFix}
+        fixedIssues={fixedIssues}
+        onRevert={onRevert}
+        onViewDetails={onViewDetails}
       />
     </div>
   );

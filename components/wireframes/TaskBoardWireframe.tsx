@@ -1,27 +1,45 @@
+"use client";
+
 /**
  * TaskBoardWireframe — procedural SVG substrate.
  *
+ * Phase 5: animatable. Accepts `fixedIssues: string[]`. When `"ISS-002"` is
+ * present the column gap morphs from `BROKEN_GAP` (narrow → "drop zones too
+ * narrow" friction) to `FIXED_GAP` (24 px → Fitts's-Law-compliant) over
+ * 720 ms with the contract's base ease, and dashed drop-zone overlays fade
+ * in inside the now-wider gaps.
+ *
  * The wireframe is the SUBSTRATE. It should look designed but recede so the
- * heatmap painted on top reads as the figure. ViewBox is 1000×625 (16:10) so
- * the heatmap can use 0–100 % positions and land plausibly on UI elements.
+ * heatmap painted on top reads as the figure. ViewBox is 1000 × 625 (16:10)
+ * so the heatmap can use 0–100 % positions and land plausibly on UI elements.
  *
  * No real text — all "lorem" content is drawn as rounded bars at 35 % slate.
  * No hex literals — every paint is a CSS variable.
  */
 
+import { motion, useReducedMotion, type Transition } from "motion/react";
 import type { CSSProperties } from "react";
 
 type R = { x: number; y: number; w: number; h: number; r?: number };
 
-const COLUMN_X = [24, 268, 512, 756];     // 4 columns, 220px wide, 24px gap
+const BROKEN_GAP = 8;
+const FIXED_GAP = 24;
+const FIRST_COL_X = 24;
 const COLUMN_W = 220;
-const COLUMN_TOP = 88;                     // headers start here
+const COLUMN_TOP = 88;
 const COLUMN_BOTTOM = 605;
+const COLUMN_HEIGHT = COLUMN_BOTTOM - COLUMN_TOP;
+
 const TEXT_FILL = "var(--slate)";
 const TEXT_OPACITY = 0.35;
 const STROKE = "var(--warm-gray-100)";
 const COL_BG = "var(--warm-gray-50)";
 const CARD_BG = "var(--cream)";
+
+const MORPH_TRANSITION: Transition = {
+  duration: 0.72,
+  ease: [0.32, 0.72, 0, 1],
+};
 
 /* Each column gets a mix of card heights so the board looks alive. */
 const COLUMN_CARDS: R[][] = [
@@ -50,6 +68,10 @@ const COLUMN_CARDS: R[][] = [
     { x: 12, y: 204, w: 196, h: 80 },
   ],
 ];
+
+function columnXAt(i: number, gap: number) {
+  return FIRST_COL_X + i * (COLUMN_W + gap);
+}
 
 function TextBar({ x, y, w, h = 6, opacity = TEXT_OPACITY }: R & { opacity?: number }) {
   return <rect x={x} y={y} width={w} height={h} rx={h / 2} ry={h / 2} fill={TEXT_FILL} opacity={opacity} />;
@@ -110,7 +132,20 @@ function Card({ x, y, w, h, hasTag }: R & { hasTag?: boolean }) {
   );
 }
 
-export function TaskBoardWireframe({ style }: { style?: CSSProperties }) {
+export function TaskBoardWireframe({
+  fixedIssues = [],
+  style,
+}: {
+  fixedIssues?: string[];
+  style?: CSSProperties;
+}) {
+  const reducedMotion = useReducedMotion();
+  const transition: Transition = reducedMotion ? { duration: 0 } : MORPH_TRANSITION;
+
+  const isFixed = fixedIssues.includes("ISS-002");
+  const gap = isFixed ? FIXED_GAP : BROKEN_GAP;
+  const cols = [0, 1, 2, 3].map((i) => columnXAt(i, gap));
+
   return (
     <svg
       viewBox="0 0 1000 625"
@@ -122,11 +157,9 @@ export function TaskBoardWireframe({ style }: { style?: CSSProperties }) {
     >
       {/* ─── Toolbar ─── */}
       <g>
-        {/* left button cluster */}
         <Pill x={24} y={20} w={72} h={28} />
         <Pill x={104} y={20} w={56} h={28} />
         <Pill x={168} y={20} w={88} h={28} />
-        {/* search */}
         <rect
           x={400}
           y={20}
@@ -139,27 +172,69 @@ export function TaskBoardWireframe({ style }: { style?: CSSProperties }) {
           strokeWidth={1}
         />
         <TextBar x={416} y={30} w={120} opacity={0.3} />
-        {/* right buttons (filter dropdown lives at ~90 % x — see ISS-008) */}
         <Pill x={760} y={20} w={108} h={28} />
         <Pill x={880} y={20} w={96} h={28} />
-        {/* hairline divider under toolbar */}
         <line x1={0} y1={64} x2={1000} y2={64} stroke={STROKE} strokeWidth={1} />
       </g>
 
+      {/* ─── Drop-zone overlays (between columns; visible when fix is on) ─── */}
+      {[0, 1, 2].map((i) => {
+        const dzX = cols[i] + COLUMN_W;
+        const dzW = cols[i + 1] - dzX;
+        return (
+          <motion.rect
+            key={`dropzone-${i}`}
+            y={COLUMN_TOP}
+            height={COLUMN_HEIGHT}
+            rx={6}
+            ry={6}
+            fill="transparent"
+            stroke="var(--friction-cool)"
+            strokeWidth={1}
+            strokeDasharray="4 4"
+            initial={{ x: dzX, width: dzW, opacity: isFixed ? 1 : 0 }}
+            animate={{ x: dzX, width: dzW, opacity: isFixed ? 1 : 0 }}
+            transition={transition}
+          />
+        );
+      })}
+
       {/* ─── Columns ─── */}
-      {COLUMN_X.map((cx, i) => (
-        <g key={i} transform={`translate(${cx}, ${COLUMN_TOP})`}>
+      {cols.map((cx, i) => (
+        <motion.g
+          key={i}
+          initial={{ x: cx, y: COLUMN_TOP }}
+          animate={{ x: cx, y: COLUMN_TOP }}
+          transition={transition}
+        >
           {/* column body */}
           <rect
             x={0}
             y={0}
             width={COLUMN_W}
-            height={COLUMN_BOTTOM - COLUMN_TOP}
+            height={COLUMN_HEIGHT}
             rx={10}
             ry={10}
             fill={COL_BG}
             stroke={STROKE}
             strokeWidth={1}
+          />
+          {/* fix-state inset affordance — subtle dashed border on column body */}
+          <motion.rect
+            x={3}
+            y={3}
+            width={COLUMN_W - 6}
+            height={COLUMN_HEIGHT - 6}
+            rx={8}
+            ry={8}
+            fill="transparent"
+            stroke="var(--friction-cool)"
+            strokeOpacity={0.5}
+            strokeWidth={1}
+            strokeDasharray="3 5"
+            initial={{ opacity: isFixed ? 1 : 0 }}
+            animate={{ opacity: isFixed ? 1 : 0 }}
+            transition={transition}
           />
           {/* column header — label bar + count chip */}
           <TextBar x={16} y={-22} w={56 + i * 6} h={7} opacity={0.6} />
@@ -185,7 +260,7 @@ export function TaskBoardWireframe({ style }: { style?: CSSProperties }) {
               hasTag={(i + j) % 3 === 0}
             />
           ))}
-        </g>
+        </motion.g>
       ))}
     </svg>
   );

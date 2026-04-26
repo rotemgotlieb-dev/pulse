@@ -46,6 +46,8 @@ type Props = {
   currentTime?: number;
   /** True while the user is dragging the scrubber — disables intensity easing. */
   isDragging?: boolean;
+  /** Issue ids whose zones should render in the cooled (post-fix) state. */
+  fixedIssues?: string[];
   /** Range of zone radii in CSS pixels, scaled by affectedUsers in the set. */
   minRadius?: number;
   maxRadius?: number;
@@ -164,6 +166,9 @@ const SIGMA_HOURS = 18;
 const INTENSITY_FLOOR = 0.15;
 const INTENSITY_CEIL = 1.0;
 const EASE_TAU_S = 0.04; // ≈120 ms to settle (3 τ ⇒ 95 %)
+/** Cooling/warming follows the morph: τ ≈ 240 ms ⇒ 95 % settle in ~720 ms. */
+const FIX_TAU_S = 0.24;
+const FIX_COOL_FACTOR = 0.15; // post-fix multiplier on rendered intensity
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
@@ -171,6 +176,7 @@ export function HeatmapLayer({
   zones,
   currentTime = 0,
   isDragging = false,
+  fixedIssues,
   minRadius = 80,
   maxRadius = 140,
 }: Props) {
@@ -180,8 +186,10 @@ export function HeatmapLayer({
   // Ref-mirrored props so the rAF loop sees the latest without re-binding.
   const currentTimeRef = useRef(currentTime);
   const isDraggingRef = useRef(isDragging);
+  const fixedIssuesRef = useRef<string[]>(fixedIssues ?? []);
   currentTimeRef.current = currentTime;
   isDraggingRef.current = isDragging;
+  fixedIssuesRef.current = fixedIssues ?? [];
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -215,6 +223,13 @@ export function HeatmapLayer({
       const g = Math.exp(-(diff * diff) / (2 * SIGMA_HOURS * SIGMA_HOURS));
       return Math.min(INTENSITY_CEIL, Math.max(INTENSITY_FLOOR, z.baseIntensity * g));
     });
+
+    // Per-zone fix factor (1.0 normal, FIX_COOL_FACTOR cooled). Initialized
+    // from the current `fixedIssues` so a mounted-already-fixed zone doesn't
+    // animate from hot to cool on first paint.
+    const fixFactor = prepared.map((z) =>
+      fixedIssuesRef.current.includes(z.id) ? FIX_COOL_FACTOR : 1.0,
+    );
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -272,7 +287,9 @@ export function HeatmapLayer({
       ctx.clearRect(0, 0, cssW, cssH); // transparent — required for multiply blend
       const t = currentTimeRef.current;
       const dragging = isDraggingRef.current;
+      const fixed = fixedIssuesRef.current;
       const lerpK = dt > 0 ? 1 - Math.exp(-dt / EASE_TAU_S) : 1;
+      const fixLerpK = dt > 0 ? 1 - Math.exp(-dt / FIX_TAU_S) : 1;
 
       for (let i = 0; i < prepared.length; i++) {
         const z = prepared[i];
@@ -285,6 +302,10 @@ export function HeatmapLayer({
           displayed[i] += (target - displayed[i]) * lerpK;
         }
 
+        // Cooling lerp — tied to the wireframe morph's 720 ms feel.
+        const fixTarget = fixed.includes(z.id) ? FIX_COOL_FACTOR : 1.0;
+        fixFactor[i] += (fixTarget - fixFactor[i]) * fixLerpK;
+
         const cx = (z.position.x / 100) * cssW;
         const cy = (z.position.y / 100) * cssH;
         // Heartbeat: 2.4 s loop, scale 1.00–1.03, opacity 0.92–1.00
@@ -292,7 +313,7 @@ export function HeatmapLayer({
         const sine = Math.sin(omega);
         const scale = 1.015 + 0.015 * sine;
         const opacity = 0.96 + 0.04 * sine;
-        drawZone(cx, cy, z.baseRadius * scale, displayed[i], opacity);
+        drawZone(cx, cy, z.baseRadius * scale, displayed[i] * fixFactor[i], opacity);
       }
     };
 
@@ -316,15 +337,30 @@ export function HeatmapLayer({
 
     resize();
     if (reduced) {
-      // Even with reduced motion we still want time-morph to apply when the
-      // scrubber moves — set up a lightweight "snap on prop change" loop.
+      // With reduced motion: time-morph + fix-state changes both snap. The
+      // loop only re-renders when one of those refs has changed since the
+      // last frame, so we're not burning rAF on a static canvas.
       render(0, 0);
       let lastT = currentTimeRef.current;
+      let lastFixed = fixedIssuesRef.current.join("|");
       const tick = () => {
-        if (currentTimeRef.current !== lastT) {
-          lastT = currentTimeRef.current;
-          for (let i = 0; i < prepared.length; i++) {
-            displayed[i] = targetIntensity(prepared[i], lastT);
+        const fixedKey = fixedIssuesRef.current.join("|");
+        const tChanged = currentTimeRef.current !== lastT;
+        const fChanged = fixedKey !== lastFixed;
+        if (tChanged || fChanged) {
+          if (tChanged) {
+            lastT = currentTimeRef.current;
+            for (let i = 0; i < prepared.length; i++) {
+              displayed[i] = targetIntensity(prepared[i], lastT);
+            }
+          }
+          if (fChanged) {
+            lastFixed = fixedKey;
+            for (let i = 0; i < prepared.length; i++) {
+              fixFactor[i] = fixedIssuesRef.current.includes(prepared[i].id)
+                ? FIX_COOL_FACTOR
+                : 1.0;
+            }
           }
           render(0, 0);
         }

@@ -301,3 +301,49 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/learnings.md (this addendum)
 
 ---
+
+## Session 2026-04-25d — Phase 5: Morph-to-fix (ISS-002 only)
+
+### What was attempted
+- **Wireframe morph.** Rewrote `TaskBoardWireframe.tsx` to accept a `fixedIssues: string[]` prop. Default ("broken") column gap shrunk to **8 px** so the friction reads visually; fixed gap stays at **24 px** (the Fitts's-Law-compliant target). Used `motion.g` for column groups (animating `x` translates the group + all children); `motion.rect` for the three drop-zone overlays in the gaps and a per-column dashed inset border, all with opacity transitions. Single `MORPH_TRANSITION = { duration: 0.72, ease: [0.32, 0.72, 0, 1] }` shared across every animatable element. Reduced motion → `{ duration: 0 }` for instant snap.
+- **Heatmap cooling.** Added `fixedIssues?: string[]` prop to `HeatmapLayer`. Mirrored into `fixedIssuesRef`; the rAF loop maintains a per-zone `fixFactor[]` that lerps toward `1.0` (normal) or `FIX_COOL_FACTOR = 0.15` (cooled) with a slower time constant `FIX_TAU_S = 0.24` so 3 τ ≈ 720 ms — same feel as the wireframe morph. Final render multiplies the existing displayed intensity by the per-zone fix factor. The reduced-motion branch was extended with a "snap on prop change" tick that watches both `currentTimeRef` and `fixedIssuesRef` (joined-string compare) and re-renders only when one changes.
+- **Diagnosis card variant.** Added `isFixed`, `onRevert`, `onViewDetails` props to `DiagnosisCard`. Wrapped the card body in `<AnimatePresence mode="wait" initial={false}>` keyed by `isFixed` so broken/fixed swap with a 120 ms exit + 120 ms enter cross-fade (totals the spec's 240 ms). Severity dot mutes to `--graphite`, `FIXED ·` mono prefix in `--friction-cool` precedes the title, the diagnosis paragraph swaps to a fix-summary blurb (`FIXED_DIAGNOSIS_TEXT_BY_ID["ISS-002"]`), the lone "Show me the fix →" CTA is replaced by a `[Revert]` outline button + `View change details →` accent link.
+- **Stub for unsupported issues.** `app/page.tsx` `onShowFix` checks against a hardcoded `FIX_SUPPORTED = new Set(["ISS-002"])`. Other issues fall through to a `setToast("Fix preview coming soon")` rather than triggering the morph, so the four other Task Board zones still show "Show me the fix →" but produce a graceful toast instead of a half-built morph.
+- **Wired through.** `CanvasStage` forwards `fixedIssues` to `TaskBoardWireframe` and `HeatmapLayer`, plus the new card callbacks (`onRevert`, `onViewDetails`) to `DiagnosisOverlay` → `DiagnosisCard`. Page-level `fixedIssues` state lives in `app/page.tsx`; toggled by `onShowFix` (add) and `onRevert` (remove); `onViewDetails` still pushes to `/issues/[id]` (404 expected — Phase 6 territory).
+- Captured `_review/phase-05-broken.png`, `phase-05-fixed.png`, and `phase-05-morph.mov` (4.0 s, trimmed `-sseof -4.0`). Smoke script `_review/smoke-phase-05.mjs` asserts central-pixel α drops from 188 → 32 (≈ 17 % of peak — matches `FIX_COOL_FACTOR = 0.15` within sampling noise) and snaps back to 176 on revert; verifies card swaps state + `FIXED ·` prefix appears + toast fires for unsupported issues. Zero console / page errors throughout.
+
+### What worked
+- **`motion.g` for SVG groups.** One animated `x` prop on each column group translates the entire column (background + header + cards) without touching individual child coords. Drop-zone overlays use `motion.rect` with both `x` and `width` animatable — the whole gap morphs in one motion-controlled property graph rather than ad-hoc rAF arithmetic.
+- **Single shared transition object.** `MORPH_TRANSITION` is referenced by every animated element in the wireframe — column groups, drop-zone rects, dashed inset borders. Means the morph reads as one unified gesture, not five independently-easing things.
+- **Refs pattern, again, for `fixedIssuesRef`.** Same trick as `currentTimeRef`/`isDraggingRef`: mirror the prop into a ref so the rAF loop reads the latest without restarting. The render loop dependencies stay `[zones, minRadius, maxRadius]` — the heartbeat clock keeps ticking through fix toggles.
+- **`AnimatePresence` mode="wait" + `initial={false}`** for the card content swap. Keyed remount with a clean cross-fade, no double-mount enter animation when the card first opens. Total swap time hits the spec's 240 ms exactly: 120 ms exit + 120 ms enter.
+- **Per-pixel α probe drove correctness, not eyeballing.** The smoke test sampled `getImageData` at the central zone before and after fix; 188 → 32 vs the predicted ~28 (peak 190 × 0.15) is within sampling noise. Same probe doctrine that resolved the Phase 4b "heat dimming" perception question.
+- **Stub-via-toast pattern for unsupported fixes.** The other four Task Board issues still show their "Show me the fix" CTA — clicking surfaces a polite "Fix preview coming soon" toast. Better than hiding the CTA (would feel inconsistent across cards) or showing a half-built morph for non-ISS-002 issues. Same toast component reused from Phase 4 free-text input.
+
+### What broke / what to know
+- **Initial gap of 24 → 8 visually moves the wireframe leftward at default load.** ISS-002's heat zone is at (50 %, 50 %) of the heatmap container, which is now centered between columns 2 and 3 of the *fixed* layout but lands ON column 3 in the *broken* layout (since the columns are pulled left by the gap shrink). Decision: kept the heat at 50 % regardless because the heatmap reads zones as friction-locations-on-screen, not "in the gap of the wireframe". The visual story when scrubbing through fix is "look — the heat that was over your column drops shifts to the now-wider drop zone and cools". That tells the Fitts's-Law story more clearly than re-positioning the heat.
+- **Card position recomputes on toggle, leader line briefly re-arcs.** Switching between broken / fixed states doesn't change the zone position, but the card's measured height *can* shift slightly (different button row heights — Revert + View details vs single Show fix). The placement chain reruns and the leader line geometry updates. With the 100 ms left/top transition on the card wrapper this is a soft slide, not a jump — but worth noting for the case-study video frame-by-frame.
+- **`motion.g` with `initial={{x, y}}` + `animate={{x, y}}` set to the same value on first render** triggers no animation on mount (correct). When `fixedIssues` first contains ISS-002 on a *fresh* page load (e.g. via URL state in some future phase), the wireframe mounts in fixed state without a morph. That's the right behavior: a state restored from URL shouldn't replay an animation.
+- **No fps probe ran for the morph itself** — the morph is CSS/SVG-attribute interpolated by motion (GPU-friendly), not rAF-painted, so adding it to the existing `perf-chip-flow.mjs` would mostly measure motion's own scheduler. Trusted from the Phase 4 chip-flow result (118 fps headless) plus visual smoothness of the captured `.mov`. If a regression is suspected later, instrument with `performance.measure` around motion's tween updates.
+
+### Lessons for next session
+- **Match the timing of every animatable thing in a coordinated visual to one ease + duration.** The wireframe morph, heatmap cool, and card swap all run in the same 720 ms window with the same ease (the card swap is faster — 240 ms total — but lands within the morph window). The composed result reads as one gesture. Splitting the animation into "wireframe slow, heatmap fast, card faster" would feel uncoordinated.
+- **Stubs > half-implementations for cinematography.** Building only ISS-002's morph and gracefully toasting the others kept the demo tight. If a later phase wants to ship a second morph (DatePicker, e.g.), follow the same shape: hardcoded `FIX_SUPPORTED` set, dedicated `FIXED_DIAGNOSIS_TEXT_BY_ID` entry, dedicated wireframe transformation logic.
+- **Probe-the-pixel before claiming "the heatmap cooled."** Eyeballing colour intensity is unreliable on a multi-blend canvas with a heartbeat. `getImageData` + a Playwright assertion gives a number you can defend.
+
+### Files modified
+- pulse/components/wireframes/TaskBoardWireframe.tsx (motion-driven gap morph + drop-zone overlays + dashed inset borders; `fixedIssues` prop; reduced-motion branch)
+- pulse/components/canvas/HeatmapLayer.tsx (`fixedIssues` prop; per-zone `fixFactor` lerp at τ ≈ 240 ms; reduced-motion branch responds to fix-state changes too)
+- pulse/components/canvas/CanvasStage.tsx (forwards `fixedIssues`, `onRevert`, `onViewDetails`)
+- pulse/components/diagnosis/DiagnosisCard.tsx (`isFixed`, `onRevert`, `onViewDetails` props; AnimatePresence cross-fade keyed by isFixed; FIXED prefix + fix-summary diagnosis + Revert/View-details CTAs)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (passes `isFixed` + new callbacks to card)
+- pulse/app/page.tsx (lifted `fixedIssues` state; toggle via `onShowFix` (with `FIX_SUPPORTED` guard → toast for unsupported); `onRevert`; `onViewDetails` routes to `/issues/[id]`)
+- pulse/_review/smoke-phase-05.mjs (new — assertion script with α probe before/after/revert)
+- pulse/_review/shoot-phase-05-stills.mjs (new — broken + fixed full-page captures)
+- pulse/_review/record-phase-05-morph.mjs (new — 4 s hero recording)
+- pulse/_review/phase-05-broken.png (new)
+- pulse/_review/phase-05-fixed.png (new)
+- pulse/_review/phase-05-morph.mov (new — 4.0 s)
+- pulse/learnings.md (this entry)
+
+---

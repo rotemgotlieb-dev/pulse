@@ -39,6 +39,10 @@ type StageProps = {
   openZoneId?: string | null;
   onOpenZoneChange?: (id: string | null) => void;
   onShowFix?: (id: string) => void;
+  /** Issue ids whose substrate + heatmap should render in fixed (post-morph) state. */
+  fixedIssues?: string[];
+  onRevert?: (id: string) => void;
+  onViewDetails?: (id: string) => void;
 };
 
 export function CanvasStage({
@@ -48,6 +52,9 @@ export function CanvasStage({
   openZoneId = null,
   onOpenZoneChange,
   onShowFix,
+  fixedIssues,
+  onRevert,
+  onViewDetails,
 }: StageProps) {
   if (activePage === "Task Board") {
     return (
@@ -57,6 +64,9 @@ export function CanvasStage({
         openZoneId={openZoneId}
         onOpenZoneChange={onOpenZoneChange ?? (() => {})}
         onShowFix={onShowFix ?? (() => {})}
+        fixedIssues={fixedIssues}
+        onRevert={onRevert}
+        onViewDetails={onViewDetails}
       />
     );
   }
@@ -83,12 +93,18 @@ function TaskBoardSubstrate({
   openZoneId,
   onOpenZoneChange,
   onShowFix,
+  fixedIssues,
+  onRevert,
+  onViewDetails,
 }: {
   currentTime: number;
   isDragging: boolean;
   openZoneId: string | null;
   onOpenZoneChange: (id: string | null) => void;
   onShowFix: (id: string) => void;
+  fixedIssues?: string[];
+  onRevert?: (id: string) => void;
+  onViewDetails?: (id: string) => void;
 }) {
   const taskBoardIssues = useMemo<Issue[]>(
     () => (issuesData as Issue[]).filter((i) => i.page === "Task Board"),
@@ -132,18 +148,22 @@ function TaskBoardSubstrate({
       }}
     >
       <div style={{ position: "absolute", inset: 0 }}>
-        <TaskBoardWireframe />
+        <TaskBoardWireframe fixedIssues={fixedIssues} />
       </div>
       <HeatmapLayer
         zones={zones}
         currentTime={currentTime}
         isDragging={isDragging}
+        fixedIssues={fixedIssues}
       />
       <DiagnosisOverlay
         zones={diagnosisZones}
         openZoneId={openZoneId}
         onOpenChange={onOpenZoneChange}
         onShowFix={onShowFix}
+        fixedIssues={fixedIssues}
+        onRevert={onRevert}
+        onViewDetails={onViewDetails}
       />
     </div>
   );
