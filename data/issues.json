@@ -62,7 +62,58 @@
       "topSegment": "Mobile 64%",
       "recentSpike": "+12%"
     },
-    "trendData": [0.32, 0.4, 0.5, 0.58, 0.7, 0.85, 1]
+    "trendData": [
+      0.32,
+      0.4,
+      0.5,
+      0.58,
+      0.7,
+      0.85,
+      1
+    ],
+    "deepDiagnosis": "Users are clicking the submit button an average of 3.2 times before realizing it is disabled. The contrast ratio between enabled and disabled states is only 1.2:1, falling far below the WCAG 1.4.3 minimum of 4.5:1. This creates significant cognitive friction during the most critical moment of the onboarding flow, where user patience is at its lowest.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "11.2k users affected across 14.8k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Mobile 64% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +12% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Increase the contrast ratio between enabled and disabled states to at least 3:1",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for SubmitButton. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 1.4.3"
+      },
+      {
+        "title": "Add a visible loading spinner or state change animation on click",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "11.2k",
+      "affectedSubtitle": "Mobile 64%",
+      "sessions": "14.8k",
+      "sessionsSubtitle": "↑ 12% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 14.8k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-002",
@@ -126,7 +177,66 @@
       "topSegment": "Trackpad 71%",
       "recentSpike": "+23%"
     },
-    "trendData": [0.35, 0.45, 0.55, 0.6, 0.75, 0.88, 1]
+    "trendData": [
+      0.35,
+      0.45,
+      0.55,
+      0.6,
+      0.75,
+      0.88,
+      1
+    ],
+    "deepDiagnosis": "The drop zones between Task Board columns measure 4px wide. At sustained scroll speeds and trackpad acceleration curves, this is below the threshold of reliable acquisition for most pointer hardware. Fitts's Law puts the minimum reliable target for high-frequency interactions at 24px on desktop pointers, and roughly twice that on touch. The current implementation is well outside both.\n\nBehavior reflects this. Users average 3.2 click attempts per successful drag, against a baseline of ~1.1 for similar Kanban patterns across the analyzed corpus. 42% of failed drags result in cards landing in adjacent columns the user did not intend, which then requires a corrective drag — a second chance at the same narrow target. The cost is paid twice.\n\nThe affected segment is concentrated. 71% of friction events come from trackpad users, who lack the mechanical precision of a wheel mouse. Power users — those with >50 cards in flight — are 3x as likely to encounter the issue per session, because they trigger more drags. The two segments overlap heavily, which is why this issue indexes high on retention-critical accounts despite being a single-component bug.\n\nTrend over the last 7 days is sharply up. Friction sessions grew from 1,012 to 1,247 (+23%), correlating with the 2026-02-23 release that tightened column gutters from 8px to 4px as part of a density pass. The change shipped without an interaction audit; the friction signal surfaced within 36 hours.\n\nThe fix is well-scoped. Three approaches sit on a spectrum from CSS-level patch to interaction-pattern rework, and the projected impact decreases the further down the patch path you go.",
+    "reasoning": [
+      {
+        "icon": "MousePointerClick",
+        "text": "Average 3.2 click attempts per successful drag — 2.1 above the baseline for similar Kanban patterns."
+      },
+      {
+        "icon": "Users",
+        "text": "Trackpad users (71% of affected sessions) face 4x the failure rate of wheel-mouse users due to lower pointer precision."
+      },
+      {
+        "icon": "Ruler",
+        "text": "4px drop zones violate Fitts's Law minimum reliable target size of 24px for high-frequency interactions."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Widen drop zones to 24px minimum with invisible padding",
+        "difficulty": "QUICK WIN",
+        "body": "Add 10px of inline padding on each side of the column gutter, hit-area only — visual gutter stays at 4px to preserve the dense layout. The drop target becomes 24px wide while the column geometry is unchanged. Pure CSS change, no React state.",
+        "impact": "↓ 84% friction projected",
+        "effort": "~2 dev hours",
+        "wcag": "Resolves WCAG 2.5.5"
+      },
+      {
+        "title": "Add visual drop-zone affordance on drag-start",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "When a card is picked up, fade in a 24px-wide highlight stripe between every column. Users see a target rather than guessing one. Pairs naturally with the wider hit area — affordance + acquisition reinforcing each other.",
+        "impact": "↓ 67% friction projected",
+        "effort": "~1 dev day"
+      },
+      {
+        "title": "Replace column-based dragging with explicit Move-to menu",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Add a context-menu pattern: right-click or long-press a card surfaces a list of column destinations. Drag remains, but is no longer the only path. Trackpad users get a precision-free fallback that meets WCAG 2.5.7's pointer-cancellation criterion.",
+        "impact": "↓ 92% friction projected",
+        "effort": "~1 dev week",
+        "wcag": "Adds WCAG 2.5.7 compliance"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "12.7k",
+      "affectedSubtitle": "71% trackpad users",
+      "sessions": "1,247",
+      "sessionsSubtitle": "↑ 23% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 1,847 evidence points",
+      "impactValue": "−84%",
+      "impactSubtitle": "Friction reduction projected"
+    }
   },
   {
     "id": "ISS-003",
@@ -189,7 +299,57 @@
       "topSegment": "First-time 67%",
       "recentSpike": "+15%"
     },
-    "trendData": [0.3, 0.45, 0.6, 0.85, 1, 0.7, 0.55]
+    "trendData": [
+      0.3,
+      0.45,
+      0.6,
+      0.85,
+      1,
+      0.7,
+      0.55
+    ],
+    "deepDiagnosis": "The date picker dismisses itself when users click the month navigation arrows, because the click event is propagating to the backdrop overlay. This violates the principle of user control and freedom. Users are forced to reopen the picker and navigate again, losing their place. Average time to set a due date has increased to 18 seconds, roughly 3x the expected interaction time.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "7.4k users affected across 9.6k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "First-time 67% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +15% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Stop event propagation on month navigation controls to prevent backdrop dismissal",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for DatePicker. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Add a click-outside boundary that excludes the navigation header area",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "7.4k",
+      "affectedSubtitle": "First-time 67%",
+      "sessions": "9.6k",
+      "sessionsSubtitle": "↑ 15% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 9.6k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-004",
@@ -253,7 +413,57 @@
       "topSegment": "Power user 58%",
       "recentSpike": "+3%"
     },
-    "trendData": [0.4, 0.45, 0.55, 0.65, 0.8, 1, 0.85]
+    "trendData": [
+      0.4,
+      0.45,
+      0.55,
+      0.65,
+      0.8,
+      1,
+      0.85
+    ],
+    "deepDiagnosis": "The settings page displays all 24 configuration options in a single flat list with no categorical grouping. Per Miller's Law, users can hold roughly 7 items in working memory at once. The current layout forces users to scan the entire list for every settings change, creating unnecessary cognitive overhead that compounds with repeated use.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "5.6k users affected across 6.7k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Power user 58% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +3% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Group settings into logical categories (Account, Notifications, Integrations, Display)",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for SettingsPanel. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Add a search/filter input at the top of the settings panel",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "5.6k",
+      "affectedSubtitle": "Power user 58%",
+      "sessions": "6.7k",
+      "sessionsSubtitle": "↑ 3% week over week",
+      "sessionsTrend": "up",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 6.7k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-005",
@@ -318,7 +528,58 @@
       "topSegment": "Mobile 73%",
       "recentSpike": "+5%"
     },
-    "trendData": [0.4, 0.5, 0.65, 0.85, 1, 0.85, 0.7]
+    "trendData": [
+      0.4,
+      0.5,
+      0.65,
+      0.85,
+      1,
+      0.85,
+      0.7
+    ],
+    "deepDiagnosis": "Validation errors are only surfaced after the user submits the entire onboarding form, forcing them to scroll back up and locate which fields need correction. There is no inline validation or real-time feedback. This violates Nielsen's error prevention heuristic and dramatically increases the cognitive load of error recovery.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "8.9k users affected across 11.6k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Mobile 73% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +5% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Implement inline validation that triggers on field blur",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for OnboardingForm. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 3.3.1"
+      },
+      {
+        "title": "Show validation state with both color and icon to support colorblind users",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "8.9k",
+      "affectedSubtitle": "Mobile 73%",
+      "sessions": "11.6k",
+      "sessionsSubtitle": "↑ 5% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 11.6k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-006",
@@ -380,7 +641,57 @@
       "topSegment": "Returning 81%",
       "recentSpike": "−2%"
     },
-    "trendData": [0.55, 0.6, 0.65, 0.7, 0.85, 1, 0.7]
+    "trendData": [
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.85,
+      1,
+      0.7
+    ],
+    "deepDiagnosis": "The sidebar collapse state is not persisted across sessions or page reloads. Users who prefer the expanded sidebar must re-expand it on every visit. This violates Jakob's Law because users expect preference persistence based on their experience with comparable tools.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "6.2k users affected across 8.1k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Returning 81% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend −2% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Persist sidebar state in localStorage or user preferences API",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for NavigationSidebar. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Restore the previous sidebar state on page load",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "6.2k",
+      "affectedSubtitle": "Returning 81%",
+      "sessions": "8.1k",
+      "sessionsSubtitle": "↓ 2% week over week",
+      "sessionsTrend": "down",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 8.1k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-007",
@@ -443,7 +754,58 @@
       "topSegment": "Touch 62%",
       "recentSpike": "+6%"
     },
-    "trendData": [0.45, 0.5, 0.55, 0.65, 0.75, 0.88, 1]
+    "trendData": [
+      0.45,
+      0.5,
+      0.55,
+      0.65,
+      0.75,
+      0.88,
+      1
+    ],
+    "deepDiagnosis": "The action buttons on task cards (edit, archive, assign) are 18x18px, falling well below the recommended 44x44px minimum touch target per WCAG 2.5.5. Per Fitts's Law, the small target size combined with close proximity results in frequent mis-taps. Users are triggering the wrong action 22% of the time.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "7.1k users affected across 9.2k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Touch 62% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +6% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Increase button touch targets to at least 44x44px with appropriate padding",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for TaskCard. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 2.5.5"
+      },
+      {
+        "title": "Add sufficient spacing between adjacent action buttons (minimum 8px gap)",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "7.1k",
+      "affectedSubtitle": "Touch 62%",
+      "sessions": "9.2k",
+      "sessionsSubtitle": "↑ 6% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 9.2k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-008",
@@ -507,7 +869,57 @@
       "topSegment": "Power user 84%",
       "recentSpike": "+4%"
     },
-    "trendData": [0.45, 0.55, 0.6, 0.7, 0.8, 1, 0.9]
+    "trendData": [
+      0.45,
+      0.55,
+      0.6,
+      0.7,
+      0.8,
+      1,
+      0.9
+    ],
+    "deepDiagnosis": "Applying a common filter like 'My tasks, In Progress, Due this week' requires 7 clicks across 3 separate dropdown panels. Per Hick's Law, each dropdown presents 8-12 options without any indication of frequency or recency. The lack of saved filter presets means power users repeat this exact sequence dozens of times per week.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "4.8k users affected across 5.3k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Power user 84% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +4% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Add a saved/pinned filters feature for frequently used combinations",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for FilterDropdown. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Show recently applied filters at the top of the dropdown",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "4.8k",
+      "affectedSubtitle": "Power user 84%",
+      "sessions": "5.3k",
+      "sessionsSubtitle": "↑ 4% week over week",
+      "sessionsTrend": "up",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 5.3k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-009",
@@ -569,7 +981,58 @@
       "topSegment": "Keyboard 100%",
       "recentSpike": "+1%"
     },
-    "trendData": [0.5, 0.55, 0.7, 0.85, 1, 0.85, 0.75]
+    "trendData": [
+      0.5,
+      0.55,
+      0.7,
+      0.85,
+      1,
+      0.85,
+      0.75
+    ],
+    "deepDiagnosis": "When a modal is open, keyboard users can tab through to elements behind the overlay. Focus is not trapped within the modal boundary. This is a direct violation of WCAG 2.4.3 focus order and undermines the modal's purpose as an isolated interaction context.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "2.3k users affected across 2.5k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Keyboard 100% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +1% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Implement a focus trap that cycles through focusable elements within the modal",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for Modal. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 2.4.3"
+      },
+      {
+        "title": "Return focus to the triggering element when the modal closes",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "2.3k",
+      "affectedSubtitle": "Keyboard 100%",
+      "sessions": "2.5k",
+      "sessionsSubtitle": "↑ 1% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 2.5k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-010",
@@ -632,7 +1095,58 @@
       "topSegment": "CVD 92%",
       "recentSpike": "+2%"
     },
-    "trendData": [0.5, 0.55, 0.6, 0.65, 0.78, 0.9, 1]
+    "trendData": [
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.78,
+      0.9,
+      1
+    ],
+    "deepDiagnosis": "Settings toggles communicate their on/off state only through position and a subtle color shift from gray to blue. Users with color vision deficiencies cannot reliably distinguish the states. This violates WCAG 1.4.1.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "3.1k users affected across 3.7k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "CVD 92% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +2% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Add visible 'On'/'Off' text labels adjacent to each toggle",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for ToggleSwitch. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 1.4.1"
+      },
+      {
+        "title": "Include a checkmark icon in the 'on' state for redundant visual encoding",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "3.1k",
+      "affectedSubtitle": "CVD 92%",
+      "sessions": "3.7k",
+      "sessionsSubtitle": "↑ 2% week over week",
+      "sessionsTrend": "up",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 3.7k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-011",
@@ -694,7 +1208,57 @@
       "topSegment": "Customizers 47%",
       "recentSpike": "−1%"
     },
-    "trendData": [0.55, 0.7, 1, 0.85, 0.7, 0.6, 0.5]
+    "trendData": [
+      0.55,
+      0.7,
+      1,
+      0.85,
+      0.7,
+      0.6,
+      0.5
+    ],
+    "deepDiagnosis": "Users who customize their dashboard layout lose all changes on page refresh. The layout state is stored only in component memory with no persistence layer. This creates learned helplessness as users stop investing effort in customization.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "4.2k users affected across 5.0k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Customizers 47% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend −1% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Persist widget layout to the user preferences backend",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for WidgetGrid. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Add a 'Reset to default' option so users feel safe experimenting",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "4.2k",
+      "affectedSubtitle": "Customizers 47%",
+      "sessions": "5.0k",
+      "sessionsSubtitle": "↓ 1% week over week",
+      "sessionsTrend": "down",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 5.0k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-012",
@@ -757,7 +1321,58 @@
       "topSegment": "Screen-rdr 100%",
       "recentSpike": "Steady"
     },
-    "trendData": [0.55, 0.65, 0.78, 1, 0.78, 0.65, 0.6]
+    "trendData": [
+      0.55,
+      0.65,
+      0.78,
+      1,
+      0.78,
+      0.65,
+      0.6
+    ],
+    "deepDiagnosis": "The multi-step progress indicator is purely visual with no ARIA attributes to communicate step position or completion status. Screen reader users have no way to determine where they are in the flow or how many steps remain. This violates WCAG 1.3.1 and creates a disorienting experience.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "1.8k users affected across 1.9k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Screen-rdr 100% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend Steady this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Add aria-current='step' to the active step element",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for ProgressStepper. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 1.3.1"
+      },
+      {
+        "title": "Include aria-label with step count, e.g., 'Step 2 of 4: Team Setup'",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "1.8k",
+      "affectedSubtitle": "Screen-rdr 100%",
+      "sessions": "1.9k",
+      "sessionsSubtitle": "→ Steady week over week",
+      "sessionsTrend": "flat",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 1.9k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-013",
@@ -820,7 +1435,57 @@
       "topSegment": "Heavy use 78%",
       "recentSpike": "+3%"
     },
-    "trendData": [0.55, 0.6, 0.65, 0.72, 0.8, 0.9, 1]
+    "trendData": [
+      0.55,
+      0.6,
+      0.65,
+      0.72,
+      0.8,
+      0.9,
+      1
+    ],
+    "deepDiagnosis": "The notification badge displays '9+' for any count above 9, preventing users from gauging notification volume. This undermines the information scent principle; users cannot make informed decisions about whether to address notifications immediately.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "2.9k users affected across 3.4k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Heavy use 78% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +3% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Display exact counts up to 99, then show '99+'",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for NotificationBadge. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Use size-adaptive badge that expands to fit the number",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "2.9k",
+      "affectedSubtitle": "Heavy use 78%",
+      "sessions": "3.4k",
+      "sessionsSubtitle": "↑ 3% week over week",
+      "sessionsTrend": "up",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 3.4k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-014",
@@ -883,7 +1548,58 @@
       "topSegment": "CVD 8%",
       "recentSpike": "+1%"
     },
-    "trendData": [0.5, 0.6, 0.78, 1, 0.85, 0.7, 0.6]
+    "trendData": [
+      0.5,
+      0.6,
+      0.78,
+      1,
+      0.85,
+      0.7,
+      0.6
+    ],
+    "deepDiagnosis": "Priority labels on task cards rely exclusively on color coding without text or icon differentiation. Approximately 8% of male users have some form of color vision deficiency and cannot distinguish between red and green priority labels. This violates WCAG 1.4.1.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "3.5k users affected across 4.2k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "CVD 8% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +1% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Add text labels ('Urgent', 'High', 'Medium', 'Low') alongside color indicators",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for PriorityLabel. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 1.4.1"
+      },
+      {
+        "title": "Include distinct icons for each priority level as secondary encoding",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "3.5k",
+      "affectedSubtitle": "CVD 8%",
+      "sessions": "4.2k",
+      "sessionsSubtitle": "↑ 1% week over week",
+      "sessionsTrend": "up",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 4.2k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-015",
@@ -945,7 +1661,58 @@
       "topSegment": "Sub-page 91%",
       "recentSpike": "+2%"
     },
-    "trendData": [0.55, 0.7, 1, 0.85, 0.72, 0.62, 0.55]
+    "trendData": [
+      0.55,
+      0.7,
+      1,
+      0.85,
+      0.72,
+      0.62,
+      0.55
+    ],
+    "deepDiagnosis": "Project View sub-pages do not include breadcrumb navigation, leaving users without a clear sense of hierarchy. Users rely on the browser back button 4x more frequently on these pages.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "2.7k users affected across 3.2k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "Sub-page 91% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend +2% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Add breadcrumb navigation showing: Home > Project Name > Sub-page",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for Breadcrumb. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 2.4.8"
+      },
+      {
+        "title": "Ensure breadcrumb links are keyboard accessible and properly labeled",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "2.7k",
+      "affectedSubtitle": "Sub-page 91%",
+      "sessions": "3.2k",
+      "sessionsSubtitle": "↑ 2% week over week",
+      "sessionsTrend": "up",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 3.2k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-016",
@@ -1008,7 +1775,57 @@
       "topSegment": "First-run 64%",
       "recentSpike": "−1%"
     },
-    "trendData": [0.6, 1, 0.8, 0.65, 0.55, 0.5, 0.45]
+    "trendData": [
+      0.6,
+      1,
+      0.8,
+      0.65,
+      0.55,
+      0.5,
+      0.45
+    ],
+    "deepDiagnosis": "Notification settings use phrasing like 'Disable email notifications for non-critical updates' with a toggle, creating a double-negative cognitive trap.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "1.2k users affected across 1.3k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "First-run 64% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend −1% this week — medium confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Rewrite labels using positive, direct phrasing: 'Email me about critical updates'",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for NotificationPreferences. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD"
+      },
+      {
+        "title": "Group notification channels (email, in-app, push) under each event type",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "1.2k",
+      "affectedSubtitle": "First-run 64%",
+      "sessions": "1.3k",
+      "sessionsSubtitle": "↓ 1% week over week",
+      "sessionsTrend": "down",
+      "confidence": "Medium",
+      "confidenceSubtitle": "Based on 1.3k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   },
   {
     "id": "ISS-018",
@@ -1066,6 +1883,57 @@
       "topSegment": "New 100%",
       "recentSpike": "−3%"
     },
-    "trendData": [1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.25]
+    "trendData": [
+      1,
+      0.85,
+      0.7,
+      0.55,
+      0.45,
+      0.35,
+      0.25
+    ],
+    "deepDiagnosis": "The empty state illustration is a decorative SVG with no alt text or aria-label. Per WCAG 1.1.1, non-text content that conveys meaning requires a text alternative.",
+    "reasoning": [
+      {
+        "icon": "BarChart3",
+        "text": "450 users affected across 0.5k sessions in the last 7 days."
+      },
+      {
+        "icon": "Users",
+        "text": "New 100% of affected sessions sit in this segment."
+      },
+      {
+        "icon": "TrendingUp",
+        "text": "Trend −3% this week — high confidence."
+      }
+    ],
+    "recommendations": [
+      {
+        "title": "Add a descriptive alt attribute to the illustration, e.g., 'No projects yet'",
+        "difficulty": "MEDIUM EFFORT",
+        "body": "Targeted fix for EmptyState. Rolls into the next release window.",
+        "impact": "Friction reduction projected",
+        "effort": "TBD",
+        "wcag": "Resolves WCAG 1.1.1"
+      },
+      {
+        "title": "If the image is purely decorative, add role='presentation' and alt='' to hide it from screen readers",
+        "difficulty": "SIGNIFICANT CHANGE",
+        "body": "Broader pattern adjustment. Coordinates with the design system.",
+        "impact": "Larger projected reduction",
+        "effort": "TBD"
+      }
+    ],
+    "heroMetrics": {
+      "affectedLabel": "450",
+      "affectedSubtitle": "New 100%",
+      "sessions": "0.5k",
+      "sessionsSubtitle": "↓ 3% week over week",
+      "sessionsTrend": "down",
+      "confidence": "High",
+      "confidenceSubtitle": "Based on 0.5k sessions",
+      "impactValue": "TBD",
+      "impactSubtitle": "Projection pending"
+    }
   }
 ]

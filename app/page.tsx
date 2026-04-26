@@ -193,15 +193,18 @@ export default function Home() {
     setToast(FREE_TEXT_FALLBACK.message);
   }, []);
 
-  /** "Show me the fix" CTA. For supported issues this triggers the morph;
-   *  unsupported issues fall back to a "Fix preview coming soon" toast. */
-  const onShowFix = useCallback((id: string) => {
-    if (!FIX_SUPPORTED.has(id)) {
-      setToast("Fix preview coming soon");
-      return;
-    }
-    setFixedIssues((prev) => (prev.includes(id) ? prev : [...prev, id]));
-  }, []);
+  /** "Show me the fix" CTA. Phase 8a — routes to the deep-dive page where
+   *  recommendations + reasoning live. The in-card morph (which previously
+   *  fired on this CTA for ISS-002) will return in Phase 8b as a Generate
+   *  Fix panel anchored on the deep-dive page. The fixedIssues state + revert
+   *  flow remain wired so Compare-view and any future re-entry path keep
+   *  working without further changes. */
+  const onShowFix = useCallback(
+    (id: string) => {
+      router.push(`/issues/${id}`);
+    },
+    [router],
+  );
 
   const onRevert = useCallback((id: string) => {
     setFixedIssues((prev) => prev.filter((x) => x !== id));
