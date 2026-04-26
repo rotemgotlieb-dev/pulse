@@ -9,7 +9,8 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Layers, FileText, ArrowRight, Plug } from "lucide-react";
+import { ArrowRight, Plug } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import issuesData from "@/data/issues.json";
 import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
@@ -20,6 +21,7 @@ import { Toast } from "@/components/ui/Toast";
 import { CompareView } from "@/components/compare/CompareView";
 import { ComponentsDrawer } from "@/components/drawers/ComponentsDrawer";
 import { WeeklyBriefDrawer } from "@/components/drawers/WeeklyBriefDrawer";
+import { LeftRail } from "@/components/layout/LeftRail";
 import { CHIP_MAP, FREE_TEXT_FALLBACK } from "@/components/ai/chipMap";
 
 type Issue = {
@@ -86,7 +88,16 @@ export default function Home() {
   // Phase 10 — left-rail drawers. Only one drawer can be open at a time.
   // Opening one closes the other; clicking the active rail icon toggles
   // it shut.
-  const [openDrawer, setOpenDrawer] = useState<"components" | "brief" | null>(null);
+  // Phase 12: read `?drawer=components|brief` so /scan can hand off to a
+  // specific drawer when a user clicks Components or Brief from the rail
+  // while on the Scan surface.
+  const searchParams = useSearchParams();
+  const initialDrawerParam = searchParams.get("drawer");
+  const [openDrawer, setOpenDrawer] = useState<"components" | "brief" | null>(
+    initialDrawerParam === "components" || initialDrawerParam === "brief"
+      ? initialDrawerParam
+      : null,
+  );
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(currentTime);
@@ -293,7 +304,11 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-paper text-ink flex">
-      <LeftRail openDrawer={openDrawer} onOpenDrawer={setOpenDrawer} />
+      <LeftRail
+        activeRoute="dashboard"
+        openDrawer={openDrawer}
+        onOpenDrawer={setOpenDrawer}
+      />
 
       <main
         className="flex-1 min-w-0"
@@ -424,147 +439,6 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-/* ─────────────────────────────────────────────────────────────────────── */
-
-function LeftRail({
-  openDrawer,
-  onOpenDrawer,
-}: {
-  openDrawer: "components" | "brief" | null;
-  onOpenDrawer: (id: "components" | "brief" | null) => void;
-}) {
-  // The home canvas is "Dashboard" (Activity icon). Layers + FileText
-  // toggle drawers; the icon glows with a small accent indicator dot
-  // top-right while its drawer is open.
-  const items: Array<{
-    Icon: typeof Activity;
-    label: string;
-    active: boolean;
-    drawerId: "components" | "brief" | null;
-  }> = [
-    { Icon: Activity, label: "Dashboard",  active: true,  drawerId: null },
-    { Icon: Layers,   label: "Components", active: false, drawerId: "components" },
-    { Icon: FileText, label: "Brief",      active: false, drawerId: "brief" },
-  ];
-  const [hovered, setHovered] = useState<string | null>(null);
-
-  return (
-    <aside
-      className="shrink-0 border-r flex flex-col items-center"
-      style={{
-        width: "var(--rail-width)",
-        borderColor: "var(--warm-gray-50)",
-        background: "var(--paper)",
-      }}
-    >
-      <div
-        className="pt-6 pb-8 leading-none"
-        style={{
-          fontFamily: "var(--font-mono-display)",
-          fontSize: 17,
-          fontWeight: 600,
-          letterSpacing: "-0.02em",
-          color: "var(--ink)",
-        }}
-      >
-        Pulse
-      </div>
-      <nav className="flex flex-col gap-2 mt-2">
-        {items.map(({ Icon, label, active, drawerId }) => {
-          const drawerOpen = drawerId !== null && openDrawer === drawerId;
-          // Click target: drawer-bound items toggle their drawer; the
-          // active "Dashboard" item is presentational (we're already on
-          // the canvas) but kept clickable to close any open drawer.
-          const onClick = () => {
-            if (drawerId) {
-              onOpenDrawer(openDrawer === drawerId ? null : drawerId);
-            } else {
-              onOpenDrawer(null);
-            }
-          };
-          return (
-            <div
-              key={label}
-              style={{ position: "relative" }}
-              onMouseEnter={() => setHovered(label)}
-              onMouseLeave={() => setHovered((h) => (h === label ? null : h))}
-              onFocus={() => setHovered(label)}
-              onBlur={() => setHovered((h) => (h === label ? null : h))}
-            >
-              <button
-                type="button"
-                aria-label={label}
-                aria-pressed={drawerOpen}
-                onClick={onClick}
-                className="relative grid place-items-center transition-colors"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  background:
-                    active || drawerOpen ? "var(--cream)" : "transparent",
-                  color:
-                    active || drawerOpen ? "var(--ink)" : "var(--graphite)",
-                  transitionDuration: "var(--dur-micro)",
-                  transitionTimingFunction: "var(--ease-base)",
-                  cursor: "pointer",
-                  border: 0,
-                }}
-                onMouseEnter={(e) => {
-                  if (!(active || drawerOpen)) e.currentTarget.style.color = "var(--ink)";
-                }}
-                onMouseLeave={(e) => {
-                  if (!(active || drawerOpen)) e.currentTarget.style.color = "var(--graphite)";
-                }}
-              >
-                <Icon size={18} strokeWidth={1.6} />
-                {drawerOpen && (
-                  <span
-                    aria-hidden
-                    style={{
-                      position: "absolute",
-                      top: 6,
-                      right: 6,
-                      width: 4,
-                      height: 4,
-                      borderRadius: 999,
-                      background: "var(--accent)",
-                    }}
-                  />
-                )}
-              </button>
-              <span
-                role="tooltip"
-                aria-hidden={hovered !== label}
-                style={{
-                  position: "absolute",
-                  left: "calc(100% + 6px)",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "var(--ink)",
-                  color: "var(--paper)",
-                  fontFamily: "var(--font-mono-display)",
-                  fontSize: 11,
-                  letterSpacing: "0.02em",
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  whiteSpace: "nowrap",
-                  boxShadow: "var(--shadow-card)",
-                  opacity: hovered === label ? 1 : 0,
-                  transition: "opacity 200ms var(--ease-base)",
-                  pointerEvents: "none",
-                  zIndex: 60,
-                }}
-              >
-                {label}
-              </span>
-            </div>
-          );
-        })}
-      </nav>
-    </aside>
-  );
-}
 
 /* ─────────────────────────────────────────────────────────────────────── */
 

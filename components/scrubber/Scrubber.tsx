@@ -42,11 +42,7 @@ function formatDayTick(daysFromNow: number): string {
 function formatCaption(hoursAgo: number): string {
   const ms = Date.now() - hoursAgo * 3_600_000;
   const d = new Date(ms);
-  const wd = WEEKDAYS[d.getDay()];
-  const day = d.getDate();
-  const hh = d.getHours().toString().padStart(2, "0");
-  const mm = d.getMinutes().toString().padStart(2, "0");
-  return `${wd} ${day} — ${hh}:${mm}`;
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()}`;
 }
 
 /** Header caption — "Sat, Apr 25" style. Long-form weekday + month name +
@@ -301,14 +297,20 @@ export function Scrubber({ value, onChange, onDragStart, onDragEnd }: Props) {
 
         {/* Always-visible floating caption pill — 60 % opacity at rest,
             100 % during drag. Provides a permanent "what's selected"
-            indicator above the handle. */}
+            indicator above the handle.
+            Phase 12: pill content is "DAY DD" only (no time-of-day). When
+            the handle enters the last 15 % of the track (xRatio ≥ 0.85),
+            the pill's anchor shifts from centered (-50 %) to right-aligned
+            (-100 %) so it never extends past the strip's right edge. The
+            CSS transition smooths the swap as the user drags toward the
+            edge. */}
         <div
           aria-hidden
           style={{
             position: "absolute",
             top: TRACK_Y - 22,
             left: xCalc,
-            transform: "translate(-50%, -100%)",
+            transform: `translate(${xRatio >= 0.85 ? "-100%" : "-50%"}, -100%)`,
             padding: "5px 9px",
             background: "var(--paper)",
             border: "1px solid var(--warm-gray-100)",
@@ -322,7 +324,7 @@ export function Scrubber({ value, onChange, onDragStart, onDragEnd }: Props) {
             pointerEvents: "none",
             opacity: dragging ? 1 : 0.6,
             transition:
-              "opacity var(--dur-micro) var(--ease-base), box-shadow var(--dur-micro) var(--ease-base)",
+              "opacity var(--dur-micro) var(--ease-base), box-shadow var(--dur-micro) var(--ease-base), transform 200ms var(--ease-base)",
           }}
         >
           {formatCaption(value)}

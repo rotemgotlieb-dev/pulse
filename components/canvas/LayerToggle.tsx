@@ -65,7 +65,7 @@ export function LayerToggle({ value, onChange }: Props) {
       <div
         role="radiogroup"
         aria-label="Heatmap layer"
-        className="flex items-center gap-1.5"
+        className="flex items-center gap-2"
       >
         {OPTIONS.map((opt, i) => {
           const active = opt.id === value;

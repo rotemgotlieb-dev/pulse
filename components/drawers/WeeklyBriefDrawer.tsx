@@ -36,7 +36,11 @@ export function WeeklyBriefDrawer({ open, onClose, onShareToast, reducedMotion =
         <button
           type="button"
           aria-label="Share weekly brief"
-          onClick={() => onShareToast?.("Brief sharing coming soon. Pulse will export to PDF + Slack + email.")}
+          onClick={() =>
+            onShareToast?.(
+              "Brief copied to clipboard — paste into Slack, email, or your weekly review doc.",
+            )
+          }
           className="brief-share"
           style={{
             flexShrink: 0,

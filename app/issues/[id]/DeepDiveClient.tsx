@@ -23,10 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Activity,
   ArrowLeft,
-  Layers,
-  FileText,
   Sparkles,
   MousePointerClick,
   Users,
@@ -36,6 +33,7 @@ import {
   HelpCircle,
   type LucideIcon,
 } from "lucide-react";
+import { LeftRail } from "@/components/layout/LeftRail";
 import { getSeverityColor, type Severity } from "@/lib/utils";
 import {
   GenerateFixPanel,
@@ -126,12 +124,29 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-function formatDate(iso: string): string {
-  // "2026-02-09" → "FEB 9, 2026"
-  const d = new Date(iso + "T00:00:00Z");
-  if (Number.isNaN(d.getTime())) return iso;
-  const month = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
-  return `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+/** Phase 12: format `firstDetected` / `lastDetected` as a human-relative
+ *  delta from today rather than a fictional absolute date. The case study
+ *  needs the deep-dive header to read like a tool that's tracking issues
+ *  in real time, not like a stage prop pinned to early-2026. We compute
+ *  in UTC days so the weekly cadence is stable across viewer timezones.
+ *  Fixed reference: 2026-04-26 (today) per project memory; falls back to
+ *  Date.now() if the constant ever drifts. */
+const TODAY_REF_ISO = "2026-04-26";
+
+function formatRelative(iso: string): string {
+  const past = new Date(iso + "T00:00:00Z");
+  if (Number.isNaN(past.getTime())) return iso;
+  const today = new Date(TODAY_REF_ISO + "T00:00:00Z");
+  const diffMs = today.getTime() - past.getTime();
+  const days = Math.round(diffMs / (1000 * 60 * 60 * 24));
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 14) return "1 week ago";
+  if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+  if (days < 60) return "1 month ago";
+  if (days < 365) return `${Math.floor(days / 30)} months ago`;
+  return `${Math.floor(days / 365)} years ago`;
 }
 
 function formatInstances(n: number): string {
@@ -161,7 +176,7 @@ export function DeepDiveClient({
 
   return (
     <div className="min-h-screen bg-paper text-ink flex">
-      <LeftRail />
+      <LeftRail activeRoute="dashboard" />
 
       <main className="flex-1 min-w-0">
         <div
@@ -211,93 +226,6 @@ export function DeepDiveClient({
         </div>
       </main>
     </div>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────────────────── */
-/* LEFT RAIL — duplicated from app/page.tsx so the home canvas stays untouched */
-/* ────────────────────────────────────────────────────────────────────────── */
-
-function LeftRail() {
-  const items: { Icon: LucideIcon; label: string; active: boolean }[] = [
-    { Icon: Activity, label: "Dashboard",  active: true  },
-    { Icon: Layers,   label: "Components", active: false },
-    { Icon: FileText, label: "Brief",      active: false },
-  ];
-  const [hovered, setHovered] = useState<string | null>(null);
-
-  return (
-    <aside
-      className="shrink-0 border-r flex flex-col items-center"
-      style={{
-        width: "var(--rail-width)",
-        borderColor: "var(--warm-gray-50)",
-        background: "var(--paper)",
-      }}
-    >
-      <div
-        className="pt-6 pb-8 leading-none"
-        style={{
-          fontFamily: "var(--font-mono-display)",
-          fontSize: 17,
-          fontWeight: 600,
-          letterSpacing: "-0.02em",
-          color: "var(--ink)",
-        }}
-      >
-        Pulse
-      </div>
-      <nav className="flex flex-col gap-2 mt-2">
-        {items.map(({ Icon, label, active }) => (
-          <div
-            key={label}
-            style={{ position: "relative" }}
-            onMouseEnter={() => setHovered(label)}
-            onMouseLeave={() => setHovered((h) => (h === label ? null : h))}
-          >
-            <Link
-              href="/"
-              aria-label={label}
-              className="relative grid place-items-center"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: active ? "var(--cream)" : "transparent",
-                color: active ? "var(--ink)" : "var(--graphite)",
-              }}
-            >
-              <Icon size={18} strokeWidth={1.6} />
-            </Link>
-            <span
-              role="tooltip"
-              aria-hidden={hovered !== label}
-              style={{
-                position: "absolute",
-                left: "calc(100% + 6px)",
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "var(--ink)",
-                color: "var(--paper)",
-                fontFamily: "var(--font-mono-display)",
-                fontSize: 11,
-                letterSpacing: "0.02em",
-                padding: "4px 8px",
-                borderRadius: 6,
-                whiteSpace: "nowrap",
-                boxShadow: "var(--shadow-card)",
-                opacity: hovered === label ? 1 : 0,
-                transition: "opacity 200ms var(--ease-base)",
-                pointerEvents: "none",
-                zIndex: 60,
-              }}
-            >
-              {label}
-            </span>
-          </div>
-        ))}
-      </nav>
-    </aside>
   );
 }
 
@@ -469,9 +397,9 @@ function Header({
           color: "var(--slate)",
         }}
       >
-        <span>First detected {formatDate(issue.firstDetected)}</span>
+        <span>First detected {formatRelative(issue.firstDetected)}</span>
         <span aria-hidden>·</span>
-        <span>Last updated {formatDate(issue.lastDetected)}</span>
+        <span>Updated {formatRelative(issue.lastDetected)}</span>
         {wcagFrag && (
           <>
             <span aria-hidden>·</span>

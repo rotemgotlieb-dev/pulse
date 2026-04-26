@@ -11,7 +11,7 @@
  * showing format, not building a CRUD surface).
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import componentsData from "@/data/components.json";
@@ -62,6 +62,7 @@ export function ComponentsDrawer({
   reducedMotion?: boolean;
 }) {
   const router = useRouter();
+  const [query, setQuery] = useState("");
 
   // Default sort: Health ascending — the most-broken components float
   // to the top so reviewers see "what's hurting" first.
@@ -70,6 +71,15 @@ export function ComponentsDrawer({
     arr.sort((a, b) => a.health - b.health);
     return arr;
   }, []);
+
+  // Phase 12: case-insensitive substring filter on component name.
+  // Empty query returns the full sorted list. No regex, no fuzzy match —
+  // 32 components, plain `.includes()` is plenty.
+  const filteredComponents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return sortedComponents;
+    return sortedComponents.filter((c) => c.name.toLowerCase().includes(q));
+  }, [sortedComponents, query]);
 
   // Map a component name → first issue id, so clicking a card jumps
   // straight into a deep-dive. Components without a tracked issue keep
@@ -92,9 +102,9 @@ export function ComponentsDrawer({
       subtitle={`${totalCount} components tracked across 5 pages`}
       reducedMotion={reducedMotion}
     >
-      {/* Search */}
+      {/* Search — Phase 12: real client-side filter on component name. */}
       <div style={{ padding: "16px 24px 12px" }}>
-        <div
+        <label
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -107,16 +117,24 @@ export function ComponentsDrawer({
           }}
         >
           <Search size={14} strokeWidth={1.6} style={{ color: "var(--slate)" }} />
-          <span
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search components…"
+            aria-label="Search components"
             style={{
+              flex: 1,
+              minWidth: 0,
+              border: 0,
+              outline: 0,
+              background: "transparent",
               fontFamily: "var(--font-geist), sans-serif",
               fontSize: 13,
-              color: "var(--slate)",
+              color: "var(--ink)",
             }}
-          >
-            Search components…
-          </span>
-        </div>
+          />
+        </label>
       </div>
 
       {/* Sort row */}
@@ -170,7 +188,20 @@ export function ComponentsDrawer({
           gap: 10,
         }}
       >
-        {sortedComponents.map((c) => {
+        {filteredComponents.length === 0 && (
+          <div
+            style={{
+              padding: "32px 8px",
+              textAlign: "center",
+              fontFamily: "var(--font-geist), sans-serif",
+              fontSize: 13,
+              color: "var(--slate)",
+            }}
+          >
+            No components match &ldquo;{query}&rdquo;.
+          </div>
+        )}
+        {filteredComponents.map((c) => {
           const issueId = firstIssueByComponent.get(c.name);
           return (
             <ComponentRow

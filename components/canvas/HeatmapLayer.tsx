@@ -205,6 +205,12 @@ const LAYER_BLEND_MS = 400;
 /** Below this displayed intensity, skip the gradient entirely. Keeps zones
  *  with layerIntensity ≈ 0 from painting at all (the spec says 0 = hide). */
 const ZONE_VISIBLE_EPSILON = 0.01;
+/** Phase 12: how much a bloom is allowed to bleed past the nearest canvas
+ *  edge. Without this, a zone authored at y=87% paints a hard semicircle on
+ *  the bottom of the canvas card; with it, the bloom organically fades just
+ *  past the edge before the canvas clips it. Calibrated to the existing
+ *  140 px max radius — about 25 % overshoot on the largest zone. */
+const EDGE_BLEED = 32;
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
@@ -425,7 +431,19 @@ export function HeatmapLayer({
         const opacity = 0.96 + 0.04 * sine;
         const layerFactor = layerMult(z, blend);
         const finalIntensity = displayed[i] * fixFactor[i] * layerFactor;
-        drawZone(cx, cy, z.baseRadius * scale, finalIntensity, opacity, blend);
+        // Phase 12: cap the bloom radius by distance to the nearest canvas
+        // edge so a zone authored at e.g. y=87% doesn't bloom past the
+        // canvas card boundary. We allow a small overshoot (EDGE_BLEED)
+        // so the bloom still feels organic at the edge instead of sharply
+        // truncating, then clamp to the original baseRadius for zones
+        // safely interior.
+        const distToEdge = Math.max(
+          16,
+          Math.min(cx, cssW - cx, cy, cssH - cy),
+        );
+        const edgeCap = distToEdge + EDGE_BLEED;
+        const cappedRadius = Math.min(z.baseRadius * scale, edgeCap);
+        drawZone(cx, cy, cappedRadius, finalIntensity, opacity, blend);
       }
     };
 
