@@ -955,3 +955,73 @@ Final positions (canvas-relative %):
 - pulse/learnings.md (this entry)
 
 ---
+
+## Phase 12 — Strategic argument layer + comprehensive recapture (2026-04-26)
+
+### What shipped — Part A: the /scan surface
+
+A new route at `/scan` that argues the static-analyzer go-to-market path: paste a URL or Figma file, watch a 4-stage 4.8 s "scan," land on a results summary that hands off to the home canvas. Nothing scans anything — the surface is a designed argument layer for the case study video.
+
+Layout top-to-bottom: page header (mono eyebrow + 32 px headline + 16 px subtitle), tabbed input (URL / Figma file) with rotating placeholder every 4 s while idle, primary "Scan now →" CTA in `--ink`, 4-stage cross-fade region (each stage: eyebrow + title + 4 px progress bar + ticking counter line), results panel sliding up after the last stage (severity card row: 3 critical / 6 medium / 3 informational + "View full report →" routing back to `/`), three "What you got" cards (component-level diagnosis / WCAG / executive briefing), three "How it works" steps with hairline-divider grid layout, italic footer.
+
+Implementation: stage state is a single `stageIdx: number | null` that drives an `AnimatePresence` cross-fade with `mode="wait"`. Per-stage progress bars are `motion.div` with `scaleX 0 → 1` over `STAGE_MS = 1200` and a counter line that ticks through the stage's array on a simple `setInterval`. The 4-stage sequence + 320 ms results enter totals ~5.1 s — comfortably inside the "60 seconds of analytical work" claim while staying short enough to be re-watchable in a case study video.
+
+LeftRail extracted from `app/page.tsx` to `components/layout/LeftRail.tsx`, gained a fourth `ScanLine` icon between Components and Brief, and now serves home + /scan + /issues/[id]. Drawer items on /scan route to `/?drawer=components` (or `brief`); the home page reads the param via `useSearchParams` and seeds initial drawer state.
+
+### Whether the scan stages read as 60 s of analytical work
+- **Right.** The 4-stage stagger reads as deliberate-but-fast: each stage is just long enough (1.2 s) that the eye registers the title-and-counter pattern, but the whole sequence is short enough (~5 s wall-clock) that the user doesn't lose interest. The "60 seconds" claim is a marketing line, not a literal duration; the demo is *standing in for* the claim, not enacting it. Compressing it to ~5 s makes the case study video editable into a 30 s segment without long stretches of static progress bar.
+- The counter line is what sells the analytical depth. "47 components detected... 89... 124..." reads as something is being counted; "Token compliance check... 87% match... 91%... 94%" reads as cross-referencing; "Contrast ratios checked... Focus order verified..." reads as sequential audit steps. Vary the counter pattern by stage (number-counting / percentage-climbing / phrase-checklisting) so the user doesn't read it as one repeating template.
+- Confidence: High. Could compress to 3 stages × 1.2 s = 3.6 s without breaking, but the 4-stage sequence reinforces the "complete pipeline" narrative (analyze → cross-reference → audit → diagnose) which is the actual product positioning. Worth the extra second.
+
+### Part B polish notes
+- **Scrubber pill (B1).** Pill content is `DAY DD` only (no time-of-day) — the time was ornamental and bled past the right edge at xRatio=1.0. The transform-anchor flip (`-50%` → `-100%` when xRatio ≥ 0.85) is a single ternary inside the existing `transform: translate(...)` line, with a 200 ms CSS transition for the swap. The transition smooths the anchor change as the user drags toward the edge — without the transition, the pill jumps 50% leftward in one frame, which reads as a layout glitch.
+- **Edge-bloom cap (B2).** Added `EDGE_BLEED = 32` constant + `cappedRadius = min(baseRadius * scale, distToEdge + EDGE_BLEED)` per zone in the heatmap render loop. ISS-001's bloom (radius 140 px, position y=87 %) used to paint a hard semicircle on the canvas card's bottom edge; now it organically fades just past the edge before the canvas clips. The 32 px bleed is calibrated to feel "blurred edge" rather than "truncated"; tighter (16 px) reads as harshly clipped, looser (64 px) wastes paint pixels offscreen.
+- **Layer toggle (B3).** Bumped inter-pill `gap-1.5 → gap-2` (6 px → 8 px). Tested at 1440 px viewport: still fits cleanly in the page-tabs row, just gives the four pills a bit more breathing room. Did not move the toggle to its own row — the page-tabs row currently has 4 page tabs + "VIEW" + 4 layer pills + spacing, and even at the tighter gap it wraps clean.
+- **Components drawer search (B4).** Plain `useState` query + `useMemo`-derived filter on lowercase substring match. Empty-state copy ("No components match 'X'.") for zero-result queries. The input field replaced an inert `<span>` placeholder; behavior is identical when query is empty (full sorted list).
+- **Brief Share toast (B5).** Single string swap: "Brief sharing coming soon..." → "Brief copied to clipboard — paste into Slack, email, or your weekly review doc." The clipboard framing matches the case study positioning (the brief is *output*, not a service). No actual clipboard write — the toast is the entire interaction.
+- **Deep-dive relative time (B6).** New `formatRelative(iso)` helper anchored to a `TODAY_REF_ISO = "2026-04-26"` constant. Returns "today / yesterday / N days ago / 1 week ago / N weeks ago / 1 month ago / N months ago / N years ago" depending on the delta. Anchored to a constant rather than `Date.now()` so the deep-dive header reads consistently across recordings — without it, a screenshot taken next week would read different relative times than today's screenshot. Removed the unused `formatDate(iso)` helper.
+
+### Part C — comprehensive recapture observations
+
+Captured **17 stills + 7 hero videos** at 1600×1000 viewport, deviceScaleFactor 2, into `~/Desktop/Pulse-Reviews/case-study-assets.zip` (14 MB).
+
+**Recapture notes:**
+
+- **Layout shift at 1600 vs 1440** — the canvas card and page-tabs row gained ~10 % horizontal real estate. The friction-zones panel on the right got a touch wider (top friction cards now show fuller text without truncation), the page-tabs row has more empty space between Project View and the layer toggle. No layout breakage; the design carries to the wider viewport cleanly. The Compare view was the one risky case: at 1440 the BEFORE/AFTER columns sit edge-to-edge, at 1600 they have noticeable horizontal breathing room — reads as more polished, not awkward.
+- **ISS-002 vs ISS-007 hover collision** — re-emerged in the recapture. ISS-002 at (50, 50) and ISS-007 at (45, 49) have hit-targets (radius × 2) that overlap, and ISS-007 wins on later DOM order. Solved by `pinZone(page, "ISS-002")` setting `z-index: 9999` on the target hit-target before each hover. The same Phase 9 pattern, re-applied. The case-study-shoot script and the record-case-study runner both inline this helper; if a future phase introduces a third overlapping zone we should hoist this into a shared Playwright helper module.
+- **Locator collision: "Show me the fix"** — `getByRole('button', { name: /show me the fix/i })` matched the prompt-bar chip *and* the diagnosis card CTA; `.first()` picked the chip and clicked nothing useful. Fix: anchored regex `/^show me the fix →$/i` so only the diagnosis card's exact-text button matches. Lesson for future Playwright capture scripts: prompt chips share substrings with primary CTAs by design; always anchor or scope.
+- **The 532-second hero-06 mystery** — first record-case-study attempt for hero-06 left a 35 MB partially-finalized webm in `_video-tmp-hero-06-scan/`. ffmpeg happily transcoded the entire webm (532 s of mostly-empty frames) into the .mov. The fix was unrelated to the script logic — `rm -rf _video-tmp-*` and a clean re-run produced a correct 12.16 s mov. The script does `if (existsSync(tmp)) await rm(tmp, …)` at scene start, but if a prior run is killed mid-write the next launch may race the rm against an in-flight Playwright recording handle. **Lesson:** always inspect `ffprobe duration` after re-running a recording that previously crashed — file size alone (8.6 MB compresses fine to 532 s of low-motion content) doesn't expose the bug, but duration does.
+- **Visible bugs to flag:** none in the final recaptures. The cards, blooms, indicator dots, drawers, scan stages, and deep-dive sections all render correctly on the 7 final hero videos and 17 stills. The scrubber pill at xRatio=1.0 is properly left-anchored across all home/compare captures; ISS-012 dot is properly hidden on the layer-empty equivalent (Onboarding+RageClicks); the Wand2 icon renders on the Apply-fix-here CTA in case-05 and case-08+ deep-dive contexts where the diagnosis card is open.
+- Confidence: High on visual integrity. The case study editor will need to chop hero-04-compare's outro (the Esc-to-close transition is instantaneous and reads abruptly on its own; pairs better with a hard cut in the editor than a soft fade) and may want to start hero-05-deep-dive 1 s into the file to skip the pre-roll cursor positioning.
+
+### The webm → mov pipeline at scale
+- 7 hero recordings with one Playwright context each, ffmpeg -ss trim 0.6 s + libx264 + faststart. Total wall time on Apple Silicon: ~2 min for all 7. Bottleneck is ffmpeg encoding (3-5 s per video), not Playwright.
+- The runner takes optional scene names as positional args (`node record-case-study.mjs hero-05-deep-dive`) so retries don't need to re-record the whole batch. Saved real time during this phase when `View implementation` locator + the hero-06 webm corruption needed individual retries.
+- Confidence: High. Same pipeline will scale to 10–15 heroes if the case study expands.
+
+### Files modified
+
+**Part A:**
+- pulse/components/layout/LeftRail.tsx (new — extracted shared rail with `activeRoute` + `ScanLine` icon + drawer hand-off via `?drawer=` URL param)
+- pulse/app/scan/page.tsx (new — full Scan surface: header, tabbed input with rotating placeholder, 4-stage progress + results panel, "What you got" + "How it works" rows, footer)
+- pulse/app/page.tsx (mounted shared `<LeftRail activeRoute="dashboard" />`; `useSearchParams` reads `?drawer=` for /scan hand-off; deleted inline LeftRail definition)
+- pulse/app/issues/[id]/DeepDiveClient.tsx (mounted shared `<LeftRail activeRoute="dashboard" />`; deleted inline LeftRail definition; pruned `Activity / Layers / FileText` imports)
+
+**Part B:**
+- pulse/components/scrubber/Scrubber.tsx (`formatCaption()` → `DAY DD` only; pill `transform` flips anchor `-50% → -100%` for xRatio ≥ 0.85 with 200 ms transition)
+- pulse/components/canvas/HeatmapLayer.tsx (added `EDGE_BLEED = 32`; per-zone `cappedRadius = min(baseRadius * scale, distToEdge + EDGE_BLEED)` in render loop)
+- pulse/components/canvas/LayerToggle.tsx (radiogroup `gap-1.5 → gap-2`)
+- pulse/components/drawers/ComponentsDrawer.tsx (new `query` state + `useMemo` filter; `<input>` replaces inert placeholder span; empty-state copy)
+- pulse/components/drawers/WeeklyBriefDrawer.tsx (Share toast copy refresh)
+- pulse/app/issues/[id]/DeepDiveClient.tsx (new `formatRelative()` + `TODAY_REF_ISO`; replaced `formatDate` calls in the meta row; deleted unused `formatDate` helper)
+
+**Part C:**
+- pulse/_review/case-study-shoot.mjs (new — captures all 17 case-* stills @ 1600×1000, dpr 2; inline z-index pin for ISS-002 vs. ISS-007 collision)
+- pulse/_review/record-case-study.mjs (new — runner for all 7 heroes; per-scene Playwright context + ffmpeg trim; CLI accepts scene names for selective retry)
+- pulse/_review/case-01-home-task-board.png … case-17-scan-results.png (new, 17 files)
+- pulse/_review/hero-01-canvas-tour.mov … hero-07-drawers.mov (new, 7 files)
+- ~/Desktop/Pulse-Reviews/case-study-assets.zip (new — 24 files, 14 MB)
+- pulse/_review/phase-12-smoke.mjs + 5 phase-12-*.png (committed as part of Parts A+B; 5 verification stills)
+- pulse/learnings.md (this entry)
+
+---
