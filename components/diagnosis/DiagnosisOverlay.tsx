@@ -27,7 +27,9 @@ export type DiagnosisZone = DiagnosisCardData & {
 const HOVER_OPEN_MS = 120;
 const HOVER_CLOSE_MS = 200;
 const CARD_WIDTH = 320;
-const CARD_HEIGHT_EST = 230;
+// Phase 7b: cards grew ~80-120 px taller. The estimate is only used for
+// first-paint placement before useLayoutEffect refines it from offsetHeight.
+const CARD_HEIGHT_EST = 360;
 
 type Props = {
   zones: DiagnosisZone[];
@@ -37,7 +39,10 @@ type Props = {
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
+  /** Click on a related-issue chip — parent handles scrubber jump + open. */
+  onRelatedClick?: (id: string) => void;
   layer?: HeatmapLayerId;
+  reducedMotion?: boolean;
 };
 
 type Placement = {
@@ -119,7 +124,9 @@ export function DiagnosisOverlay({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onRelatedClick,
   layer = "friction",
+  reducedMotion = false,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -295,7 +302,9 @@ export function DiagnosisOverlay({
             onShowFix={onShowFix}
             onRevert={onRevert}
             onViewDetails={onViewDetails}
+            onRelatedClick={onRelatedClick}
             layer={layer}
+            reducedMotion={reducedMotion}
           />
         </div>
       )}

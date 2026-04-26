@@ -56,7 +56,13 @@
       "rageClicks": 0.85,
       "deadClicks": 0.85,
       "attention": 0.5
-    }
+    },
+    "evidence": {
+      "affectedSessions": "14.8k",
+      "topSegment": "Mobile 64%",
+      "recentSpike": "+12%"
+    },
+    "trendData": [0.32, 0.4, 0.5, 0.58, 0.7, 0.85, 1]
   },
   {
     "id": "ISS-002",
@@ -114,7 +120,13 @@
       "rageClicks": 0.9,
       "deadClicks": 0.55,
       "attention": 0.25
-    }
+    },
+    "evidence": {
+      "affectedSessions": "12.7k",
+      "topSegment": "Trackpad 71%",
+      "recentSpike": "+23%"
+    },
+    "trendData": [0.35, 0.45, 0.55, 0.6, 0.75, 0.88, 1]
   },
   {
     "id": "ISS-003",
@@ -171,7 +183,13 @@
       "rageClicks": 0.95,
       "deadClicks": 0.2,
       "attention": 0.55
-    }
+    },
+    "evidence": {
+      "affectedSessions": "9.6k",
+      "topSegment": "First-time 67%",
+      "recentSpike": "+15%"
+    },
+    "trendData": [0.3, 0.45, 0.6, 0.85, 1, 0.7, 0.55]
   },
   {
     "id": "ISS-004",
@@ -229,7 +247,13 @@
       "rageClicks": 0.25,
       "deadClicks": 0.15,
       "attention": 0.95
-    }
+    },
+    "evidence": {
+      "affectedSessions": "6.7k",
+      "topSegment": "Power user 58%",
+      "recentSpike": "+3%"
+    },
+    "trendData": [0.4, 0.45, 0.55, 0.65, 0.8, 1, 0.85]
   },
   {
     "id": "ISS-005",
@@ -288,7 +312,13 @@
       "rageClicks": 0.55,
       "deadClicks": 0.25,
       "attention": 0.85
-    }
+    },
+    "evidence": {
+      "affectedSessions": "11.6k",
+      "topSegment": "Mobile 73%",
+      "recentSpike": "+5%"
+    },
+    "trendData": [0.4, 0.5, 0.65, 0.85, 1, 0.85, 0.7]
   },
   {
     "id": "ISS-006",
@@ -311,7 +341,7 @@
     "wcagRelated": false,
     "wcagCriteria": null,
     "relatedIssueIds": [
-      "ISS-015"
+      "ISS-011"
     ],
     "position": {
       "x": 8,
@@ -344,7 +374,13 @@
       "rageClicks": 0.7,
       "deadClicks": 0.15,
       "attention": 0.4
-    }
+    },
+    "evidence": {
+      "affectedSessions": "8.1k",
+      "topSegment": "Returning 81%",
+      "recentSpike": "−2%"
+    },
+    "trendData": [0.55, 0.6, 0.65, 0.7, 0.85, 1, 0.7]
   },
   {
     "id": "ISS-007",
@@ -401,7 +437,13 @@
       "rageClicks": 0.2,
       "deadClicks": 0.95,
       "attention": 0.3
-    }
+    },
+    "evidence": {
+      "affectedSessions": "9.2k",
+      "topSegment": "Touch 62%",
+      "recentSpike": "+6%"
+    },
+    "trendData": [0.45, 0.5, 0.55, 0.65, 0.75, 0.88, 1]
   },
   {
     "id": "ISS-008",
@@ -459,7 +501,13 @@
       "rageClicks": 0.5,
       "deadClicks": 0.3,
       "attention": 0.55
-    }
+    },
+    "evidence": {
+      "affectedSessions": "5.3k",
+      "topSegment": "Power user 84%",
+      "recentSpike": "+4%"
+    },
+    "trendData": [0.45, 0.55, 0.6, 0.7, 0.8, 1, 0.9]
   },
   {
     "id": "ISS-009",
@@ -482,7 +530,7 @@
     "wcagRelated": true,
     "wcagCriteria": "2.4.3",
     "relatedIssueIds": [
-      "ISS-013"
+      "ISS-015"
     ],
     "position": {
       "x": 50,
@@ -515,7 +563,13 @@
       "rageClicks": 0.4,
       "deadClicks": 0.3,
       "attention": 0.5
-    }
+    },
+    "evidence": {
+      "affectedSessions": "2.5k",
+      "topSegment": "Keyboard 100%",
+      "recentSpike": "+1%"
+    },
+    "trendData": [0.5, 0.55, 0.7, 0.85, 1, 0.85, 0.75]
   },
   {
     "id": "ISS-010",
@@ -572,7 +626,13 @@
       "rageClicks": 0.7,
       "deadClicks": 0.55,
       "attention": 0.3
-    }
+    },
+    "evidence": {
+      "affectedSessions": "3.7k",
+      "topSegment": "CVD 92%",
+      "recentSpike": "+2%"
+    },
+    "trendData": [0.5, 0.55, 0.6, 0.65, 0.78, 0.9, 1]
   },
   {
     "id": "ISS-011",
@@ -628,7 +688,13 @@
       "rageClicks": 0.5,
       "deadClicks": 0.15,
       "attention": 0.75
-    }
+    },
+    "evidence": {
+      "affectedSessions": "5.0k",
+      "topSegment": "Customizers 47%",
+      "recentSpike": "−1%"
+    },
+    "trendData": [0.55, 0.7, 1, 0.85, 0.7, 0.6, 0.5]
   },
   {
     "id": "ISS-012",
@@ -685,7 +751,13 @@
       "rageClicks": 0,
       "deadClicks": 0.15,
       "attention": 0.4
-    }
+    },
+    "evidence": {
+      "affectedSessions": "1.9k",
+      "topSegment": "Screen-rdr 100%",
+      "recentSpike": "Steady"
+    },
+    "trendData": [0.55, 0.65, 0.78, 1, 0.78, 0.65, 0.6]
   },
   {
     "id": "ISS-013",
@@ -708,7 +780,8 @@
     "wcagRelated": false,
     "wcagCriteria": null,
     "relatedIssueIds": [
-      "ISS-009"
+      "ISS-011",
+      "ISS-018"
     ],
     "position": {
       "x": 92,
@@ -741,7 +814,13 @@
       "rageClicks": 0.55,
       "deadClicks": 0.65,
       "attention": 0.5
-    }
+    },
+    "evidence": {
+      "affectedSessions": "3.4k",
+      "topSegment": "Heavy use 78%",
+      "recentSpike": "+3%"
+    },
+    "trendData": [0.55, 0.6, 0.65, 0.72, 0.8, 0.9, 1]
   },
   {
     "id": "ISS-014",
@@ -798,7 +877,13 @@
       "rageClicks": 0.2,
       "deadClicks": 0.6,
       "attention": 0.85
-    }
+    },
+    "evidence": {
+      "affectedSessions": "4.2k",
+      "topSegment": "CVD 8%",
+      "recentSpike": "+1%"
+    },
+    "trendData": [0.5, 0.6, 0.78, 1, 0.85, 0.7, 0.6]
   },
   {
     "id": "ISS-015",
@@ -821,7 +906,7 @@
     "wcagRelated": true,
     "wcagCriteria": "2.4.8",
     "relatedIssueIds": [
-      "ISS-006"
+      "ISS-009"
     ],
     "position": {
       "x": 30,
@@ -854,7 +939,13 @@
       "rageClicks": 0.2,
       "deadClicks": 0.75,
       "attention": 0.55
-    }
+    },
+    "evidence": {
+      "affectedSessions": "3.2k",
+      "topSegment": "Sub-page 91%",
+      "recentSpike": "+2%"
+    },
+    "trendData": [0.55, 0.7, 1, 0.85, 0.72, 0.62, 0.55]
   },
   {
     "id": "ISS-016",
@@ -911,7 +1002,13 @@
       "rageClicks": 0.5,
       "deadClicks": 0.25,
       "attention": 0.8
-    }
+    },
+    "evidence": {
+      "affectedSessions": "1.3k",
+      "topSegment": "First-run 64%",
+      "recentSpike": "−1%"
+    },
+    "trendData": [0.6, 1, 0.8, 0.65, 0.55, 0.5, 0.45]
   },
   {
     "id": "ISS-018",
@@ -963,6 +1060,12 @@
       "rageClicks": 0,
       "deadClicks": 0,
       "attention": 0.2
-    }
+    },
+    "evidence": {
+      "affectedSessions": "0.5k",
+      "topSegment": "New 100%",
+      "recentSpike": "−3%"
+    },
+    "trendData": [1, 0.85, 0.7, 0.55, 0.45, 0.35, 0.25]
   }
 ]

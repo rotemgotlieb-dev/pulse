@@ -16,12 +16,26 @@
  * --graphite, title gains a "FIXED ·" mono prefix in --friction-cool, the
  * diagnosis paragraph swaps to a fix-summary blurb, and the lone CTA is
  * replaced by Revert + View change details.
+ *
+ * Phase 7b: card grows from a tooltip into evidence. Rows top→bottom:
+ *   1. Component anchor (severity dot + name + production usage + WCAG)
+ *   2. Title
+ *   3. Diagnosis paragraph (with layer-specific lede)
+ *   4. Evidence strip — 3 inline mini-stats (sessions, segment, trend)
+ *   ─── hairline ───
+ *   5. Sparkline (32 px, 7 days)
+ *   6. UX-principle pill ("via …")
+ *   7. Related issue chips (skipped when empty)
+ *   8. CTA (Show me the fix → / Revert + View details)
  */
 
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { getSeverityColor, type Severity } from "@/lib/utils";
 import type { HeatmapLayerId } from "@/components/canvas/LayerToggle";
+import { Sparkline } from "./Sparkline";
+
+export type RelatedIssueRef = { id: string; component: string };
 
 export type DiagnosisCardData = {
   id: string;
@@ -31,6 +45,14 @@ export type DiagnosisCardData = {
   diagnosis: string;
   uxPrinciple: string;
   wcagCriteria: string | null;
+  productionUsageCount: number;
+  evidence: {
+    affectedSessions: string;
+    topSegment: string;
+    recentSpike: string;
+  };
+  trendData: number[];
+  relatedIssues: RelatedIssueRef[];
 };
 
 type Props = {
@@ -45,14 +67,35 @@ type Props = {
   onRevert?: (id: string) => void;
   /** Called when the user clicks "View change details" (fixed state). */
   onViewDetails?: (id: string) => void;
+  /** Called when a related-issue chip is clicked — parent handles handoff. */
+  onRelatedClick?: (id: string) => void;
   /** Active heatmap layer — prepends a behavior summary in plain language. */
   layer?: HeatmapLayerId;
+  reducedMotion?: boolean;
 };
 
 const FIXED_DIAGNOSIS_TEXT_BY_ID: Record<string, string> = {
   "ISS-002":
     "The fix widens drop zones from 4px to 24px, bringing Fitts's Law targets into reliable range. Heatmap reflects the projected cooling.",
 };
+
+/** Phase 7b: only ISS-002 ships projected post-fix evidence. Others fall
+ *  through to the broken-state numbers (still readable; just no projection
+ *  pair). When more morphs ship, add their projected values here. */
+const FIXED_EVIDENCE_BY_ID: Record<
+  string,
+  { affectedSessions: string; topSegment: string; recentSpike: string }
+> = {
+  "ISS-002": {
+    affectedSessions: "12.7k → 2.4k",
+    topSegment: "71% → 22%",
+    recentSpike: "+23% → −84%",
+  },
+};
+
+/** Trend curve diving downward in the last two points — shows the projected
+ *  cooling visually after the fix. Same shape across fixed issues for now. */
+const FIXED_TREND_TAIL: number[] = [0.55, 0.65, 0.75, 0.85, 0.95, 0.4, 0.12];
 
 /** Layer-specific lede prepended to the diagnosis paragraph. The vocabulary
  *  rule applies: never say "rage clicks" / "dead clicks" in user-facing copy
@@ -64,6 +107,9 @@ const LAYER_PREFIX_BY_LAYER: Record<HeatmapLayerId, string> = {
   attention:  "Users lingering here longer than expected. ",
 };
 
+const SPARKLINE_HEIGHT = 32;
+const CARD_INNER_WIDTH = 320 - 16 * 2; // outer width − padding
+
 export function DiagnosisCard({
   data,
   open,
@@ -71,7 +117,9 @@ export function DiagnosisCard({
   onShowFix,
   onRevert,
   onViewDetails,
+  onRelatedClick,
   layer = "friction",
+  reducedMotion = false,
 }: Props) {
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
@@ -92,6 +140,29 @@ export function DiagnosisCard({
   // Other layers prepend a behavior summary; not shown in fixed state since
   // the fix-summary text is layer-agnostic.
   const layerPrefix = isFixed ? "" : LAYER_PREFIX_BY_LAYER[layer];
+
+  const evidence =
+    isFixed && FIXED_EVIDENCE_BY_ID[data.id]
+      ? FIXED_EVIDENCE_BY_ID[data.id]
+      : data.evidence;
+  const trendData = isFixed && FIXED_EVIDENCE_BY_ID[data.id]
+    ? FIXED_TREND_TAIL
+    : data.trendData;
+
+  // The trend value is colored by direction; use --sev-critical for "+",
+  // --friction-cool for "−" or "→ −". A "Steady" string stays --ink.
+  const trendStr = evidence.recentSpike;
+  const trendColor = /−|→ −|^-/.test(trendStr)
+    ? "var(--friction-cool)"
+    : /^\+|→ \+/.test(trendStr)
+      ? "var(--sev-critical)"
+      : "var(--ink)";
+
+  // Diagnosis paragraph clamps to 3 lines on cards that already carry the
+  // most rows (any with related chips). 4 lines otherwise. Empirically the
+  // 3-line clamp keeps total height under ~440 px on the longest issues.
+  const hasRelated = data.relatedIssues.length > 0;
+  const diagnosisClamp = hasRelated ? 3 : 4;
 
   return (
     <div
@@ -123,7 +194,7 @@ export function DiagnosisCard({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.12, ease: [0.32, 0.72, 0, 1] }}
         >
-          {/* Top row */}
+          {/* ROW 1 — component anchor */}
           <div className="flex items-center gap-2" style={{ minHeight: 14 }}>
             <span
               aria-hidden
@@ -139,13 +210,29 @@ export function DiagnosisCard({
             <span
               style={{
                 fontFamily: "var(--font-mono), monospace",
-                fontSize: 11,
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                color: "var(--slate)",
+                fontSize: 12,
+                letterSpacing: "0.04em",
+                color: "var(--ink)",
+                fontWeight: 500,
               }}
             >
               {data.component}
+            </span>
+            <span
+              aria-hidden
+              style={{ color: "var(--slate)", fontSize: 11 }}
+            >
+              ·
+            </span>
+            <span
+              style={{
+                fontFamily: "var(--font-mono), monospace",
+                fontSize: 11,
+                letterSpacing: "0.02em",
+                color: "var(--slate)",
+              }}
+            >
+              {formatInstances(data.productionUsageCount)}
             </span>
             {data.wcagCriteria && (
               <span
@@ -165,11 +252,11 @@ export function DiagnosisCard({
             )}
           </div>
 
-          {/* Title (with FIXED prefix in fixed state) */}
+          {/* ROW 2 — title (with FIXED prefix in fixed state) */}
           <h3
             id={titleId}
             style={{
-              marginTop: 6,
+              marginTop: 8,
               fontFamily: "var(--font-geist), sans-serif",
               fontWeight: 600,
               fontSize: 15,
@@ -198,16 +285,16 @@ export function DiagnosisCard({
             {data.title}
           </h3>
 
-          {/* Diagnosis */}
+          {/* ROW 3 — diagnosis */}
           <p
             style={{
-              marginTop: 12,
+              marginTop: 8,
               fontFamily: "var(--font-geist), sans-serif",
               fontSize: 13,
               lineHeight: 1.5,
               color: "var(--graphite)",
               display: "-webkit-box",
-              WebkitLineClamp: 4,
+              WebkitLineClamp: diagnosisClamp,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
             }}
@@ -220,10 +307,62 @@ export function DiagnosisCard({
             {isFixed ? fixedText : data.diagnosis}
           </p>
 
-          {/* UX principle pill — unchanged across states */}
+          {/* ROW 4 — evidence strip. Trend column gets a bit more width
+              because the projection format ("+23% → −84%") is the longest
+              value in the row; segment is medium; sessions is shortest. */}
           <div
             style={{
-              marginTop: 12,
+              marginTop: 8,
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.15fr)",
+              columnGap: 10,
+            }}
+          >
+            <EvidenceStat label="SESSIONS" value={evidence.affectedSessions} />
+            <EvidenceStat label="TOP SEGMENT" value={evidence.topSegment} divider />
+            <EvidenceStat
+              label="TREND"
+              value={evidence.recentSpike}
+              valueColor={trendColor}
+              divider
+            />
+          </div>
+
+          {/* HAIRLINE — separates the metrics zone from the trend visualization */}
+          <div
+            aria-hidden
+            style={{
+              marginTop: 8,
+              height: 1,
+              background: "var(--warm-gray-50)",
+            }}
+          />
+
+          {/* ROW 5 — sparkline */}
+          <div style={{ marginTop: 8 }}>
+            <div
+              style={{
+                fontFamily: "var(--font-mono), monospace",
+                fontSize: 10,
+                letterSpacing: "0.08em",
+                color: "var(--slate)",
+                marginBottom: 4,
+              }}
+            >
+              LAST 7 DAYS
+            </div>
+            <Sparkline
+              data={trendData}
+              width={CARD_INNER_WIDTH}
+              height={SPARKLINE_HEIGHT}
+              reducedMotion={reducedMotion}
+            />
+          </div>
+
+          {/* ROW 6 — UX principle pill (unchanged across states) */}
+          <div
+            style={{
+              marginTop: 8,
               display: "inline-flex",
               alignItems: "center",
               gap: 4,
@@ -253,10 +392,79 @@ export function DiagnosisCard({
             </span>
           </div>
 
-          {/* CTA — broken: single accent link; fixed: Revert + View details */}
+          {/* ROW 7 — related issues (skipped if empty) */}
+          {hasRelated && (
+            <div style={{ marginTop: 8 }}>
+              <div
+                style={{
+                  fontFamily: "var(--font-mono), monospace",
+                  fontSize: 10,
+                  letterSpacing: "0.08em",
+                  color: "var(--slate)",
+                  marginBottom: 6,
+                }}
+              >
+                RELATED
+              </div>
+              <div className="flex flex-wrap" style={{ gap: 6 }}>
+                {data.relatedIssues.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => onRelatedClick?.(r.id)}
+                    className="related-chip"
+                    style={{
+                      background: "var(--warm-gray-50)",
+                      borderRadius: 999,
+                      padding: "4px 10px",
+                      border: 0,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      transition: "background 120ms var(--ease-base)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: "var(--font-mono), monospace",
+                        fontSize: 10,
+                        letterSpacing: "0.04em",
+                        color: "var(--slate)",
+                      }}
+                    >
+                      {r.id}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "var(--font-mono), monospace",
+                        fontSize: 10,
+                        color: "var(--slate)",
+                      }}
+                      aria-hidden
+                    >
+                      ·
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "var(--font-geist), sans-serif",
+                        fontSize: 11,
+                        fontWeight: 500,
+                        color: "var(--graphite)",
+                      }}
+                    >
+                      {r.component}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ROW 8 — CTA */}
           <div
             style={{
-              marginTop: 14,
+              marginTop: 12,
               display: "flex",
               alignItems: "center",
               gap: 10,
@@ -342,7 +550,81 @@ export function DiagnosisCard({
           outline: 2px solid var(--graphite);
           outline-offset: 2px;
         }
+        :global(.related-chip:hover) {
+          background: var(--warm-gray-100) !important;
+        }
+        :global(.related-chip:focus-visible) {
+          outline: 2px solid var(--graphite);
+          outline-offset: 2px;
+          border-radius: 999px;
+        }
       `}</style>
     </div>
   );
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
+
+function EvidenceStat({
+  label,
+  value,
+  valueColor,
+  divider,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+  divider?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        paddingLeft: divider ? 12 : 0,
+        borderLeft: divider ? "1px solid var(--warm-gray-50)" : "none",
+        minWidth: 0,
+      }}
+    >
+      <span
+        style={{
+          fontFamily: "var(--font-mono), monospace",
+          fontSize: 9,
+          letterSpacing: "0.08em",
+          color: "var(--slate)",
+        }}
+      >
+        {label}
+      </span>
+      <span
+        style={{
+          fontFamily: "var(--font-geist), sans-serif",
+          fontSize: 11.5,
+          fontWeight: 500,
+          color: valueColor ?? "var(--ink)",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          letterSpacing: "-0.005em",
+        }}
+        title={value}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/** Compact production-scale instance count.
+ *  Below 1000 → integer with thousands separator; 1000+ → "Xk" with one
+ *  decimal (trailing .0 dropped). Pluralizes "instances" universally — the
+ *  card never ships a single-instance component anyway, and "1 instance"
+ *  reads as a special-case bug to a casual reader. */
+function formatInstances(n: number): string {
+  const formatted =
+    n >= 1000
+      ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`
+      : n.toLocaleString("en-US");
+  return `${formatted} instances`;
 }

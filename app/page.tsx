@@ -208,6 +208,29 @@ export default function Home() {
     [router],
   );
 
+  /** Phase 7b: clicking a related-issue chip closes the current card and
+   *  opens the related issue's card at its hot zone. If the peak day differs
+   *  the scrubber animates to the new peak so the heatmap reflects the
+   *  matching narrative — same handoff feel as the AI fly, just without the
+   *  cursor flight. Cross-page jumps are filtered upstream in CanvasStage,
+   *  so the related issue is guaranteed to be on the active page. */
+  const onRelatedClick = useCallback(
+    (id: string) => {
+      const issue = (issuesData as Issue[]).find((i) => i.id === id);
+      if (!issue) return;
+      // Close immediately, then open the new one. The card's leader line
+      // retracts on close and redraws to the new zone — the existing
+      // 100 ms left/top transition on the wrapper smooths the slide.
+      setOpenZoneId(null);
+      const peakHoursAgo = (6 - issue.peakDayOffset) * 24 + 12;
+      animateScrubberTo(peakHoursAgo);
+      // Defer the open by one frame so the close-then-open doesn't collapse
+      // into a no-op when React batches state updates.
+      requestAnimationFrame(() => setOpenZoneId(id));
+    },
+    [animateScrubberTo],
+  );
+
   return (
     <div className="min-h-screen bg-paper text-ink flex">
       <LeftRail />
@@ -240,7 +263,9 @@ export default function Home() {
                 fixedIssues={fixedIssues}
                 onRevert={onRevert}
                 onViewDetails={onViewDetails}
+                onRelatedClick={onRelatedClick}
                 layer={layer}
+                reducedMotion={reducedMotion}
               />
               <Scrubber
                 value={currentTime}
@@ -590,7 +615,9 @@ function Canvas({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onRelatedClick,
   layer,
+  reducedMotion,
 }: {
   canvasRef: React.RefObject<HTMLDivElement | null>;
   activePage: Page;
@@ -602,7 +629,9 @@ function Canvas({
   fixedIssues: string[];
   onRevert: (id: string) => void;
   onViewDetails: (id: string) => void;
+  onRelatedClick: (id: string) => void;
   layer: HeatmapLayerId;
+  reducedMotion: boolean;
 }) {
   const isSubstrate = activePage === "Task Board";
   return (
@@ -633,7 +662,9 @@ function Canvas({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        onRelatedClick={onRelatedClick}
         layer={layer}
+        reducedMotion={reducedMotion}
       />
     </div>
   );

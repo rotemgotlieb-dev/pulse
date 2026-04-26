@@ -490,3 +490,72 @@ So no fix needed for the heat math. The fix was in placement — and it incident
 - pulse/_review/phase-07a-toggle.mov (re-shot — 5 s tour through all four layers with the new attention palette)
 
 ---
+
+## Session 2026-04-26c — Phase 7b: Diagnosis card depth (evidence + sparkline + related-issue handoff)
+
+**2026-04-26 — Card grew from 6 to 8 rows; 8 px row gaps + 1 hairline kept it scannable, not crowded**
+- Observation: the spec called for adding component anchor (with production usage), evidence strip (3 stats), 32 px sparkline + caption, and related-issue chips on top of the existing title / diagnosis / via-pill / CTA rows. Naive 16 px row gaps would have stretched the card past 480 px tall on issues with related chips, fighting the canvas-card height. 8 px gaps + a single hairline divider between the evidence strip and the sparkline kept the metrics-vs-trend separation legible while keeping ISS-002's broken-state card under ~440 px (verified via crop dimensions: 320 × ~430 inner).
+- Action: every row uses `marginTop: 8` (only the diagnosis paragraph uses 8 px because rows 2 & 3 read as a tight title+lede pair). The hairline (`var(--warm-gray-50)` at 1 px) lives between row 4 (evidence) and row 5 (sparkline) as the spec explicitly called for — the only divider in the card. Diagnosis paragraph clamps to **3 lines** when related chips are present (which is the common case — 16 of 17 issues have at least one), **4 lines** otherwise. The clamp drop from 4 → 3 saves ~22 px and stops the longest-text card from overflowing the 440 px target.
+- Confidence: High (visually verified at full crop in `phase-07b-card-broken.png`)
+
+**2026-04-26 — Pure-SVG sparkline at 32 px reads — but barely; the dot at the end is what makes it land**
+- Observation: 32 px is small for a sparkline, especially a smoothed 7-point curve. The first pass without a dot at the last point felt like an abstract decoration — no clear "you are here" anchor. Added a 3 px filled `--accent` dot at the last point with a 320 ms-delayed fade-in (after stroke + fill complete). With the dot, the curve unmistakably *ends* at today, which is what makes the upward (or downward, in fixed state) gesture readable. The 8 % `--accent` fill below the line is mostly atmosphere — without it the chart is a polyline floating in space; with it the curve has a base it's growing from. 32 px is the floor — anything smaller and the smoothed curve loses too many shape cues. If a future phase wants a busier card, prefer to drop other rows before shrinking the sparkline.
+- Action: shipped `Sparkline.tsx` as a pure-SVG component (no charting library) with Catmull-Rom-to-cubic-bezier smoothing, `getTotalLength()` + `strokeDashoffset` draw-in over 400 ms, fill cross-fade at 280 ms delay, dot fade at 320 ms delay. Same one-rAF-deferred-state pattern from the leader line so the CSS transition has a discrete before/after delta. `prefers-reduced-motion` collapses to a static render.
+- Confidence: High
+
+**2026-04-26 — 3-column evidence grid wants weighted columns; equal thirds truncate the projection cells**
+- Observation: first pass used `gridTemplateColumns: "1fr 1fr 1fr"` — symmetric, simple, wrong. The TREND column carries the longest text in the row (especially in fixed state, where the projection is e.g. `+23% → −84%` = ~13 chars vs SESSIONS' 5-char `12.7k`). Equal thirds clipped the segment text *and* the trend projection's trailing `%`. Tightening the data (drop "this week" suffix, drop bullet from segment) helped but didn't fully solve it.
+- Action: `gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.15fr)"` weighted by typical content length: SESSIONS short, SEGMENT medium, TREND longest. Combined with `fontSize: 11.5` + `letterSpacing: -0.005em` on the values, every variant including the fixed-state projection (`12.7k → 2.4k` / `71% → 22%` / `+23% → −84%`) renders without ellipsis at 320 px card width. The `minmax(0, ...)` is load-bearing — without it CSS grid lets columns expand past the container if content is wider, breaking the card border.
+- Confidence: High
+
+**2026-04-26 — Related-issue handoff: keep the related set same-page, defer setOpenZoneId by one rAF**
+- Observation: spec called for clicking a related-issue chip to "close current, open new at the new zone with same animation system." Two friction points: (1) some existing `relatedIssueIds` pointed across pages (e.g., ISS-006 Dashboard → ISS-015 Project View), which would require switching the active page substrate AND opening a card — too much choreography for one click; (2) calling `setOpenZoneId(null)` then `setOpenZoneId(newId)` synchronously gets batched by React into a no-op (state goes from id-A → id-B with no null in between, so the leader line never retracts and the card never restages). Behavior looked instant-but-broken — the card content swapped without the leader line moving.
+- Action: (1) re-authored the four cross-page `relatedIssueIds` to point at same-page issues that share component/theme; ISS-006 → ISS-011 (both Dashboard, both about persistence), ISS-009 → ISS-015 (both Project View, both navigation), ISS-013 → ISS-011 + ISS-018 (all Dashboard), ISS-015 → ISS-009 (both Project View). Also added a defensive filter in `CanvasStage.mapIssues` that only emits same-page related ids — if data drifts, the chip simply won't appear. (2) wrapped the new-id `setOpenZoneId(id)` in `requestAnimationFrame` so React commits the null first; the leader line retracts (200 ms grace + 180 ms exit), then the new card mounts with its 240 ms enter and the sparkline draws fresh. End-to-end handoff: ~620 ms, reads as a deliberate transition. **No cursor-fly intermediate** — the spec offered that as a stretch goal; shipped the simpler zone-to-zone slide for V1.
+- Confidence: High (smoke + .mov capture both show the leader-line retract + redraw behavior)
+
+**2026-04-26 — Tightening evidence labels at the data layer beat shrinking the visual at the component layer**
+- Observation: first-pass evidence values like `"+23% this week"` and `"Mobile · 64%"` truncated badly. Two fix paths: (a) shrink the value font further (10 px or 11 px) until everything fits; (b) shorten the data so 12 px values fit naturally. (a) makes the most-important row in the new card the *least* readable. (b) keeps the typographic hierarchy intact and just costs a one-time data pass.
+- Action: short-form spec — `recentSpike` as just the percentage (`+23%`, `Steady`, `−2%`); `topSegment` as `<Audience> <pct%>` with no bullet (`Trackpad 71%`, `Power user 58%`). Same data-driven philosophy as the Phase 4 chore that hand-set `peakDayOffset` per issue: when the visual is fighting the content, prefer to shape the content over compressing the visual.
+- Confidence: High
+
+**2026-04-26 — Crops are the only honest test for card density — full-page screenshots hide row collisions**
+- Observation: `phase-07b-overview.png` at 1440 × 900 looked clean in every iteration, even when the evidence row was clipping `Trackpad · 7…` and the trend was clipping `+23% this …`. At full-page resolution the card is small and the eye reads it as a generic rectangle of text. Only the tight crop (`phase-07b-card-broken.png`, ~720 px wide rendered at 2× DPR) made the truncation immediately obvious.
+- Action: every card-design iteration must include a tight `boundingBox()` crop screenshot, captured by reading the `[role="dialog"]` element's box and clipping with `PAD = 24`. Standardized in `shoot-phase-07b-stills.mjs`. Without the crop, density-vs-clipping bugs hide at full-page resolution.
+- Confidence: High
+
+### Files modified
+- pulse/data/issues.json (added `evidence` + `trendData` to all 17 issues; rewrote 4 cross-page `relatedIssueIds` to be same-page)
+- pulse/data/components.json (no change — `instanceCount` already exists; reused for productionUsageCount)
+- pulse/components/diagnosis/Sparkline.tsx (new — pure-SVG smoothed 7-point sparkline with stroke draw-in + fill fade + last-point dot; reduced-motion branch)
+- pulse/components/diagnosis/DiagnosisCard.tsx (full restructure — 8 rows: component anchor, title, diagnosis with layer prefix, evidence strip with weighted grid, hairline, sparkline + caption, via-principle pill, related-issue chips, CTA; `FIXED_EVIDENCE_BY_ID` for ISS-002 projection; `FIXED_TREND_TAIL` curve diving in last 2 points; `EvidenceStat` sub-component)
+- pulse/components/diagnosis/DiagnosisOverlay.tsx (threads `onRelatedClick` + `reducedMotion` to card; `CARD_HEIGHT_EST` raised from 230 → 360 to match new card height)
+- pulse/components/canvas/CanvasStage.tsx (mapIssues now indexes components.json by name to attach `productionUsageCount`; resolves `relatedIssues` to `{id, component}[]` filtered to same-page; threads `onRelatedClick` + `reducedMotion` through both substrate variants)
+- pulse/app/page.tsx (`onRelatedClick` callback: animateScrubberTo + `setOpenZoneId(null)` + rAF-deferred `setOpenZoneId(id)` so the leader line retracts and redraws around the swap; threaded through Canvas + CanvasStage)
+- pulse/_review/shoot-phase-07b-stills.mjs (new — 3 captures: tight broken-state crop, tight fixed-state crop, full overview)
+- pulse/_review/record-phase-07b-related.mjs (new — 5 s mov of ISS-002 → ISS-007 → ISS-002 handoff; `-sseof -5.4` trim)
+- pulse/_review/smoke-phase-07b.mjs (new — card structure assertions, related-chip handoff, cross-page spot check on Onboarding ISS-012)
+- pulse/_review/phase-07b-card-broken.png (new — tight card crop, broken state on ISS-002)
+- pulse/_review/phase-07b-card-fixed.png (new — same card after morph, projected evidence visible)
+- pulse/_review/phase-07b-overview.png (new — full 1440 page with card open, card-in-context)
+- pulse/_review/phase-07b-related.mov (new — 5.4 s, related-chip handoff in both directions)
+- pulse/learnings.md (this entry)
+
+---
+
+## Session 2026-04-26d — Capture-drop convention (~/Desktop/Pulse-Reviews)
+
+**2026-04-26 — Capture artifacts now auto-drop to `~/Desktop/Pulse-Reviews/<phase>-review.zip`**
+- Observation: every phase ended with the user struggling to find captured stills + movies because they live in `pulse/_review/`, three folders deep from the desktop. Even with the file explorer open, scrolling to the right `_review/phase-XX-*` files is friction the user paid every single review cycle. The repo copies are still useful (commit history of the demo), but the "fresh-from-this-run" handoff should land somewhere obvious.
+- Action: created a one-time desktop drop folder `~/Desktop/Pulse-Reviews/` and a shared helper `_review/lib/drop-to-desktop.mjs` exporting `dropToDesktop(prefix)`. Every capture script (shoot-*, record-*) ends with `dropToDesktop("phase-XX")` which globs `_review/phase-XX-*.{png,mov,jpg,webm}`, zips them flat with `-j`, and writes `~/Desktop/Pulse-Reviews/phase-XX-review.zip`. The script's final stdout line is the absolute path so the user can copy-paste it. Idempotent: re-running a script overwrites the existing zip (no stale union of old + new).
+- **For all future phases:** every shoot-phase-*.mjs and record-phase-*.mjs MUST end with `dropToDesktop("phase-XX")`. The Phase 7b scripts (`shoot-phase-07b-stills.mjs`, `record-phase-07b-related.mjs`) are the canonical templates — copy from them when starting a new phase.
+- Confidence: High (verified by running `shoot-phase-07b-stills.mjs` end-to-end; zip contains all 4 artifacts at `/Users/rotemgotlieb/Desktop/Pulse-Reviews/phase-07b-review.zip`)
+
+### Files modified
+- pulse/_review/lib/drop-to-desktop.mjs (new — `dropToDesktop(prefix)` helper)
+- pulse/_review/shoot-phase-07b-stills.mjs (calls `dropToDesktop("phase-07b")` at end)
+- pulse/_review/record-phase-07b-related.mjs (calls `dropToDesktop("phase-07b")` at end)
+- ~/Desktop/Pulse-Reviews/ (new directory; outside the repo)
+- ~/Desktop/Pulse-Reviews/phase-07b-review.zip (new — Phase 7b artifacts retroactively bundled)
+- pulse/learnings.md (this entry)
+
+---

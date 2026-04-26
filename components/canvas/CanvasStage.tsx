@@ -13,6 +13,7 @@
 import type { ComponentType } from "react";
 import { useMemo } from "react";
 import issuesData from "@/data/issues.json";
+import componentsData from "@/data/components.json";
 import { TaskBoardWireframe } from "@/components/wireframes/TaskBoardWireframe";
 import { OnboardingWireframe } from "@/components/wireframes/OnboardingWireframe";
 import { SettingsWireframe } from "@/components/wireframes/SettingsWireframe";
@@ -36,6 +37,19 @@ type Issue = {
   component: string;
   wcagCriteria: string | null;
   layerIntensities: LayerIntensities;
+  evidence: {
+    affectedSessions: string;
+    topSegment: string;
+    recentSpike: string;
+  };
+  trendData: number[];
+  relatedIssueIds: string[];
+};
+
+type ComponentRef = {
+  id: string;
+  name: string;
+  instanceCount: number;
 };
 
 type StageProps = {
@@ -51,8 +65,11 @@ type StageProps = {
   fixedIssues?: string[];
   onRevert?: (id: string) => void;
   onViewDetails?: (id: string) => void;
+  /** Click on a related-issue chip — parent handles scrubber jump + open. */
+  onRelatedClick?: (id: string) => void;
   /** Active heatmap layer — friction (default), rage clicks, dead clicks, attention. */
   layer?: HeatmapLayerId;
+  reducedMotion?: boolean;
 };
 
 /* Per-page wireframe component — keyed by issues.json `page` value. */
@@ -98,7 +115,9 @@ function TaskBoardSubstrate({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onRelatedClick,
   layer = "friction",
+  reducedMotion = false,
 }: StageProps) {
   const taskBoardIssues = useMemo<Issue[]>(
     () => (issuesData as Issue[]).filter((i) => i.page === "Task Board"),
@@ -129,7 +148,9 @@ function TaskBoardSubstrate({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        onRelatedClick={onRelatedClick}
         layer={layer}
+        reducedMotion={reducedMotion}
       />
     </div>
   );
@@ -147,7 +168,9 @@ function PageSubstrate({
   fixedIssues,
   onRevert,
   onViewDetails,
+  onRelatedClick,
   layer = "friction",
+  reducedMotion = false,
   Wireframe,
 }: StageProps & { Wireframe: ComponentType }) {
   const pageIssues = useMemo<Issue[]>(
@@ -176,7 +199,9 @@ function PageSubstrate({
         fixedIssues={fixedIssues}
         onRevert={onRevert}
         onViewDetails={onViewDetails}
+        onRelatedClick={onRelatedClick}
         layer={layer}
+        reducedMotion={reducedMotion}
       />
     </div>
   );
@@ -196,17 +221,42 @@ function mapIssues(pageIssues: Issue[]): {
     peakDayOffset: i.peakDayOffset,
     layerIntensities: i.layerIntensities,
   }));
-  const diagnosisZones: DiagnosisZone[] = pageIssues.map((i) => ({
-    id: i.id,
-    title: i.title,
-    severity: i.severity,
-    component: i.component,
-    diagnosis: i.diagnosis,
-    uxPrinciple: i.uxPrinciple,
-    wcagCriteria: i.wcagCriteria,
-    affectedUsers: i.affectedUsers,
-    position: i.position,
-    page: i.page,
-  }));
+
+  // Phase 7b: index components.json by name for productionUsageCount lookup,
+  // and the full issues list for related-chip component labels. Both are
+  // static imports so this is just an O(n) map build per render.
+  const componentByName = new Map<string, ComponentRef>();
+  for (const c of componentsData as ComponentRef[]) {
+    componentByName.set(c.name, c);
+  }
+  const issueById = new Map<string, Issue>();
+  for (const i of issuesData as Issue[]) issueById.set(i.id, i);
+
+  const diagnosisZones: DiagnosisZone[] = pageIssues.map((i) => {
+    const productionUsageCount =
+      componentByName.get(i.component)?.instanceCount ?? 1;
+    // Filter related ids that exist AND share the same page so the
+    // related-chip click can navigate within the current page substrate.
+    const relatedIssues = (i.relatedIssueIds ?? [])
+      .map((id) => issueById.get(id))
+      .filter((r): r is Issue => !!r && r.page === i.page)
+      .map((r) => ({ id: r.id, component: r.component }));
+    return {
+      id: i.id,
+      title: i.title,
+      severity: i.severity,
+      component: i.component,
+      diagnosis: i.diagnosis,
+      uxPrinciple: i.uxPrinciple,
+      wcagCriteria: i.wcagCriteria,
+      affectedUsers: i.affectedUsers,
+      position: i.position,
+      page: i.page,
+      productionUsageCount,
+      evidence: i.evidence,
+      trendData: i.trendData,
+      relatedIssues,
+    };
+  });
   return { zones, diagnosisZones };
 }
