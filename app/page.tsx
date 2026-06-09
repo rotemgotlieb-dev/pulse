@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import issuesData from "@/data/issues.json";
 import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import { PAGES, type Page } from "@/lib/pages";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { Scrubber } from "@/components/scrubber/Scrubber";
@@ -37,14 +38,7 @@ type Issue = {
   peakDayOffset: number;
 };
 
-const PAGES = [
-  "Task Board",
-  "Onboarding",
-  "Settings",
-  "Dashboard",
-  "Project View",
-] as const;
-type Page = (typeof PAGES)[number];
+// PAGES + Page type extracted to lib/pages.ts in F1.4.
 
 const PROMPT_CHIPS = [
   "Worst issue right now",
