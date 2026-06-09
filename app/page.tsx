@@ -24,8 +24,17 @@ import { Toast } from "@/components/ui/Toast";
 import { CompareView } from "@/components/compare/CompareView";
 import { ComponentsDrawer } from "@/components/drawers/ComponentsDrawer";
 import { WeeklyBriefDrawer } from "@/components/drawers/WeeklyBriefDrawer";
+import { ConnectDrawer } from "@/components/drawers/ConnectDrawer";
 import { LeftRail } from "@/components/layout/LeftRail";
 import { CHIP_MAP } from "@/components/ai/chipMap";
+import {
+  useKeyboardShortcuts,
+  type LayerNumber,
+} from "@/lib/useKeyboardShortcuts";
+import { KeyboardHelpOverlay } from "@/components/keyboard/KeyboardHelpOverlay";
+import { KeyboardHintPill } from "@/components/keyboard/KeyboardHintPill";
+import { TourOverlay } from "@/components/tour/TourOverlay";
+import { useLastSessionMemory } from "@/lib/useLastSessionMemory";
 
 // Issue type imported from @/lib/selectors (canonical version with optional
 // fix.tier + projectedEvidence). Severity type also exported there.
@@ -100,6 +109,14 @@ function Home() {
       ? initialDrawerParam
       : null,
   );
+
+  // Chunk 2: connect-drawer state (replaces "Coming soon" toast on ConnectPill).
+  const [connectOpen, setConnectOpen] = useState(false);
+  // Chunk 2: keyboard help overlay state. Opens on `?`, KeyboardHintPill click.
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  const promptInputRef = useRef<HTMLInputElement | null>(null);
+  const { snapshot, update: updateSession } = useLastSessionMemory();
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(currentTime);
@@ -318,6 +335,80 @@ function Home() {
   // position with the diagnosis card still open at its zone.
   const compareOpen = compareIssueId !== null;
 
+  // ─── Chunk 2 keyboard surface ────────────────────────────────────────────
+  // Sorted issues for J/K cursor; same order as the FrictionPanel.
+  const allIssuesForActivePage = useMemo<Issue[]>(() => {
+    return (issuesData as Issue[]).filter((i) => i.page === activePage);
+  }, [activePage]);
+
+  const stepIssue = useCallback(
+    (dir: 1 | -1) => {
+      if (allIssuesForActivePage.length === 0) return;
+      const currentIndex = openZoneId
+        ? allIssuesForActivePage.findIndex((i) => i.id === openZoneId)
+        : -1;
+      const nextIndex =
+        currentIndex < 0
+          ? 0
+          : (currentIndex + dir + allIssuesForActivePage.length) %
+            allIssuesForActivePage.length;
+      const nextId = allIssuesForActivePage[nextIndex].id;
+      setOpenZoneId(nextId);
+    },
+    [allIssuesForActivePage, openZoneId],
+  );
+
+  const LAYERS_BY_NUMBER: Record<LayerNumber, HeatmapLayerId> = useMemo(
+    () => ({
+      1: "friction",
+      2: "rageClicks",
+      3: "deadClicks",
+      4: "attention",
+    }),
+    [],
+  );
+
+  useKeyboardShortcuts({
+    onFocusPrompt: () => promptInputRef.current?.focus(),
+    onNextIssue: () => stepIssue(1),
+    onPrevIssue: () => stepIssue(-1),
+    onEscape: () => {
+      if (helpOpen) setHelpOpen(false);
+      else if (connectOpen) setConnectOpen(false);
+      else if (compareOpen) onCompareClose();
+      else if (openDrawer) setOpenDrawer(null);
+      else if (openZoneId) setOpenZoneId(null);
+    },
+    onSelectLayer: (n) => setLayer(LAYERS_BY_NUMBER[n]),
+    onShowHelp: () => setHelpOpen(true),
+  });
+
+  // ─── Persist last-session memory whenever a tracked surface changes ──
+  useEffect(() => {
+    updateSession({
+      layer,
+      selectedIssueId: openZoneId,
+      openDrawer,
+    });
+  }, [layer, openZoneId, openDrawer, updateSession]);
+
+  // ─── Restore layer + drawer once on mount (only if not already set by
+  //     deep-link / search-param). Issue id isn't restored because peakDay
+  //     scrubber jumps could surprise a returning user. ──────────────────
+  const didRestoreRef = useRef(false);
+  useEffect(() => {
+    if (didRestoreRef.current) return;
+    didRestoreRef.current = true;
+    if (snapshot.layer && snapshot.layer !== layer) {
+      setLayer(snapshot.layer);
+    }
+    // openDrawer was set from search params, only restore if no search-param hint.
+    if (!initialDrawerParam && snapshot.openDrawer) {
+      setOpenDrawer(snapshot.openDrawer);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="min-h-screen bg-paper text-ink flex">
       <LeftRail
@@ -341,10 +432,14 @@ function Home() {
           className="mx-auto px-12 lg:px-16 py-10 xl:py-14"
           style={{ maxWidth: "var(--content-max)" }}
         >
-          <PromptBar
-            onChipSelect={onChipSelect}
-            onSubmit={onPromptSubmit}
-          />
+          <div data-tour="prompt">
+            <PromptBar
+              onChipSelect={onChipSelect}
+              onSubmit={onPromptSubmit}
+              inputRef={promptInputRef}
+              inlineHint={inlinePromptHint}
+            />
+          </div>
 
           {/* Connect-your-design-system row — sits above the page tabs as
               its own right-aligned row. Tried squeezing it onto the tabs
@@ -354,22 +449,18 @@ function Home() {
               also gives the "this is a tool meant to connect to real
               systems" signal more visual weight. */}
           <div className="mt-10 flex justify-end">
-            <ConnectPill
-              onClick={() =>
-                setToast(
-                  "Pulse will sync with your Figma library and production codebase. Coming soon.",
-                )
-              }
-            />
+            <ConnectPill onClick={() => setConnectOpen(true)} />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
             <PageTabs active={activePage} onChange={setActivePage} />
-            <LayerToggle value={layer} onChange={setLayer} />
+            <div data-tour="layers">
+              <LayerToggle value={layer} onChange={setLayer} />
+            </div>
           </div>
 
           <div className="mt-6 side-grid">
-            <div>
+            <div data-tour="canvas">
               <Canvas
                 canvasRef={canvasRef}
                 activePage={activePage}
@@ -387,12 +478,14 @@ function Home() {
                 layer={layer}
                 reducedMotion={reducedMotion}
               />
-              <Scrubber
-                value={currentTime}
-                onChange={setCurrentTime}
-                onDragStart={onScrubStart}
-                onDragEnd={onScrubEnd}
-              />
+              <div data-tour="scrubber">
+                <Scrubber
+                  value={currentTime}
+                  onChange={setCurrentTime}
+                  onDragStart={onScrubStart}
+                  onDragEnd={onScrubEnd}
+                />
+              </div>
             </div>
 
             <FrictionPanel activePage={activePage} issues={topFriction} />
@@ -436,6 +529,21 @@ function Home() {
         reducedMotion={reducedMotion}
       />
 
+      <ConnectDrawer
+        open={connectOpen}
+        onClose={() => setConnectOpen(false)}
+        reducedMotion={reducedMotion}
+        onConnected={(id) =>
+          setToast(`Connected to ${id.replace(/-/g, " ")}.`)
+        }
+      />
+
+      <KeyboardHelpOverlay open={helpOpen} onOpenChange={setHelpOpen} />
+
+      <KeyboardHintPill onClick={() => setHelpOpen(true)} />
+
+      <TourOverlay />
+
       <Toast message={toast} onDismiss={() => setToast(null)} />
     </div>
   );
@@ -450,9 +558,13 @@ function Home() {
 function PromptBar({
   onChipSelect,
   onSubmit,
+  inputRef,
+  inlineHint,
 }: {
   onChipSelect: (label: string, el: HTMLButtonElement) => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  inlineHint?: string | null;
 }) {
   const [value, setValue] = useState("");
   const hasContent = value.trim().length > 0;
@@ -490,6 +602,7 @@ function PromptBar({
           <div className="flex items-center gap-3">
             <input
               id="ask-pulse-input"
+              ref={inputRef}
               type="text"
               name="q"
               aria-label="Ask Pulse"
@@ -548,6 +661,21 @@ function PromptBar({
             />
           ))}
         </div>
+        {inlineHint && (
+          <p
+            role="status"
+            style={{
+              marginTop: 10,
+              fontSize: 12,
+              color: "var(--graphite)",
+              fontFamily: "var(--font-geist), sans-serif",
+              lineHeight: 1.45,
+              animation: "paper-rise 240ms var(--ease-base)",
+            }}
+          >
+            {inlineHint}
+          </p>
+        )}
       </div>
 
       <style jsx>{`
