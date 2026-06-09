@@ -21,6 +21,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, Layers, FileText, ScanLine } from "lucide-react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export type DrawerId = "components" | "brief" | null;
 export type RailRoute = "dashboard" | "scan";
@@ -179,6 +180,9 @@ export function LeftRail({ activeRoute, openDrawer = null, onOpenDrawer }: Props
           );
         })}
       </nav>
+      <div style={{ marginTop: "auto", padding: "16px 0 16px" }}>
+        <ThemeToggle />
+      </div>
     </aside>
   );
 }

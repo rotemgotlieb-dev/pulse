@@ -241,3 +241,67 @@ body {
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Dark theme — applied when <html data-theme="dark">. Homegrown override of
+   the same tokens (no next-themes). The accent stays the same so brand
+   identity holds across themes; surfaces invert; ink → cream paper; warm
+   grays compress to deep grays. Friction/severity palettes are semantic
+   and intentionally do NOT re-theme (per spec lock M3).
+   ───────────────────────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --paper:         #14141A;
+  --cream:         #1C1C24;
+  --warm-gray-50:  #24242E;
+  --warm-gray-100: #2F2F3B;
+
+  --ink:      #F0EFE9;
+  --graphite: #B6B6C2;
+  --slate:    #8888A0;
+
+  /* Warm shadow stays warm; deepen alpha so it reads against dark surfaces */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-float: 0 4px 12px rgba(0, 0, 0, 0.32), 0 16px 48px rgba(0, 0, 0, 0.46);
+
+  /* Shadcn compat layer re-evaluates against the inverted surfaces above */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--cream);
+  --card-foreground: var(--ink);
+  --popover: var(--cream);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--warm-gray-50);
+  --secondary-foreground: var(--ink);
+  --muted: var(--warm-gray-50);
+  --muted-foreground: var(--graphite);
+  --accent-foreground: var(--ink);
+  --destructive: var(--sev-critical);
+  --destructive-foreground: var(--paper);
+  --border: var(--warm-gray-100);
+  --input: var(--warm-gray-100);
+  --ring: var(--accent);
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--paper);
+  --sidebar-accent: var(--cream);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--warm-gray-50);
+  --sidebar-ring: var(--accent);
+}
+
+/* 280 ms theme-transition class. Applied to <html> by ThemeToggle for one
+   tick during the flip so background-color, color, and border-color slide
+   across the cascade instead of jumping (spec lock M3, dark mode flicker). */
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition:
+    background-color 280ms var(--ease-base),
+    color 280ms var(--ease-base),
+    border-color 280ms var(--ease-base),
+    fill 280ms var(--ease-base),
+    stroke 280ms var(--ease-base) !important;
+}

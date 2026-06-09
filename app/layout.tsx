@@ -34,8 +34,23 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="light"
       className={`${geist.variable} ${geistMono.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        {/*
+          Pre-hydration theme application. Reads pulse_theme from
+          localStorage and stamps data-theme on <html> before React
+          hydrates so the first paint matches the user's last choice
+          (no flash of wrong theme on reload). Homegrown per the
+          preserve-homegrown-systems rule (no next-themes).
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('pulse_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="paper-rise">{children}</body>
     </html>
   );
