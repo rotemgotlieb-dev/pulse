@@ -164,3 +164,80 @@ body {
     display: block;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   shadcn primitive compatibility layer
+   Maps shadcn's expected token names onto Pulse's existing palette so the
+   shadcn primitives (Dialog, Tabs, RadioGroup, Tooltip, Slider, Sheet,
+   DropdownMenu) render with Pulse identity instead of shadcn defaults.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Surfaces */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--cream);
+  --card-foreground: var(--ink);
+  --popover: var(--cream);
+  --popover-foreground: var(--ink);
+
+  /* Primary action surface (used by buttons, active tabs) */
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+
+  /* Secondary / muted surfaces */
+  --secondary: var(--warm-gray-50);
+  --secondary-foreground: var(--ink);
+  --muted: var(--warm-gray-50);
+  --muted-foreground: var(--graphite);
+
+  /* Accent — Pulse signature */
+  --accent-foreground: var(--paper);
+
+  /* Destructive (uses Pulse severity-critical) */
+  --destructive: var(--sev-critical);
+  --destructive-foreground: var(--paper);
+
+  /* Borders + focus rings */
+  --border: var(--warm-gray-100);
+  --input: var(--warm-gray-100);
+  --ring: var(--accent);
+
+  /* Sidebar tokens (Pulse left rail surface) */
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--paper);
+  --sidebar-accent: var(--cream);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--warm-gray-50);
+  --sidebar-ring: var(--accent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}

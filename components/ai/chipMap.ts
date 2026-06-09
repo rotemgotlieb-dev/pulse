@@ -18,8 +18,8 @@ export const CHIP_MAP: Record<string, ChipAction> = {
   "Show me the fix for the date picker": { kind: "toast", message: "Coming soon" },
 };
 
-/** Free-text submission also deferred. */
-export const FREE_TEXT_FALLBACK: ChipAction = {
-  kind: "toast",
+/** Free-text submission also deferred. Replaced in Chunk 2 (inline hint, no auto-routing). */
+export const FREE_TEXT_FALLBACK = {
+  kind: "toast" as const,
   message: "Coming soon",
 };

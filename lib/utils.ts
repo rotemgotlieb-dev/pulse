@@ -1,7 +1,14 @@
-import clsx, { ClassValue } from "clsx";
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
+/**
+ * Compose className strings with clsx + dedupe conflicting Tailwind classes
+ * via tailwind-merge. The Tailwind-merge upgrade comes from the shadcn
+ * stack landed in F1; the rest of this file is preserved from the
+ * pre-shadcn Pulse helpers.
+ */
 export function cn(...inputs: ClassValue[]) {
-  return clsx(inputs);
+  return twMerge(clsx(inputs));
 }
 
 export function formatNumber(n: number): string {

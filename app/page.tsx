@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -61,7 +62,17 @@ function formatUsers(n: number): string {
   return n.toString();
 }
 
-export default function Home() {
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={<div className="min-h-screen bg-paper text-ink" aria-hidden />}
+    >
+      <Home />
+    </Suspense>
+  );
+}
+
+function Home() {
   const [activePage, setActivePage] = useState<Page>("Task Board");
   // Time scrubber state — hours ago. 0 = now, 168 = 7 days ago.
   const [currentTime, setCurrentTime] = useState(0);
