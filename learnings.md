@@ -1025,3 +1025,118 @@ Captured **17 stills + 7 hero videos** at 1600×1000 viewport, deviceScaleFactor
 - pulse/learnings.md (this entry)
 
 ---
+
+## Session 2026-05-29 — Design-review feedback: hover-arrow + text overlap pattern, blank-state mockup signal
+
+### What was attempted
+- Mid-design-review feedback round on the home page mockup proposed for the upcoming revamp. Rotem reviewed a CSS mockup of the new home (Today's priority strip + secondary prompt + page tabs with severity + 4 distinct layer previews + clickable friction-zone cards + scrubber promotion + what-changed-this-week panel).
+- Three direct redlines surfaced: (1) hover-arrow overlaps the title text on the first friction-zone card, (2) the canvas columns read as blank/abstract because they were just labeled headers with empty boxes, (3) a first-visit guided tour overlay is wanted for the actual product.
+
+### What worked
+- Visual mockup format (Visual Companion side-by-side) let Rotem catch a specific UI bug (the hover-arrow overlap) that would have shipped silently if we had only discussed the design in prose. The lesson here is that mockups expose bugs that text descriptions hide; ship them when the design includes hover/state-change behavior.
+- The "Today's priority" insight strip and the layered-lens-with-distinct-previews moves passed review on first show.
+- Friction zone cards as clickable rows + hover arrow + trend delta read as the right pattern; the issue was only the overlap.
+
+### What broke / what to remember
+- **Hover-arrow on list cards must not overlap title text at any text length.** When a card's title can wrap to 2-3 lines and the title fills 100% of the card's width, an absolute-positioned right-side hover arrow at `top:50%` lands directly on the text. The user sees a chevron sitting on top of words. Looks broken even when "working."
+- **Mockup blank-state signal.** Empty boxes labeled only with a header read as "this section is unfinished" — Rotem said the canvas "looks blank at first glance." For mockups intended to communicate a real product feel, fill in realistic mock content (real-looking task names, real metric values, real component names from the dataset) so the eye reads "this is the polish target" rather than "this is a placeholder."
+
+### Lessons for next session
+
+**STANDING UI RULE — hover-arrow + text overlap prevention on clickable list cards:**
+
+When a card has both (a) wrap-able title text and (b) an absolute-positioned right-side hover arrow / chevron / icon, always reserve dedicated right-side space. The four working patterns, ranked:
+
+1. **Reserve right padding on the card itself** (recommended default). Add `padding-right: 32px` (or the arrow's width + 12-16px breathing room) to the CARD container. Title and meta text natively wrap before reaching the arrow zone. Works at every title length and every viewport. Simplest, most predictable. Apply to all friction-zone-style cards, every list-card with right-action affordance.
+
+2. **Position arrow in the gutter / outside the card.** Set the arrow `position:absolute; right:-12px;` and give the card `margin-right:24px`. Arrow lives outside the card edge in the gutter between cards or columns. Works when the layout has horizontal breathing room to spend; doesn't if cards are flush.
+
+3. **Slide-in arrow with content shift on hover.** Arrow lives outside the card normally; on hover, both arrow slides in AND title text shifts left by the arrow's width via `padding-right` transition. Smoother feel but requires a CSS transition on padding/transform. Only worth it when interactivity is itself a design feature; for boring lists, option 1 is cleaner.
+
+4. **Bottom-right corner placement.** Put the arrow at `bottom:8px; right:8px;` instead of mid-right. Title can use full width because the arrow lives below it. Works when card has a footer row (timestamps, meta); awkward when card has no natural bottom anchor.
+
+**ANTI-PATTERN:** absolute-positioned arrow at `top:50%` over a `padding:10px` card with no right reservation. Looks fine when the title fits one short line; breaks the moment the title wraps to 2+ lines or the card narrows. This is exactly what shipped in the v1 mockup. Don't repeat.
+
+**STANDING DESIGN-MOCKUP RULE — fill the wireframe:**
+
+When a mockup is presented for design approval, do not show empty boxes labeled only with section headers. Even rough wireframe content (real task names, real metric numbers, real component names sourced from the project's actual mock dataset) is mandatory. The reviewer reads "empty box" as "this part isn't finished" — they cannot evaluate composition, density, hierarchy, or polish from a blank rectangle. Mock content cost is minimal; review-quality cost of blank mocks is huge. Apply at every mockup iteration.
+
+**FIRST-VISIT TUTORIAL OVERLAY — confirmed product feature:**
+
+The product needs a first-login guided tour overlay that introduces the crucial components (Today's priority strip, prompt, page tabs with severity, layer toggle, scrubber, friction zones, what-changed panel). 3-4 steps, dismissible per step, persisted to localStorage so it never re-shows after dismiss. Standard product-tour pattern (think Linear, Stripe Dashboard, Figma onboarding). Bake into the design spec.
+
+### Files modified
+- `pulse/learnings.md` (this entry)
+
+## Session 2026-05-29 (entry 2) — Tour-overlay alignment: spotlight must be DOM-anchored to the target, never hardcoded coords
+
+### What was attempted
+- Built a first-visit tour mockup with a spotlight (orange ring + dim everywhere else via 9999px box-shadow) and tooltip floating below.
+- v3 used hardcoded pixel positions: `tour-spotlight { top:48px; left:74px; right:24px; height:62px; }`. These were the result of mentally adding up the `.pulse-main` padding + `.priority` strip's expected top position.
+
+### What broke
+- The hand-computed coordinates drifted ~10 pixels from the actual rendered position of the priority strip. The spotlight cropped the strip's text on one side. The bug was invisible during code-writing and immediately visible to the reviewer on the screen.
+- Root cause: the spotlight was positioned **relative to a non-anchor ancestor** (`.pulse-main`), with its rectangle hand-typed as if no other CSS could affect it. Padding changes, content reflow, font metrics, browser zoom, even a single sibling margin adjustment in some unrelated component would have shifted the priority strip without shifting the spotlight, breaking the alignment silently.
+
+### Lessons for next session
+
+**STANDING UI RULE — overlays, spotlights, callouts, and popovers must be DOM-anchored to the target element, never hand-positioned with absolute pixel coordinates.**
+
+When the spec says "this overlay attaches to that element," the implementation must respect that relationship through DOM structure (mockups) or refs + measurement (production), not through a pixel guess.
+
+1. **Static mockups (HTML/CSS only).** Wrap the target and the overlay in a single shared `position:relative` parent, OR make the overlay a direct child of the target itself if the target is `position:relative`. Use `position:absolute; inset:-Xpx;` to trace the target's outer bounds (negative inset extends the spotlight ring beyond the target). Tooltip below: `position:absolute; top: calc(100% + Ypx); left: 0;`. Tooltip above: `bottom: calc(100% + Ypx);`. The overlay now follows the target through every layout change, zero math required.
+
+2. **React / Next.js production.** Use a `useRef()` on the target, pass the ref to the overlay component, read `targetRef.current.getBoundingClientRect()` on mount and on every resize. Wrap in `ResizeObserver` to update when the target's box changes (font load, content change, CSS variable change, etc.). For complex anchoring (auto-placement, viewport collision, arrow positioning), reach for `@floating-ui/react` — it's a hardened library that handles edge cases hand-rolled code misses.
+
+3. **The contract is "anchored," not "near."** "Looks lined up at 1440 wide" is not anchored. Anchored means: when the target moves for any reason (viewport resize, breakpoint shift, dark-mode font swap, A/B test changes content length, browser zoom 90→110%), the overlay tracks it without code changes. If any of those scenarios breaks alignment, the implementation is wrong, not the spec.
+
+4. **Why this matters for Pulse specifically.** The first-visit tour will spotlight 4 different targets in sequence (Today's priority → page tabs → layer toggle → friction zones). Each target lives at a different position. Each has different intrinsic size depending on content. The site supports light/dark, responsive breakpoints, and varying issue counts that affect the priority strip's wrap behavior. Hardcoded coordinates would break on at least 6 documented dimensions. Ref-based anchoring is the only correct pattern.
+
+5. **Production implementation note for the Pulse tour:** the four target elements get `data-tour-target="priority" | "tabs" | "layers" | "friction"` attributes. The TourOverlay component queries `document.querySelector('[data-tour-target="X"]')` per step, reads its bounding rect, positions the spotlight + tooltip. ResizeObserver wired on each target updates the rect on layout shift. On step change, the spotlight CSS transitions from old rect to new rect (the dim shadow stays continuous; only the cutout moves). 300ms cubic-bezier(0.32, 0.72, 0, 1) per the existing motion system.
+
+**ANTI-PATTERN — what v3 did wrong (do not repeat):**
+- Spotlight + tooltip placed as siblings of the target, in the same parent, with hand-typed `top: 48px; left: 74px; right: 24px; height: 62px;`. The author looked at the rendered position in their head, did the math by counting padding + margins, and froze the result in CSS. Any change anywhere on the page invalidates the coordinates. The bug is silent until reviewed.
+
+**ANCILLARY RULE — review-quality for mockups with overlays:** any mockup that includes an overlay attaching to a specific element should be visually verified by re-rendering and checking that the overlay perfectly traces the target. If a reviewer can see the misalignment without a ruler, the implementation is wrong. Hand-computed coords are the single biggest source of "looks close, isn't right" bugs on overlay-heavy interfaces.
+
+### Files modified
+- `pulse/learnings.md` (this entry)
+
+## Session 2026-05-29 (entry 3) — Design-thinking standing rules for product revamps
+
+Consolidated principles surfaced during the Pulse home-page design phase. Apply on every product surface design from now on.
+
+### Lessons for next session — design-thinking standing rules
+
+**1 · Define the 3-second JTBD before any UI.** For an intelligence / analytics / monitoring product, the user has one question on landing: "what should I do right now?" The default home view must answer that question, opinionatedly, in 3 seconds, before the user touches anything. Don't open with a prompt or a search bar — those tools answer "what *might* I want to know," which is a different (and slower) interaction. Pulse's "Today's priority" strip is the canonical example: a pre-computed, evidence-cited, one-issue answer at the top of the page, on first paint, before any user action.
+
+**2 · Show the answer first, let the user explore second.** Visual hierarchy: insight strip (the answer) → free-text prompt (open exploration) → tabs / filters (constrained exploration) → drilldown (deep work). When this order inverts (prompt first, insights buried), the product becomes a tool for *poking around* instead of a tool for *being told*. The former requires effort; the latter delivers value before effort. Choose delivered-value as the default.
+
+**3 · Every navigable label carries severity signal.** When the product's job is to surface what's broken, every list, tab, drawer item, and search result must carry an at-a-glance severity indicator (color dot, count badge, trend arrow). Generic labels like "Task Board / Onboarding / Settings" become "Task Board (3 critical) / Onboarding (3 high) / Settings (2 medium)" via dots + counts. The eye finds the fire in 200ms instead of reading every label.
+
+**4 · Layered / multi-mode views must be visually categorically distinct.** If a toggle promises "different lens reveals different signal" (Friction / Rage Clicks / Dead Clicks / Attention), each lens must render *categorically* different visuals — not just different palettes on the same blob. Friction = thermal bloom. Rage = sharp point-spikes with red rings. Dead = grayscale voids with hatching. Attention = horizontal gaze trail. If they all look the same, the toggle is fake and trust collapses.
+
+**5 · "Coming soon" toasts on stub features are not acceptable for a portfolio product.** Every interactive affordance must either (a) produce a real (or convincingly mocked) response, or (b) not exist. Toasts saying "feature coming soon" are worse than removing the affordance entirely — they invite interaction and reward it with a wall. Audit every button, link, and form field; either wire it or kill it.
+
+**6 · Keyboard shortcuts are a power-tool signal.** For analytics / monitoring / observability products targeting professionals, keyboard shortcuts (e.g. `/` to focus prompt, `J/K` for next/prev, `1-4` for layer switch, `Esc` to dismiss, `?` for help overlay) are table stakes. They cost ~half a day to implement and lift the perceived product caliber by a full tier. An ambient hint bar (bottom-right pill showing key shortcuts) teaches them without overwhelming on first visit.
+
+**7 · Mobile must be a deliberate decision, not a side effect.** "Responsive" without intent is broken-desktop-on-mobile. The choices are: (a) gate to desktop with a polished landing page (acceptable for analyst-grade tools where the JTBD genuinely requires a large canvas), or (b) build a separate mobile-first lite view focused on a single high-value action (glance at today's priority + tap to deep-dive). Neither is wrong. Both ship. *Accidental responsive* is wrong.
+
+**8 · Honest interactivity: never look interactive if you're not.** Input fields that don't capture text but have realistic placeholders rotating through plausible values are worse than no input. They train the user to expect interactivity and then break the contract. If the input is a marketing prop, render it as a labeled illustration, not an input. If it's real, capture the text and use it downstream (echo it in stage copy, in result content, anywhere).
+
+**9 · First-visit guided tour is a standard product affordance.** Reference: Linear, Stripe Dashboard, Figma, Notion. Pattern: dim the page, spotlight the element being taught, tooltip floats next to it with title + body + dot row + Skip / Next. 3-5 steps max. Dismissible per step. Persisted to localStorage so it never re-shows after dismiss or completion. Anchored to real DOM elements (see Session 2026-05-29 entry 2 for the DOM-anchoring rule).
+
+**10 · Disconnect routes break user trust.** A button labeled "View full report →" must route to *a report*, not to the same page the user is already on. A CTA "Show me the fix" must show the fix (or open the diagnosis card containing the fix), not toast "coming soon." Every label is a contract with the user. Verify the route's destination matches the label's promise; mismatches feel "broken" even when technically working.
+
+**11 · Mockup-driven design review catches UI bugs prose misses.** Text-only design discussions (even detailed ones) hide bugs that visual mockups expose instantly — overlap with text, alignment drift, density problems, contrast issues. Ship mockups (HTML/CSS in a Visual Companion or in Figma) for any design that includes positioning, layout, hover/state changes, or density-sensitive content. Iterate the mockup until it lines up; only then write the implementation spec.
+
+**12 · Realistic mock content in every mockup.** Empty boxes labeled with section headers read as "this part isn't finished." Mockups must use real-looking task names, real-looking dates, real-looking metrics — sourced from the project's actual mock dataset when possible. The cost of mock content is minimal; the cost of "is this a placeholder?" review confusion is enormous.
+
+**13 · Mockup iteration cycle: expect 3-4 versions per surface.** The first version of a complex visual mockup will have at least one alignment or interaction bug invisible during construction and immediately visible to the reviewer. Plan for iteration: v1 captures the structure, v2 fixes the most obvious problems, v3 fixes the subtler ones, v4 lands clean. Don't write the production code until v4 (or whatever number lands clean) is approved.
+
+**14 · Anti-pattern: hardcoded pixel coordinates for any element that should track another element.** Spotlights, tooltips, callouts, popovers, follow-cursor labels — anything that visually "attaches" to another element — must be DOM-anchored or ref-anchored, never hand-positioned. See Session 2026-05-29 entry 2 for the full rule.
+
+**15 · Hover-arrow on clickable list cards: reserve right padding.** The card must reserve `padding-right: 32-36px` so wrapping title text never reaches the arrow zone. See Session 2026-05-29 entry 1 for the full rule + 4 patterns.
+
+### Files modified
+- `pulse/learnings.md` (this entry)
