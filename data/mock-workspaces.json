@@ -1,0 +1,23 @@
+[
+  {
+    "id": "acme-design-system",
+    "name": "Acme Design System",
+    "type": "figma",
+    "thumbnailColor": "#F07856",
+    "componentCount": 247
+  },
+  {
+    "id": "mobile-app-library",
+    "name": "Mobile App Library",
+    "type": "figma",
+    "thumbnailColor": "#6FCFBF",
+    "componentCount": 89
+  },
+  {
+    "id": "marketing-ui",
+    "name": "Marketing UI",
+    "type": "figma",
+    "thumbnailColor": "#5B8CFF",
+    "componentCount": 41
+  }
+]

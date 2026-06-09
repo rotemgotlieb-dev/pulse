@@ -146,6 +146,9 @@
       "affectedSessions": "14.8k → 3.1k",
       "topSegment": "Mobile 64% → 18%",
       "recentSpike": "+12% → −71%"
+    },
+    "fix": {
+      "tier": "rich"
     }
   },
   {
@@ -479,7 +482,10 @@
         "outcome": "succeeded-after-n-tries",
         "attemptCount": 4
       }
-    ]
+    ],
+    "fix": {
+      "tier": "rich"
+    }
   },
   {
     "id": "ISS-003",
@@ -620,7 +626,15 @@
         "linesRemoved": 0,
         "affectedInstances": 184
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+15% → -8%",
+      "affectedSessions": "48",
+      "topSegment": "First-time 67%"
+    }
   },
   {
     "id": "ISS-004",
@@ -762,7 +776,15 @@
         "linesRemoved": 0,
         "affectedInstances": 24
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+3% → -2%",
+      "affectedSessions": "34",
+      "topSegment": "Power user 58%"
+    }
   },
   {
     "id": "ISS-005",
@@ -906,7 +928,15 @@
         "linesRemoved": 0,
         "affectedInstances": 89
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+5% → -3%",
+      "affectedSessions": "58",
+      "topSegment": "Mobile 73%"
+    }
   },
   {
     "id": "ISS-006",
@@ -1046,7 +1076,15 @@
         "linesRemoved": 0,
         "affectedInstances": 12
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "-2% → +1%",
+      "affectedSessions": "41",
+      "topSegment": "Returning 81%"
+    }
   },
   {
     "id": "ISS-007",
@@ -1188,7 +1226,15 @@
         "linesRemoved": 0,
         "affectedInstances": 412
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+6% → -3%",
+      "affectedSessions": "46",
+      "topSegment": "Touch 62%"
+    }
   },
   {
     "id": "ISS-008",
@@ -1330,7 +1376,15 @@
         "linesRemoved": 0,
         "affectedInstances": 92
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+4% → -2%",
+      "affectedSessions": "27",
+      "topSegment": "Power user 84%"
+    }
   },
   {
     "id": "ISS-009",
@@ -1471,7 +1525,15 @@
         "linesRemoved": 0,
         "affectedInstances": 318
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+1% → -1%",
+      "affectedSessions": "13",
+      "topSegment": "Keyboard 100%"
+    }
   },
   {
     "id": "ISS-010",
@@ -1618,6 +1680,9 @@
       "affectedSessions": "3.7k → 0.9k",
       "topSegment": "CVD 92% → 28%",
       "recentSpike": "+2% → −62%"
+    },
+    "fix": {
+      "tier": "rich"
     }
   },
   {
@@ -1763,6 +1828,9 @@
       "affectedSessions": "5.0k → 0.6k",
       "topSegment": "Customizers 47% → 8%",
       "recentSpike": "−1% → −89%"
+    },
+    "fix": {
+      "tier": "rich"
     }
   },
   {
@@ -1905,7 +1973,15 @@
         "linesRemoved": 0,
         "affectedInstances": 18
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "Steady",
+      "affectedSessions": "10",
+      "topSegment": "Screen-rdr 100%"
+    }
   },
   {
     "id": "ISS-013",
@@ -2046,7 +2122,15 @@
         "linesRemoved": 0,
         "affectedInstances": 156
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+3% → -2%",
+      "affectedSessions": "17",
+      "topSegment": "Heavy use 78%"
+    }
   },
   {
     "id": "ISS-014",
@@ -2188,7 +2272,15 @@
         "linesRemoved": 0,
         "affectedInstances": 2840
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+1% → -1%",
+      "affectedSessions": "21",
+      "topSegment": "CVD 8%"
+    }
   },
   {
     "id": "ISS-015",
@@ -2329,7 +2421,15 @@
         "linesRemoved": 0,
         "affectedInstances": 67
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "+2% → -1%",
+      "affectedSessions": "16",
+      "topSegment": "Sub-page 91%"
+    }
   },
   {
     "id": "ISS-016",
@@ -2470,7 +2570,15 @@
         "linesRemoved": 0,
         "affectedInstances": 8
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "-1% → +1%",
+      "affectedSessions": "7",
+      "topSegment": "First-run 64%"
+    }
   },
   {
     "id": "ISS-018",
@@ -2607,6 +2715,14 @@
         "linesRemoved": 0,
         "affectedInstances": 84
       }
-    ]
+    ],
+    "fix": {
+      "tier": "simple"
+    },
+    "projectedEvidence": {
+      "recentSpike": "-3% → +2%",
+      "affectedSessions": "3",
+      "topSegment": "New 100%"
+    }
   }
 ]

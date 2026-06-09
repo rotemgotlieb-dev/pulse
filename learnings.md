@@ -1140,3 +1140,55 @@ Consolidated principles surfaced during the Pulse home-page design phase. Apply 
 
 ### Files modified
 - `pulse/learnings.md` (this entry)
+
+## Session 2026-06-09 — Standing rule amendment: preserve working homegrown systems
+
+### Trigger
+Mid-build directive from Rotem (2026-06-09 build session): "if there are
+instances where we reinvented the wheel, it's fine. We don't need to undo
+anything. We already did, in fact, it's good. We built our own systems. But
+moving forward, that's something we should think about."
+
+### Standing rule
+
+**When a working homegrown system exists, do NOT migrate it to an
+equivalent library just because the library is 'battle-tested.' Libraries
+are for NEW functionality, not retrofits of working code. Migration risk +
+scope creep outweigh library quality wins for systems that already work.**
+
+### What this overrides
+
+Earlier Session 2026-05-29 entries 3 standing rule #5 said "Coming soon
+toasts are not acceptable for portfolio-grade products" — that still
+applies. And entry 3's general guidance "use battle-tested libraries for
+NEW work" still applies. This amendment **resolves the implicit tension**
+when an existing system AND a library both could fulfill a need:
+prefer the existing system if it works.
+
+### Concrete applications (Pulse v2 spec amendment, 2026-05-29)
+
+The spec dropped 2 library installs after this rule was established:
+
+| System | Original spec | Amended spec |
+|---|---|---|
+| `components/ui/Toast.tsx` | Replace with `sonner` | Keep; new toasts use existing `setToast(message)` |
+| `components/drawers/Drawer.tsx` | Refactor to wrap shadcn `Sheet` | Keep as-is; ConnectDrawer reuses without refactor |
+| Theme inline pre-hydration `<script>` | Replace with `next-themes` `<ThemeProvider>` | Keep; ThemeToggle wires to existing `data-theme` + localStorage pattern |
+| Inline `useReducedMotion` (existing consumers) | Migrate all consumers to a lib hook | Existing consumers keep prop-drilling per spec lock B7; only new components consume from `lib/useReducedMotion.ts` |
+
+### Net library install count
+
+After this amendment, F1 installs 4 npm deps + 7 shadcn primitives (not
+the original 5 + 8). Verified clean in F1.1 build.
+
+### Future-proof reframing
+
+The complement of this rule: when a homegrown system has a real defect that
+the library would fix (missing accessibility semantics, broken keyboard
+nav, no reduced-motion path, etc.), the calculus flips. Migration becomes
+worth the cost when the existing system is genuinely incomplete, not just
+"old."
+
+### Files modified
+
+- `pulse/learnings.md` (this entry)

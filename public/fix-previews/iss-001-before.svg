@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" width="88" height="88" role="img" aria-label="iss-001 before preview">
+  <rect width="88" height="88" rx="6" fill="#FFFDF8" stroke="#DDD9CE"/>
+  <circle cx="44" cy="40" r="20" fill="#F07856" opacity="0.45"/>
+  <rect x="20" y="60" width="48" height="3" rx="1.5" fill="#F07856" opacity="0.35"/>
+  <text x="44" y="78" font-family="ui-monospace,monospace" font-size="7" fill="#5B5B66" text-anchor="middle" letter-spacing="0.3">before</text>
+</svg>

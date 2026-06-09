@@ -1,0 +1,95 @@
+{
+  "ISS-001": {
+    "loadingStatusText": "Pulse AI is reading 112 SubmitButton component instances...",
+    "typedDiffChunks": [
+      "  .submit-button[disabled] {\n",
+      "-   opacity: 0.95;\n",
+      "+   opacity: 0.45;\n",
+      "+   cursor: not-allowed;\n",
+      "  }\n"
+    ],
+    "impactDelta": "-71%",
+    "sparklinePoints": [80, 75, 70, 60, 45, 30, 22],
+    "ticketIdPrefix": "EXP-",
+    "ticketIdSeed": 184,
+    "morph": {
+      "beforeSubstrate": "canvas-state-ref",
+      "afterSubstrate": "canvas-state-ref"
+    },
+    "mobileThumbnails": {
+      "before": "/fix-previews/iss-001-before.svg",
+      "after": "/fix-previews/iss-001-after.svg"
+    },
+    "pushToastSuffix": "SubmitButton disabled-state contrast fix."
+  },
+  "ISS-002": {
+    "loadingStatusText": "Pulse AI is reading 247 KanbanColumn component instances...",
+    "typedDiffChunks": [
+      "  .kanban-column-gutter {\n",
+      "    width: 4px;\n",
+      "+   padding-inline: 10px; /* invisible 24px hit target */\n",
+      "+   margin-inline: -10px; /* preserves visual layout */\n",
+      "    cursor: col-resize;\n",
+      "  }\n"
+    ],
+    "impactDelta": "-84%",
+    "sparklinePoints": [40, 50, 60, 75, 85, 92, 95],
+    "ticketIdPrefix": "EXP-",
+    "ticketIdSeed": 247,
+    "morph": {
+      "beforeSubstrate": "canvas-state-ref",
+      "afterSubstrate": "canvas-state-ref"
+    },
+    "mobileThumbnails": {
+      "before": "/fix-previews/iss-002-before.svg",
+      "after": "/fix-previews/iss-002-after.svg"
+    },
+    "pushToastSuffix": "KanbanColumn drag-target fix."
+  },
+  "ISS-010": {
+    "loadingStatusText": "Pulse AI is reading 18 ToggleSwitch component instances...",
+    "typedDiffChunks": [
+      "  .toggle-switch__label {\n",
+      "-   margin-left: 6px;\n",
+      "+   margin-left: 12px;\n",
+      "+   min-width: 88px;\n",
+      "  }\n"
+    ],
+    "impactDelta": "-58%",
+    "sparklinePoints": [70, 68, 65, 55, 42, 35, 30],
+    "ticketIdPrefix": "EXP-",
+    "ticketIdSeed": 92,
+    "morph": {
+      "beforeSubstrate": "canvas-state-ref",
+      "afterSubstrate": "canvas-state-ref"
+    },
+    "mobileThumbnails": {
+      "before": "/fix-previews/iss-010-before.svg",
+      "after": "/fix-previews/iss-010-after.svg"
+    },
+    "pushToastSuffix": "ToggleSwitch label clearance fix."
+  },
+  "ISS-011": {
+    "loadingStatusText": "Pulse AI is reading 195 WidgetGrid component instances...",
+    "typedDiffChunks": [
+      "  .widget-grid__cell {\n",
+      "-   gap: 4px;\n",
+      "+   gap: 12px;\n",
+      "+   min-height: 44px;\n",
+      "  }\n"
+    ],
+    "impactDelta": "-63%",
+    "sparklinePoints": [85, 80, 72, 60, 48, 38, 32],
+    "ticketIdPrefix": "EXP-",
+    "ticketIdSeed": 311,
+    "morph": {
+      "beforeSubstrate": "canvas-state-ref",
+      "afterSubstrate": "canvas-state-ref"
+    },
+    "mobileThumbnails": {
+      "before": "/fix-previews/iss-011-before.svg",
+      "after": "/fix-previews/iss-011-after.svg"
+    },
+    "pushToastSuffix": "WidgetGrid spacing fix."
+  }
+}
