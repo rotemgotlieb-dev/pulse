@@ -215,7 +215,7 @@ export function DeepDiveClient({
           {issue.sessionEvidence && issue.sessionEvidence.length > 0 && (
             <SessionEvidence
               sessions={issue.sessionEvidence}
-              totalSessions={issue.evidence?.affectedSessions ?? "—"}
+              totalSessions={issue.evidence?.affectedSessions ?? "n/a"}
               reducedMotion={reducedMotion}
             />
           )}

@@ -338,9 +338,68 @@ Hand the reviewed spec to user for sign-off before transitioning to writing-plan
 
 ---
 
-## Phase 10 · Implementation (upcoming)
+## Phase 10 · Implementation (in progress)
 
-Build phase. Multi-week effort. Workflow-driven per Ultracode (parallel agents implementing different surfaces). Phased gates F1 through F6 per the spec's Implementation Phases section. Pre-phase backups, planned-vs-implemented reports per phase, cache-bust discipline.
+**Started:** 2026-06-09. Executed per the [implementation plan](2026-05-29-pulse-v2-implementation-plan.md). TDD discipline per task: failing test → implement → passing test → commit. Build verified clean at each task boundary.
+
+### Chunk 1 · F1 Foundation Part A · CLOSED (2026-06-09)
+
+**Tag:** `F1-chunk-1-foundation-part-A` · **5 commits** · **41 tests passing in ~2s** · **build clean (`npm run build` exits 0)**
+
+| Task | Shipped | Detail |
+|---|---|---|
+| 1.1 Library install | ✅ | 7 shadcn primitives (dialog, tabs, radio-group, tooltip, slider, sheet, dropdown-menu) + 4 npm deps (react-hotkeys-hook, date-fns, shiki, @floating-ui/react). `sonner` and `next-themes` skipped per the homegrown-preservation amendment. |
+| 1.2 Vitest + RTL | ✅ | `@vitejs/plugin-react@5` chosen (v6 has a React 19 dispatcher bug — see learning below). |
+| 1.3 useReducedMotion | ✅ | Extracted from `app/page.tsx` inline to `lib/useReducedMotion.ts`. Existing prop-drilling consumers unchanged per spec lock B7. |
+| 1.4 PAGES constant | ✅ | Extracted to `lib/pages.ts` as the canonical source of truth. |
+| 1.5 parseRecentSpike | ✅ | `lib/parseRecentSpike.ts`. 8 tests covering chained-spike second-value semantics per lock M1 (so issues with `+50% → -10%` rank LOW and don't resurface). |
+| 1.6 topPriority | ✅ | `lib/topPriority.ts`. 7 tests including the null empty state per lock M19. |
+| 1.7 selectors | ✅ | `lib/selectors.ts`. Canonical `Issue` type with optional `fix.tier` + `projectedEvidence`. 7 tests covering `getPageSummary`, `getPagesSortedBySeverity`, `getWeeklyChanges`, `getWeeklyChangesInterleaved`. |
+| 1.8 4 utilities | ✅ | `lib/validateScanTarget.ts`, `lib/weekRange.ts` (via date-fns, middle-dot separator), `lib/useDebouncedValue.ts`, `lib/useViewportIsMobile.ts` (768 px default per lock #6). 10 tests across all four. |
+| 1.9 issues.json data shape | ✅ | 17 issues: 4 rich (ISS-001/002/010/011) + 13 simple with `projectedEvidence` authored via `_review/add-fix-tier-and-projected.mjs` (sign-flipped, magnitude-halved). |
+| 1.10 New data files | ✅ | `data/mock-workspaces.json` (3 Figma-style), `data/fix-previews.json` (4 rich-tier with full schema), `public/fix-previews/` (8 placeholder 88×88 SVG thumbnails). |
+| 1.11 Homegrown verify | ✅ | `components/ui/Toast.tsx` + `components/drawers/Drawer.tsx` confirmed intact. Theme inline pre-hydration script: not present (no dark mode existed pre-revamp); Chunk 2 Task 2.7 builds the theme system fresh as net-new work, not a preservation case. |
+
+### Pre-existing latent bugs surfaced during F1.1 build verification (and fixed)
+
+These were never blocking the dev server but failed `next build`'s strict mode. The team had likely never run a production build to completion before. F1.1 unblocked them so the F1+ build verification gate can run cleanly.
+
+1. **`ChipAction` discriminated union TS error in `components/ai/chipMap.ts`** — `FREE_TEXT_FALLBACK` was typed too widely as `ChipAction`, making `.message` access fail the strict TS check. Narrowed via `as const`. (This export is removed entirely in Chunk 2 Task 2.2.)
+2. **`useSearchParams()` missing Suspense in `app/page.tsx`** — Next.js 16's strict prerender mode requires a Suspense boundary. Mirrored the pattern `app/scan/page.tsx` already uses: top-level `HomePage` default-exports a `<Suspense fallback>` wrapper around the existing `Home` component.
+
+### Chunks 2-6 · upcoming
+
+Per the implementation plan. Chunk 2 in progress at time of writing this update.
+
+---
+
+## Phase 10 · Engineering learnings appended during build
+
+### React 19 + Vitest 4 + `@vitejs/plugin-react@6` incompatibility (F1.2)
+
+**Symptom:** every test that touches React (`renderHook`, `render`) throws `TypeError: Cannot read properties of null (reading 'useState')` traced through `node_modules/react/cjs/react.development.js:1263:33` (the `resolveDispatcher()` call).
+
+**Root cause:** `@vitejs/plugin-react@6` ships a JSX runtime resolution that ends up creating two `ReactSharedInternals` instances — react-dom-client sets the dispatcher on one, but the component being rendered reads from the other. Result: dispatcher is always `null` when hooks are called.
+
+**Resolution:** downgrade to `@vitejs/plugin-react@5`. The babel-based transform is slower for first compile (~120 s in this project on Apple Silicon) but resolves the dispatcher issue cleanly. Subsequent runs are <2 s.
+
+**Standing rule (added to learnings.md as part of this session):** for any new React 19 project that introduces Vitest, start at `@vitejs/plugin-react@5` until v6 stabilizes its React 19 handling. Verify with a sanity test that calls `useState` inside `renderHook` before building out the suite.
+
+### shadcn init overwrote Pulse signature tokens (F1.1)
+
+**Symptom:** `npx shadcn@latest init` replaced `app/globals.css`'s `--accent: #F07856` (Pulse signature hot orange) with a light gray, replaced `--font-sans: var(--font-geist)` with `var(--font-sans)`, and replaced `lib/utils.ts`'s Pulse helpers (`computeZoneRadius`, `getSeverityColor`, etc.) with a minimal `cn` helper.
+
+**Resolution:** backup-and-merge. Backed up `app/globals.css` before `init`, restored after, then appended a shadcn compatibility layer mapping `--background` / `--primary` / `--muted` / `--border` / `--ring` / etc. onto the existing Pulse palette. Restored `lib/utils.ts` from `git show HEAD:` and upgraded `cn` to use `twMerge` (the one improvement shadcn brought worth keeping).
+
+**Standing rule:** before running `shadcn init` on any existing codebase, snapshot `app/globals.css` AND `lib/utils.ts` (the two files shadcn unconditionally overwrites). After init, diff and selectively merge.
+
+### Two-React-copies failure modes are subtle and common
+
+This is the second time in this build that React module duplication caused silent dispatcher failures (once in shadcn init's lib/utils replacement and once in Vitest's plugin-react@6). Both surfaced as `useState is null` and required identifying that the React resolving for one component is a different module instance than the React that mounts it. The diagnostic pattern: when `useState` throws null, suspect duplicate React modules before suspecting your code.
+
+---
+
+## Phase 10 · Build phase chronicle (live)
 
 ---
 

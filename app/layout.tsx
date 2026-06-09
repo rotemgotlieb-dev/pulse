@@ -23,9 +23,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pulse — Living UX Observatory",
+  title: "Pulse · Living UX Observatory",
   description:
-    "A living friction observatory — a real-time heatmap that pulses across your product's UI, with AI diagnoses one hover away.",
+    "A living friction observatory: a real-time heatmap that pulses across your product's UI, with AI diagnoses one hover away.",
 };
 
 export default function RootLayout({

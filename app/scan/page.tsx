@@ -259,7 +259,7 @@ function Header() {
         }}
       >
         Drop in a Figma file or deployed URL. Pulse identifies friction zones,
-        accessibility issues, and design system drift — no instrumentation
+        accessibility issues, and design system drift. No instrumentation
         required.
       </p>
     </div>
@@ -645,7 +645,7 @@ function WhatYouGetCards() {
       <WhatCard
         Icon={FileText}
         title="Executive briefing"
-        body="Auto-generated weekly briefs translate friction into business metrics — engineering hours saved, accessibility risk reduced, retention impact projected. Forward to your VP of Design."
+        body="Auto-generated weekly briefs translate friction into business metrics: engineering hours saved, accessibility risk reduced, retention impact projected. Forward to your VP of Design."
       />
     </div>
   );
@@ -705,7 +705,7 @@ const HOW_IT_WORKS = [
     n: "01",
     title: "Drop a URL or Figma file",
     body:
-      "Pulse scans your interface in seconds — no SDK install, no instrumentation, no production access needed.",
+      "Pulse scans your interface in seconds. No SDK install, no instrumentation, no production access needed.",
   },
   {
     n: "02",

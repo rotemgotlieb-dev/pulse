@@ -34,7 +34,7 @@ export default async function IssueDeepDivePage({ params }: RouteParams) {
       severity: r.severity,
       component: r.component,
       productionUsageCount: compByName[r.component]?.instanceCount ?? 0,
-      affectedSessions: r.evidence?.affectedSessions ?? "—",
+      affectedSessions: r.evidence?.affectedSessions ?? "n/a",
       recentSpike: r.evidence?.recentSpike ?? "",
     }));
 

@@ -1,6 +1,6 @@
 {
   "Fitts's Law": {
-    "body": "The time required to acquire a target is a function of the distance to the target and its size. Interactive targets should be sized large enough that pointer acquisition is reliable — small targets are slow and error-prone, especially on indirect input devices like trackpads.",
+    "body": "The time required to acquire a target is a function of the distance to the target and its size. Interactive targets should be sized large enough that pointer acquisition is reliable, small targets are slow and error-prone, especially on indirect input devices like trackpads.",
     "learnMore": "#"
   },
   "Hick's Law": {
@@ -16,11 +16,11 @@
     "learnMore": "#"
   },
   "Visibility of System Status": {
-    "body": "The system should always tell users what is happening, through appropriate feedback within reasonable time. When a control silently changes state — disabled, loading, succeeded — without visible signal, users repeat actions and lose confidence in the interface.",
+    "body": "The system should always tell users what is happening, through appropriate feedback within reasonable time. When a control silently changes state, disabled, loading, succeeded, without visible signal, users repeat actions and lose confidence in the interface.",
     "learnMore": "#"
   },
   "User Control and Freedom": {
-    "body": "Users frequently take wrong steps and need a clearly marked path out — undo and redo, escape hatches from modals, the ability to abandon a flow without penalty. Interfaces that trap users into commitment break trust quickly.",
+    "body": "Users frequently take wrong steps and need a clearly marked path out, undo and redo, escape hatches from modals, the ability to abandon a flow without penalty. Interfaces that trap users into commitment break trust quickly.",
     "learnMore": "#"
   },
   "Error Prevention": {
@@ -36,7 +36,7 @@
     "learnMore": "#"
   },
   "Information Scent": {
-    "body": "Users follow trails of information toward their goal. Each link, button, or label is a 'scent' — the stronger and more accurate the cue, the faster users find what they need. Vague or ambiguous labels weaken the trail and increase navigation cost.",
+    "body": "Users follow trails of information toward their goal. Each link, button, or label is a 'scent', the stronger and more accurate the cue, the faster users find what they need. Vague or ambiguous labels weaken the trail and increase navigation cost.",
     "learnMore": "#"
   },
   "Cognitive Load": {
@@ -44,7 +44,7 @@
     "learnMore": "#"
   },
   "Aesthetic-Usability Effect": {
-    "body": "Users perceive aesthetically pleasing designs as more usable than less attractive ones. Visual quality buys patience: users tolerate small frictions in beautiful interfaces longer than in ugly ones. It is not a substitute for usability — it amplifies it.",
+    "body": "Users perceive aesthetically pleasing designs as more usable than less attractive ones. Visual quality buys patience: users tolerate small frictions in beautiful interfaces longer than in ugly ones. It is not a substitute for usability, it amplifies it.",
     "learnMore": "#"
   },
   "Use of Color (WCAG 1.4.1)": {
@@ -60,7 +60,7 @@
     "learnMore": "#"
   },
   "Accessibility (Text Alternatives)": {
-    "body": "All non-text content — images, icons, charts, video — must have a text alternative that serves the same purpose. Decorative imagery uses empty alt text so screen readers skip it; meaningful imagery describes its function or content.",
+    "body": "All non-text content, images, icons, charts, video, must have a text alternative that serves the same purpose. Decorative imagery uses empty alt text so screen readers skip it; meaningful imagery describes its function or content.",
     "learnMore": "#"
   }
 }

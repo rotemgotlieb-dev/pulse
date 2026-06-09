@@ -256,7 +256,7 @@ export function DiagnosisOverlay({
             key={z.id}
             type="button"
             data-zone-id={z.id}
-            aria-label={`Diagnosis: ${z.component} — ${z.title}`}
+            aria-label={`Diagnosis: ${z.component} · ${z.title}`}
             onPointerEnter={() => requestOpen(z.id)}
             onPointerLeave={requestClose}
             onFocus={() => requestOpen(z.id)}

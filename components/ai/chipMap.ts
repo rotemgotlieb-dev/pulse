@@ -1,25 +1,27 @@
-export type ChipAction =
-  | { kind: "fly"; issueId: string }
-  | { kind: "toast"; message: string };
+import type { Page } from "@/lib/pages";
 
 /**
- * Hardcoded chip → action map. Issue ids are pinned (not computed) so the
- * case-study video stays reproducible if mock data shifts.
- *
- * Targets, derived once from current issues.json:
- * - "Worst issue right now"        → ISS-002 (KanbanColumn, critical, 9.8k users)
- *                                    → highest-severity Task Board issue with the most affected users
- * - "What degraded this week?"     → ISS-003 (DatePicker, critical, trend +15)
- *                                    → largest positive trend value among Task Board issues
+ * Per spec § Chip routing fixes:
+ *  - All entries are kind: 'fly' (zero 'toast' entries remain).
+ *  - Date-picker chip routes to ISS-003 with optional switchToPage so the
+ *    canvas page-tab swaps from Task Board to Onboarding before the fly.
+ *  - FREE_TEXT_FALLBACK removed entirely. Free-text Enter shows an inline
+ *    hint below the prompt, no auto-routing (lock #1, honest-interactivity).
  */
+export type FlyAction = {
+  kind: "fly";
+  issueId: string;
+  switchToPage?: Page;
+};
+
+export type ChipAction = FlyAction;
+
 export const CHIP_MAP: Record<string, ChipAction> = {
   "Worst issue right now": { kind: "fly", issueId: "ISS-002" },
   "What degraded this week?": { kind: "fly", issueId: "ISS-003" },
-  "Show me the fix for the date picker": { kind: "toast", message: "Coming soon" },
-};
-
-/** Free-text submission also deferred. Replaced in Chunk 2 (inline hint, no auto-routing). */
-export const FREE_TEXT_FALLBACK = {
-  kind: "toast" as const,
-  message: "Coming soon",
+  "Show me the fix for the date picker": {
+    kind: "fly",
+    issueId: "ISS-003",
+    switchToPage: "Onboarding",
+  },
 };

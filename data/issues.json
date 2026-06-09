@@ -83,7 +83,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +12% this week — high confidence."
+        "text": "Trend +12% this week, high confidence."
       }
     ],
     "recommendations": [
@@ -222,11 +222,11 @@
       0.88,
       1
     ],
-    "deepDiagnosis": "The drop zones between Task Board columns measure 4px wide. At sustained scroll speeds and trackpad acceleration curves, this is below the threshold of reliable acquisition for most pointer hardware. Fitts's Law puts the minimum reliable target for high-frequency interactions at 24px on desktop pointers, and roughly twice that on touch. The current implementation is well outside both.\n\nBehavior reflects this. Users average 3.2 click attempts per successful drag, against a baseline of ~1.1 for similar Kanban patterns across the analyzed corpus. 42% of failed drags result in cards landing in adjacent columns the user did not intend, which then requires a corrective drag — a second chance at the same narrow target. The cost is paid twice.\n\nThe affected segment is concentrated. 71% of friction events come from trackpad users, who lack the mechanical precision of a wheel mouse. Power users — those with >50 cards in flight — are 3x as likely to encounter the issue per session, because they trigger more drags. The two segments overlap heavily, which is why this issue indexes high on retention-critical accounts despite being a single-component bug.\n\nTrend over the last 7 days is sharply up. Friction sessions grew from 1,012 to 1,247 (+23%), correlating with the 2026-02-23 release that tightened column gutters from 8px to 4px as part of a density pass. The change shipped without an interaction audit; the friction signal surfaced within 36 hours.\n\nThe fix is well-scoped. Three approaches sit on a spectrum from CSS-level patch to interaction-pattern rework, and the projected impact decreases the further down the patch path you go.",
+    "deepDiagnosis": "The drop zones between Task Board columns measure 4px wide. At sustained scroll speeds and trackpad acceleration curves, this is below the threshold of reliable acquisition for most pointer hardware. Fitts's Law puts the minimum reliable target for high-frequency interactions at 24px on desktop pointers, and roughly twice that on touch. The current implementation is well outside both.\n\nBehavior reflects this. Users average 3.2 click attempts per successful drag, against a baseline of ~1.1 for similar Kanban patterns across the analyzed corpus. 42% of failed drags result in cards landing in adjacent columns the user did not intend, which then requires a corrective drag, a second chance at the same narrow target. The cost is paid twice.\n\nThe affected segment is concentrated. 71% of friction events come from trackpad users, who lack the mechanical precision of a wheel mouse. Power users, those with >50 cards in flight, are 3x as likely to encounter the issue per session, because they trigger more drags. The two segments overlap heavily, which is why this issue indexes high on retention-critical accounts despite being a single-component bug.\n\nTrend over the last 7 days is sharply up. Friction sessions grew from 1,012 to 1,247 (+23%), correlating with the 2026-02-23 release that tightened column gutters from 8px to 4px as part of a density pass. The change shipped without an interaction audit; the friction signal surfaced within 36 hours.\n\nThe fix is well-scoped. Three approaches sit on a spectrum from CSS-level patch to interaction-pattern rework, and the projected impact decreases the further down the patch path you go.",
     "reasoning": [
       {
         "icon": "MousePointerClick",
-        "text": "Average 3.2 click attempts per successful drag — 2.1 above the baseline for similar Kanban patterns."
+        "text": "Average 3.2 click attempts per successful drag, 2.1 above the baseline for similar Kanban patterns."
       },
       {
         "icon": "Users",
@@ -241,7 +241,7 @@
       {
         "title": "Widen drop zones to 24px minimum with invisible padding",
         "difficulty": "QUICK WIN",
-        "body": "Add 10px of inline padding on each side of the column gutter, hit-area only — visual gutter stays at 4px to preserve the dense layout. The drop target becomes 24px wide while the column geometry is unchanged. Pure CSS change, no React state.",
+        "body": "Add 10px of inline padding on each side of the column gutter, hit-area only, visual gutter stays at 4px to preserve the dense layout. The drop target becomes 24px wide while the column geometry is unchanged. Pure CSS change, no React state.",
         "impact": "↓ 84% friction projected",
         "effort": "~2 dev hours",
         "wcag": "Resolves WCAG 2.5.5"
@@ -249,7 +249,7 @@
       {
         "title": "Add visual drop-zone affordance on drag-start",
         "difficulty": "MEDIUM EFFORT",
-        "body": "When a card is picked up, fade in a 24px-wide highlight stripe between every column. Users see a target rather than guessing one. Pairs naturally with the wider hit area — affordance + acquisition reinforcing each other.",
+        "body": "When a card is picked up, fade in a 24px-wide highlight stripe between every column. Users see a target rather than guessing one. Pairs naturally with the wider hit area, affordance + acquisition reinforcing each other.",
         "impact": "↓ 67% friction projected",
         "effort": "~1 dev day"
       },
@@ -433,7 +433,7 @@
     "wcagVerification": {
       "criterion": "2.5.5",
       "name": "Target Size",
-      "description": "Target Size (Enhanced) requires interactive elements be at least 44×44 CSS pixels. The proposed fix brings drop zones to 24×56 — meeting the minimum standard with margin.",
+      "description": "Target Size (Enhanced) requires interactive elements be at least 44×44 CSS pixels. The proposed fix brings drop zones to 24×56, meeting the minimum standard with margin.",
       "current": {
         "value": "4×52px",
         "label": "fails 2.5.5"
@@ -569,7 +569,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +15% this week — high confidence."
+        "text": "Trend +15% this week, high confidence."
       }
     ],
     "recommendations": [
@@ -719,7 +719,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +3% this week — medium confidence."
+        "text": "Trend +3% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -870,7 +870,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +5% this week — high confidence."
+        "text": "Trend +5% this week, high confidence."
       }
     ],
     "recommendations": [
@@ -1019,7 +1019,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend −2% this week — medium confidence."
+        "text": "Trend −2% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -1168,7 +1168,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +6% this week — high confidence."
+        "text": "Trend +6% this week, high confidence."
       }
     ],
     "recommendations": [
@@ -1319,7 +1319,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +4% this week — medium confidence."
+        "text": "Trend +4% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -1467,7 +1467,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +1% this week — high confidence."
+        "text": "Trend +1% this week, high confidence."
       }
     ],
     "recommendations": [
@@ -1617,7 +1617,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +2% this week — medium confidence."
+        "text": "Trend +2% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -1766,7 +1766,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend −1% this week — medium confidence."
+        "text": "Trend −1% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -1915,7 +1915,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend Steady this week — high confidence."
+        "text": "Trend Steady this week, high confidence."
       }
     ],
     "recommendations": [
@@ -2065,7 +2065,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +3% this week — medium confidence."
+        "text": "Trend +3% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -2214,7 +2214,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +1% this week — high confidence."
+        "text": "Trend +1% this week, high confidence."
       }
     ],
     "recommendations": [
@@ -2363,7 +2363,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend +2% this week — medium confidence."
+        "text": "Trend +2% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -2513,7 +2513,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend −1% this week — medium confidence."
+        "text": "Trend −1% this week, medium confidence."
       }
     ],
     "recommendations": [
@@ -2657,7 +2657,7 @@
       },
       {
         "icon": "TrendingUp",
-        "text": "Trend −3% this week — high confidence."
+        "text": "Trend −3% this week, high confidence."
       }
     ],
     "recommendations": [

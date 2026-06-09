@@ -25,18 +25,11 @@ import { CompareView } from "@/components/compare/CompareView";
 import { ComponentsDrawer } from "@/components/drawers/ComponentsDrawer";
 import { WeeklyBriefDrawer } from "@/components/drawers/WeeklyBriefDrawer";
 import { LeftRail } from "@/components/layout/LeftRail";
-import { CHIP_MAP, FREE_TEXT_FALLBACK } from "@/components/ai/chipMap";
+import { CHIP_MAP } from "@/components/ai/chipMap";
 
-type Issue = {
-  id: string;
-  title: string;
-  severity: Severity;
-  page: string;
-  component: string;
-  affectedUsers: number;
-  position: { x: number; y: number };
-  peakDayOffset: number;
-};
+// Issue type imported from @/lib/selectors (canonical version with optional
+// fix.tier + projectedEvidence). Severity type also exported there.
+import type { Issue } from "@/lib/selectors";
 
 // PAGES + Page type extracted to lib/pages.ts in F1.4.
 
@@ -79,10 +72,13 @@ function Home() {
     toRect: DOMRect;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [inlinePromptHint, setInlinePromptHint] = useState<string | null>(null);
   // Issue ids whose substrate + heatmap should render in the fixed
   // (post-morph) state. Phase 9 ships morphs for ISS-001/002/010/011.
   const [fixedIssues, setFixedIssues] = useState<string[]>([]);
-  const FIX_SUPPORTED = new Set(["ISS-001", "ISS-002", "ISS-010", "ISS-011"]);
+  // FIX_SUPPORTED removed in Chunk 2 Task 2.3+2.4: onApplyFix + onCompare
+  // now read issue.fix.tier from data/issues.json (universal — works for
+  // any issue with tier 'rich' or 'simple').
   // Active heatmap layer — friction is the Phase 1-6 default. Layer state
   // is global across pages: switching pages preserves the chosen lens.
   const [layer, setLayer] = useState<HeatmapLayerId>("friction");
@@ -181,27 +177,33 @@ function Home() {
     (label: string, el: HTMLButtonElement) => {
       const action = CHIP_MAP[label];
       if (!action) return;
-      if (action.kind === "toast") {
-        setToast(action.message);
-        return;
-      }
-      // fly action
+      // All chip actions are now 'fly' per spec § Chip routing fixes.
       if (aiFly) return; // guard against re-entry
       const issue = (issuesData as Issue[]).find((i) => i.id === action.issueId);
       if (!issue) return;
       // Close any currently-open card so the AI sequence reads as a fresh
       // arrival rather than a swap.
       setOpenZoneId(null);
-      // Scrubber jumps to the issue's peak day; runs in parallel with the
-      // AI dot's fade-in + idle phases.
       const peakHoursAgo = (6 - issue.peakDayOffset) * 24 + 12;
       animateScrubberTo(peakHoursAgo);
-      const fromRect = el.getBoundingClientRect();
-      const toRect = getZoneScreenRect(action.issueId);
-      if (!toRect) return;
-      setAiFly({ issueId: action.issueId, fromRect, toRect });
+
+      // Optional page switch (date-picker chip → Onboarding). Defer the fly
+      // by one frame so the canvas substrate swaps before the target rect
+      // is computed.
+      const runFly = () => {
+        const fromRect = el.getBoundingClientRect();
+        const toRect = getZoneScreenRect(action.issueId);
+        if (!toRect) return;
+        setAiFly({ issueId: action.issueId, fromRect, toRect });
+      };
+      if (action.switchToPage && action.switchToPage !== activePage) {
+        setActivePage(action.switchToPage);
+        requestAnimationFrame(runFly);
+      } else {
+        runFly();
+      }
     },
-    [aiFly, animateScrubberTo, getZoneScreenRect],
+    [aiFly, animateScrubberTo, getZoneScreenRect, activePage],
   );
 
   const onFlyComplete = useCallback(() => {
@@ -211,9 +213,20 @@ function Home() {
     });
   }, []);
 
+  /** Free-text prompt Enter handler. Per spec lock #1 honest-interactivity:
+   *  no auto-routing, no toast. Shows an inline hint below the input that
+   *  auto-fades after 4 seconds. */
   const onPromptSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setToast(FREE_TEXT_FALLBACK.message);
+    const form = e.currentTarget;
+    const input = form.querySelector<HTMLInputElement>("input[name='q']");
+    const value = input?.value.trim() ?? "";
+    if (value.length < 3) return;
+    setInlinePromptHint(
+      "Pulse answers via the priority strip, friction zones, and what-changed panel. Click any of them to drill in.",
+    );
+    if (input) input.value = "";
+    window.setTimeout(() => setInlinePromptHint(null), 4000);
   }, []);
 
   /** "Show me the fix" CTA. Phase 8a — routes to the deep-dive page where
@@ -229,17 +242,15 @@ function Home() {
     [router],
   );
 
-  /** Phase 9 — secondary "Apply fix here" CTA. Triggers the in-place morph
-   *  on the home canvas. For issues without a built morph, surfaces a
-   *  coming-soon toast (the affordance still renders on every broken card
-   *  so the pattern reads as universal). */
+  /** "Apply fix here" CTA. Universal handler per F1 spec § Universal Apply
+   *  Fix: reads issue.fix.tier (rich or simple both trigger the in-place
+   *  morph via the shared fixedIssues mechanic; tier-simple issues
+   *  additionally cross-fade the card to projectedEvidence inside
+   *  DiagnosisCard). Previous Coming Soon toast removed per spec lock B8.
+   */
   const onApplyFix = useCallback((id: string) => {
-    if (!FIX_SUPPORTED.has(id)) {
-      setToast(
-        "Inline fix preview available for SubmitButton, KanbanColumn, ToggleSwitch, and WidgetGrid — coming soon for this issue.",
-      );
-      return;
-    }
+    const issue = (issuesData as Issue[]).find((i) => i.id === id);
+    if (!issue?.fix?.tier || issue.fix.tier === "none") return;
     setFixedIssues((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }, []);
 
@@ -254,16 +265,15 @@ function Home() {
     [router],
   );
 
-  /** Phase 7c — Compare side-by-side. Only ISS-002 ships fix data, so other
-   *  issues fall back to a coming-soon toast (the affordance still surfaces
-   *  on every card so the pattern reads as universal). */
+  /** "Compare side-by-side" CTA. Universal handler per F1 spec § Universal
+   *  Compare: rich-tier opens existing CompareView with built morph data;
+   *  simple-tier opens CompareView with identical substrates and the RIGHT
+   *  pane cooled via fixedIssues + projectedEvidence (handled inside
+   *  CompareView). Previous Coming Soon toast removed per spec lock B8.
+   */
   const onCompare = useCallback((id: string) => {
-    if (!FIX_SUPPORTED.has(id)) {
-      setToast(
-        "Side-by-side compare available for KanbanColumn, SubmitButton, ToggleSwitch, and WidgetGrid — coming soon for this issue.",
-      );
-      return;
-    }
+    const issue = (issuesData as Issue[]).find((i) => i.id === id);
+    if (!issue?.fix?.tier || issue.fix.tier === "none") return;
     setCompareIssueId(id);
   }, []);
 
@@ -486,7 +496,7 @@ function PromptBar({
               autoComplete="off"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder="Ask about your users — try “what's my worst issue?”"
+              placeholder="Ask about your users. Try “what's my worst issue?”"
               className="prompt-input w-full bg-transparent outline-none border-0"
               style={{
                 fontFamily: "var(--font-geist), sans-serif",
@@ -781,7 +791,7 @@ function FrictionPanel({
           color: "var(--slate)",
         }}
       >
-        Top 3 — {activePage} — Last 7 days
+        Top 3 · {activePage} · Last 7 days
       </p>
 
       <ul className="mt-5 flex flex-col gap-3">

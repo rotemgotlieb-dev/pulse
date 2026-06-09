@@ -418,7 +418,7 @@ export function WCAGVerification({
             letterSpacing: "-0.005em",
           }}
         >
-          WCAG {data.criterion} — {data.name}
+          WCAG {data.criterion} · {data.name}
         </h2>
         <p
           style={{
@@ -854,7 +854,7 @@ function RelatedCard({ ref_ }: { ref_: RelatedIssueRef }) {
       ? `${(ref_.productionUsageCount / 1000).toFixed(1).replace(/\.0$/, "")}k instances`
       : ref_.productionUsageCount > 0
         ? `${ref_.productionUsageCount.toLocaleString("en-US")} instances`
-        : "—";
+        : "n/a";
 
   return (
     <Link

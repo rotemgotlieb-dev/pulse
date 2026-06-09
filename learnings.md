@@ -1192,3 +1192,44 @@ worth the cost when the existing system is genuinely incomplete, not just
 ### Files modified
 
 - `pulse/learnings.md` (this entry)
+
+## Session 2026-06-09 — F1 build execution: React 19 + Vitest + shadcn snapshot rules
+
+### What I did
+Executed F1 Foundation Part A (Chunks 1.1-1.11): library install, Vitest harness, 9 lib/ helpers with TDD coverage (41 tests), 3 data-file changes (issues.json fix.tier + projectedEvidence, mock-workspaces.json, fix-previews.json + 8 SVG thumbnails), homegrown system preservation verification. Total: 5 commits, 41 passing tests, build clean.
+
+### What worked
+- **Test-first per lib/ file caught design bugs early.** `parseRecentSpike`'s chained-spike second-value semantics (per spec lock M1) only made sense once the test cases were written. The tests forced the implementation to handle `+50% → -10%` correctly (returns `-10`, not `+50`), which is what makes Today's Priority not resurface fixed issues.
+- **The TodoWrite list as a runtime checklist.** Each F1 task ticked off in turn. Lost minimal context on the multi-hour sprint because the next task was always visible in the list.
+- **Tag-per-chunk discipline.** `pre-F1-foundation` (before any code), `F1-chunk-1-foundation-part-A` (after) gives clean rollback points. `git diff pre-F1-foundation HEAD` shows exactly what F1 changed.
+
+### What broke / what to remember
+
+**STANDING RULE: shadcn init unconditionally overwrites `app/globals.css` and `lib/utils.ts` (and possibly `components/ui/`).** Before running `npx shadcn@latest init` on any existing codebase:
+1. `cp app/globals.css app/globals.css.pre-shadcn` (or commit-then-restore via git)
+2. `git show HEAD:lib/utils.ts > /tmp/utils.ts.original`
+3. Run init.
+4. Diff each file. Restore the project-specific tokens / helpers. Merge shadcn's additions (CSS variables for `--background`, `--primary`, `--border`, etc., and the `twMerge` upgrade to `cn`) into the restored versions.
+5. In `app/globals.css`, append a "shadcn compatibility layer" `@theme inline` block that maps shadcn's expected tokens onto the project's existing palette. shadcn primitives then render in the project's identity, not shadcn defaults.
+
+**STANDING RULE: React 19 + Vitest 4 starts with `@vitejs/plugin-react@5`, not v6.** Plugin v6 has a known React 19 JSX runtime resolution issue that creates duplicate `ReactSharedInternals` modules. Symptom: `TypeError: Cannot read properties of null (reading 'useState')` traced through `resolveDispatcher()`. Plugin v5 is babel-based and slower on first compile (~120 s on Apple Silicon for this project) but resolves cleanly. Subsequent runs are <2 s. Verify the harness with a `renderHook(() => useState(...))` smoke test before building out the suite. Revisit v6 only after the React 19 upgrade guide explicitly clears it.
+
+**STANDING RULE: when `useState` throws null, suspect duplicate React modules first.** Both failures in this session (shadcn replacing lib/utils.ts and plugin-react@6 JSX runtime) surfaced identically. Pattern: the React resolving for one component is a different module instance than the React that mounted the component tree. Before debugging your code, run `npm ls react` and verify the count is exactly 1.
+
+**STANDING RULE: production build is the canary, dev server is not.** Two pre-existing TS strict and SSR-prerender bugs (`ChipAction.message` narrowing in `chipMap.ts`, `useSearchParams` without Suspense in `app/page.tsx`) had survived months of dev-server work because Next's dev mode is more permissive than `next build`. Add `npm run build` as a gate to any branch that touches strict TS or `useSearchParams`/`usePathname`. The 30-second build run catches errors that the dev server defers indefinitely.
+
+### Lessons for next session
+
+When adding a new dependency to any existing codebase, the audit sequence is:
+1. Snapshot files the installer is known to touch.
+2. Install.
+3. Diff. Selectively restore project-specific code; merge installer additions.
+4. Run the full build (`npm run build`) before running tests.
+5. Run the full test suite.
+6. Commit only after both pass.
+
+This sequence caught all four issues from F1.1 (shadcn globals overwrite, lib/utils overwrite, ChipAction narrowing, Suspense wrapper) before they propagated into F2+.
+
+### Files modified
+- `pulse/learnings.md` (this entry)
+- (F1 commits: see git log between `pre-F1-foundation` and `F1-chunk-1-foundation-part-A`)

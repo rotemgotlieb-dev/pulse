@@ -334,7 +334,7 @@ export function Scrubber({ value, onChange, onDragStart, onDragEnd }: Props) {
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Timeline scrubber — last 7 days"
+          aria-label="Timeline scrubber, last 7 days"
           aria-valuemin={0}
           aria-valuemax={TOTAL_HOURS}
           aria-valuenow={Math.round(value)}

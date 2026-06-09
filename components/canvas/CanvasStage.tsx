@@ -104,7 +104,7 @@ export function CanvasStage(props: StageProps) {
           color: "var(--slate)",
         }}
       >
-        {props.activePage} canvas — heatmap mounts here
+        {props.activePage} canvas · heatmap mounts here
       </p>
     );
   }

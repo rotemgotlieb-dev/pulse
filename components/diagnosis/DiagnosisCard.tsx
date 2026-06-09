@@ -135,7 +135,7 @@ const FIXED_TREND_TAIL: number[] = [0.55, 0.65, 0.75, 0.85, 0.95, 0.4, 0.12];
  *  — translate to plain language. The "via [principle]" pill is unchanged. */
 const LAYER_PREFIX_BY_LAYER: Record<HeatmapLayerId, string> = {
   friction:   "",
-  rageClicks: "Users repeatedly clicking — they're stuck. ",
+  rageClicks: "Users repeatedly clicking. They're stuck. ",
   deadClicks: "Users tapping non-interactive elements. ",
   attention:  "Users lingering here longer than expected. ",
 };
