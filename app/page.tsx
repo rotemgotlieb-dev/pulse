@@ -14,6 +14,7 @@ import { ArrowRight, Plug } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import issuesData from "@/data/issues.json";
 import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { Scrubber } from "@/components/scrubber/Scrubber";
@@ -438,18 +439,7 @@ function Home() {
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
-
+// useReducedMotion extracted to lib/useReducedMotion.ts in F1.3 — imported at top of file.
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
