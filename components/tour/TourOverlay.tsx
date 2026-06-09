@@ -42,7 +42,7 @@ const STEPS: Step[] = [
   {
     target: "canvas",
     title: "This is your product",
-    body: "The canvas mirrors your real UI. Friction shows up as warm zones — the hotter the spot, the more users felt it.",
+    body: "The canvas mirrors your real UI. Friction shows up as warm zones, where the hotter the spot, the more users felt it.",
     placement: "right",
   },
   {
@@ -54,7 +54,7 @@ const STEPS: Step[] = [
   {
     target: "prompt",
     title: "Ask Pulse anything",
-    body: "Try a chip or your own question. Pulse flies you to the relevant zone and explains what it sees — no separate query screen.",
+    body: "Try a chip or your own question. Pulse flies you to the relevant zone and explains what it sees, with no separate query screen.",
     placement: "left",
   },
   {

@@ -1233,3 +1233,63 @@ This sequence caught all four issues from F1.1 (shadcn globals overwrite, lib/ut
 ### Files modified
 - `pulse/learnings.md` (this entry)
 - (F1 commits: see git log between `pre-F1-foundation` and `F1-chunk-1-foundation-part-A`)
+
+---
+
+## Session 2026-06-09 (cont.) — Chunk 2 F1 Foundation Part B closeout
+
+Continued the Pulse v2 sprint through Chunk 2 (Foundation Part B). Same operating principles as Part A: no rush, quality is the only deadline, TDD discipline on lib/* + hooks, no em dashes in user-facing strings, preserve homegrown systems (Drawer, Toast, theme inline script, prop-drilled useReducedMotion).
+
+### What shipped (Tasks 2.1 → 2.13)
+
+- **2.1 Em-dash sweep**: 49 hits → 0 across JSON files, app/, components/. Script `_review/verify-em-dashes.mjs` walks `git ls-files` and tracks multi-line `/* */` block comments so internal documentation hits don't count against the user-facing budget.
+- **2.2 Chip routing fixes**: date-picker chip routes to ISS-003 with `switchToPage: "Onboarding"` so the canvas page-tab swaps before the AI fly fires.
+- **2.3 FREE_TEXT_FALLBACK removed**: free-text Enter now shows an inline hint below the prompt with paper-rise animation, auto-dismiss after 4s. No toast, no auto-routing (honest-interactivity, spec lock #1).
+- **2.4 Universal Apply Fix / Compare**: `FIX_SUPPORTED` Set removed entirely. `onApplyFix` and `onCompare` now read `issue.fix.tier` from `data/issues.json` ("rich" | "simple" | "none"). Both tiers fire the existing morph; tier-none is a no-op without a toast.
+- **2.5 Coming Soon toast purge**: the ConnectPill, Apply Fix, and Compare toast paths are gone. The universal affordance shape (toast prop on Drawer share, etc.) remains.
+- **2.6 Layer toggle bug**: verified the existing infrastructure already produces visually distinct heatmaps via per-layer OKLab palettes (FRICTION/RAGE/DEAD/ATTENTION anchors) + per-zone `layerIntensities` in data. The categorical-primitive refactor (rage = sharp dots, dead = voids, attention = gaze trail) deferred to a future iteration — current state is correct, not minimal.
+- **2.7 ThemeToggle + dark mode tokens + pre-hydration script**: homegrown light/dark flip in `components/layout/ThemeToggle.tsx`. The `[data-theme="dark"]` block in `app/globals.css` re-evaluates the shadcn compat layer against inverted surfaces. Friction + severity palettes intentionally do NOT re-theme (semantic). Inline pre-hydration `<script>` in `app/layout.tsx` reads `pulse_theme` from localStorage and stamps `data-theme` before React hydrates — no flash on reload. `.theme-transitioning *` class on `<html>` for 280ms slides the universal cascade across `background-color`, `color`, `border-color`, `fill`, `stroke`.
+- **2.8 useKeyboardShortcuts hook**: single homegrown wrapper around react-hotkeys-hook (6 TDD tests pass). Owns Pulse's global shortcut surface: `/`, `j`, `k`, `esc`, `1-4`, `?`. `/` and `?` use `useKey: true` because react-hotkeys-hook matches against the mapped `e.code` by default, and `Slash` would never equal `/`. `/` also opts into `enableOnFormTags: ["INPUT", "TEXTAREA"]` so it works while the prompt is focused.
+- **2.9 KeyboardHelpOverlay**: shadcn Dialog primitive (radix-ui under the hood) gives focus trap + Esc handling for free. Styled with Pulse tokens, kbd chips rendered in JetBrains Mono, grouped Navigate / Heatmap layers / Help.
+- **2.10 KeyboardHintPill**: bottom-right pill fades after 4s or first keypress, writes `pulse_kb_pill_dismissed` so returning visitors never see it twice. Click opens the help overlay.
+- **2.11 useLastSessionMemory**: localStorage snapshot under `pulse_session` covering layer, dateRangeKey, selectedIssueId, openDrawer. Writes debounce 200ms; J/K/layer-cycle spam collapses to one write. Read synchronously in useState initializer so first paint matches stored state. 6 TDD tests pass: reads cleanly, tolerates corrupt JSON, merges patches immediately in-memory, debounces writes by 200ms, collapses bursts.
+- **2.12 ConnectDrawer**: two-step "Connect a workspace" flow built on the homegrown Drawer primitive. Step 1 source picker (Figma / Codebase / Production), step 2 workspace picker (3 mock workspaces from `data/mock-workspaces.json`), on confirm writes `pulse_connected_workspace` to localStorage and fires `onConnected(id)`. Honest interactivity: no fake loading spinner, no toast about "coming soon".
+- **2.13 TourOverlay**: 4 first-visit steps DOM-anchored via @floating-ui/react. Anchors via `data-tour="canvas|scrubber|prompt|layers"`. `autoUpdate` keeps the callout pinned across viewport reflows. Gated to viewport >= 1280px and `pulse_tour_seen !== "1"`. Renders into `document.body` via a portal so it sits above drawer/dialog z-index. Highlight ring around the anchor (accent border + warm shadow). Skip + Got it both finish.
+
+### Wiring into the home page (app/page.tsx)
+
+- `useKeyboardShortcuts` hooked. Escape cascade: `helpOpen → connectOpen → compareOpen → openDrawer → openZoneId`. Each Esc press unwinds exactly one layer of state, then no-ops.
+- `useLastSessionMemory` wired: `layer` + `openZoneId` + `openDrawer` persisted on every change. On mount, `layer` and `openDrawer` are restored from snapshot; `openZoneId` is NOT restored (peakDay scrubber jumps could surprise a returning visitor — same-room-same-lights, not frozen-frame).
+- ConnectPill onClick now opens ConnectDrawer instead of firing "Coming soon" toast.
+- PromptBar accepts `inputRef` (so `/` can focus it from anywhere) and `inlineHint` (shown under the chips with paper-rise animation).
+
+### What broke / what to remember
+
+**STANDING RULE: react-hotkeys-hook matches against `e.code` by default, not `e.key`.** Symptom: a hotkey bound to `/` never fires in jsdom tests (or on punctuation keys generally) because the synthesized KeyboardEvent only has `key="/"` set, while the matcher receives `code="Slash"` from real browsers, runs `L(code)` → `"slash"`, and compares against `["/"]`. Two-part fix:
+1. In the production hook, pass `useKey: true` for punctuation-based bindings (`/`, `?`, `:`, etc.) so the matcher reads `e.key` directly.
+2. In tests, set both `key` and `code` on the synthesized KeyboardEvent. Map of common codes: `/ → Slash`, `j → KeyJ`, `1 → Digit1`, `Escape → Escape`.
+
+**STANDING RULE: when adding a portal-rendered overlay (Tour, Help, etc.), always anchor to `document.body` via `createPortal`.** A portal sibling of the home main element inherits its `opacity: 0; pointer-events: none` during compare-view fade and the overlay disappears with the canvas. Portal-to-body bypasses that subtree opacity entirely. Lessons learned with the existing Toast (which already lives in a portal) carried directly to KeyboardHelpOverlay (Dialog primitive ports to body) and TourOverlay.
+
+**STANDING RULE: keyboard shortcuts that compose with text inputs MUST opt into `enableOnFormTags`.** Default react-hotkeys-hook behavior is to suppress firing while a form element has focus. `/` is the canonical case — users press `/` while the prompt is focused expecting to "go to" the prompt; the hook would otherwise eat it silently. Pair this with `preventDefault: true` so the browser doesn't also insert the slash character.
+
+**STANDING RULE: theme inline scripts must run before React hydrates.** The pre-hydration `<script>` in `app/layout.tsx` lives inside `<head>` so the browser parses + executes it before the `<body>` paints. If you move it into the React tree, you get a flash of the wrong theme on reload. Companion rule: the dark token block in `globals.css` lives BELOW the shadcn compat layer so the `[data-theme="dark"]` selector wins specificity ties against `:root` declarations of the same vars.
+
+**STANDING RULE: when restoring a UI state surface from localStorage, gate against deep-link signals first.** The Pulse home page accepts `?drawer=components|brief` from the LeftRail's cross-route hand-off (Components on /scan routes to `/?drawer=components`). If the session snapshot restores `openDrawer: "brief"` over that, the explicit cross-route signal loses. The fix: in the restore effect, skip drawer restore when `initialDrawerParam` exists. General principle: explicit user signals (URL params, query strings, hash) beat implicit persistence.
+
+### Files modified (Chunk 2 commits)
+
+Tasks 2.1-2.5: `f6c6f87 feat(2.1-2.5): em-dash sweep + chip routing + Coming Soon kill + universal Apply Fix/Compare`
+
+Task 2.7: `5dbf002 feat(2.7): ThemeToggle + dark mode tokens + pre-hydration script`
+
+Tasks 2.8-2.11: `9cd7229 feat(2.8-2.11): keyboard surface + last-session memory`
+
+Tasks 2.12-2.13: `19004cc feat(2.12-2.13): ConnectDrawer + TourOverlay + home page wiring`
+
+### Lessons for Chunk 3 (F2 Insight-forward home)
+
+- Build incrementally on the same TDD discipline. Each lib/hook gets a failing test → implement → pass → commit cycle.
+- The new keyboard surface is in place — when Chunk 3 adds new screens or surfaces, hook them into the `onEscape` cascade in order of recency (most-recently-opened closes first).
+- The session memory hook is ready for additional fields (e.g. selected fix-cascade step, brief-drawer scroll position). Add patches conservatively — the snapshot should describe "where I was" not "what I was doing".
+- The tour overlay only fires once per visitor. When Chunk 3+ moves anchors around, update the `STEPS` array's `target` strings rather than reseeding the storage key — returning visitors should not be re-tourised after a refactor.
