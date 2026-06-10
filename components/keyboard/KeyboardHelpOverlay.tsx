@@ -45,6 +45,16 @@ const SECTIONS: { title: string; items: Shortcut[] }[] = [
     ],
   },
   {
+    title: "Time scrubber",
+    items: [
+      { combo: "← →", description: "Step 1 day (focus a playhead first)" },
+      { combo: "PgUp PgDn", description: "Jump 3 days" },
+      { combo: "Home / End", description: "Now / oldest day" },
+      { combo: "Enter on +", description: "Drop a compare playhead" },
+      { combo: "Esc", description: "Cancel compare, restore position" },
+    ],
+  },
+  {
     title: "Help",
     items: [{ combo: "?", description: "Show this help overlay" }],
   },

@@ -28,6 +28,27 @@ export function dateToHoursAgo(date: Date, now: Date = new Date()): number {
   return (now.getTime() - date.getTime()) / MS_PER_HOUR;
 }
 
+/** Days on the scrubber track (the product's 7-day data model). */
+export const TRACK_DAYS = 7;
+
+/** Track length in hours — single source for every 168 that used to be
+ *  re-derived locally (HeroScrubber, useCompareState, compareDiff). */
+export const TRACK_HOURS = TRACK_DAYS * HOURS_PER_DAY;
+
+/**
+ * THE canonical `peakDayOffset` → hours-ago mapping.
+ *
+ * `peakDayOffset` counts FORWARD through the track: 0 = oldest day
+ * (6 days ago), 6 = today. Each peak is centered at noon of its day,
+ * matching HeatmapLayer's gaussian centers and the AI-fly scrubber
+ * jumps. Every consumer of `peakDayOffset` that needs time math MUST
+ * go through this function — two helpers shipped with the convention
+ * inverted because they each re-derived it locally.
+ */
+export function peakDayToHoursAgo(peakDayOffset: number): number {
+  return (TRACK_DAYS - 1 - peakDayOffset) * HOURS_PER_DAY + 12;
+}
+
 /* ──────────────────────────────────────────────────────────────────────── */
 /*  Range label                                                              */
 /* ──────────────────────────────────────────────────────────────────────── */
@@ -72,6 +93,98 @@ export function formatRangeLabel(
       ? `${Math.round(windowHours / HOURS_PER_DAY)}-day window`
       : `${Math.round(windowHours)}-hour window`;
   return `${shortDate(startDate)} → ${shortDate(endDate)} · ${noun}`;
+}
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/*  Compare-mode labels (Pass 3)                                             */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+const MONTH_FULL = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function longDate(d: Date): string {
+  return `${MONTH_FULL[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+
+export type CompareEndpoints = {
+  olderHoursAgo: number;
+  newerHoursAgo: number;
+};
+
+/**
+ * Orders two playhead positions chronologically. The thumbs may cross
+ * freely while dragging, so every consumer that cares about direction
+ * (diff classification, labels, announcements) derives older/newer here
+ * instead of re-implementing the min/max swap.
+ */
+export function compareEndpoints(a: number, b: number): CompareEndpoints {
+  return {
+    olderHoursAgo: Math.max(a, b),
+    newerHoursAgo: Math.min(a, b),
+  };
+}
+
+/**
+ * "June 9, 2026" — aria-valuetext for the scrubber thumbs. UTC-based
+ * like every visible label (shortDate/longDate), so the date a thumb
+ * announces always matches the date the header shows.
+ */
+export function formatSliderDate(
+  hoursAgo: number,
+  now: Date = new Date(),
+): string {
+  const d = hoursAgoToDate(hoursAgo, now);
+  return `${MONTH_FULL[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
+/**
+ * "Jun 3 vs Jun 9" — the scrubber header label while compare mode is on.
+ * Older endpoint reads first so the comparison scans chronologically.
+ */
+export function formatCompareLabel(
+  olderHoursAgo: number,
+  newerHoursAgo: number,
+  now: Date = new Date(),
+): string {
+  const older = hoursAgoToDate(olderHoursAgo, now);
+  const newer = hoursAgoToDate(newerHoursAgo, now);
+  return `${shortDate(older)} vs ${shortDate(newer)}`;
+}
+
+/**
+ * aria-live announcement on compare-mode entry, per the Pass 3 spec:
+ * "Compare mode on. Comparing June 3 to June 9. 4 friction zones changed."
+ *
+ * Full month names because abbreviations read poorly through screen
+ * readers ("Jun" is announced as a name, not a month).
+ */
+export function formatCompareAnnouncement(
+  olderHoursAgo: number,
+  newerHoursAgo: number,
+  changedCount: number,
+  now: Date = new Date(),
+): string {
+  const older = longDate(hoursAgoToDate(olderHoursAgo, now));
+  const newer = longDate(hoursAgoToDate(newerHoursAgo, now));
+  const tail =
+    changedCount === 0
+      ? "No friction zones changed."
+      : changedCount === 1
+        ? "1 friction zone changed."
+        : `${changedCount} friction zones changed.`;
+  return `Compare mode on. Comparing ${older} to ${newer}. ${tail}`;
 }
 
 /* ──────────────────────────────────────────────────────────────────────── */
@@ -156,26 +269,22 @@ export function findActiveShipEvent(
  *
  * Output is ordered OLDEST → NEWEST so the SVG x-axis can map directly.
  * (points[0] = farthest day in window, points[N-1] = nearest day.)
- *
- * `currentTime` is the scrubber position in hours-ago (currently unused
- * for the count itself, reserved for Pass 2 when the sparkline highlights
- * the "currently scrubbed-to" bar).
  */
 export function getSparklinePoints(
   issues: Issue[],
   windowHours: number,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  currentTime: number,
 ): number[] {
   const days = Math.max(1, Math.round(windowHours / HOURS_PER_DAY));
   const counts = new Array<number>(days).fill(0);
   for (const issue of issues) {
     if (typeof issue.peakDayOffset !== "number") continue;
-    // peakDayOffset 0 = today, days-1 = oldest day in window
-    const offset = issue.peakDayOffset;
-    if (offset < 0 || offset >= days) continue;
-    // Output index: 0 = oldest, so for offset=0 (today) -> days-1
-    counts[days - 1 - offset] += 1;
+    // Canonical mapping: days-ago of the peak (0 = today's bucket).
+    const daysAgo = Math.floor(
+      peakDayToHoursAgo(issue.peakDayOffset) / HOURS_PER_DAY,
+    );
+    if (daysAgo < 0 || daysAgo >= days) continue;
+    // Output index: 0 = oldest day, days-1 = today.
+    counts[days - 1 - daysAgo] += 1;
   }
   return counts;
 }
@@ -207,19 +316,19 @@ export function computeWindowHealthDelta(
   currentTime: number,
   windowHours: number,
 ): HealthDelta {
-  const days = Math.max(1, Math.round(windowHours / HOURS_PER_DAY));
-  const currentEndDay = Math.floor(currentTime / HOURS_PER_DAY);
-  const currentStartDay = currentEndDay + days; // older day boundary
-  const priorEndDay = currentStartDay;
-  const priorStartDay = currentStartDay + days;
+  // Continuous hours-ago bands: current = [currentTime, +window),
+  // prior = the equivalent band immediately before it.
+  const currentEnd = currentTime;
+  const boundary = currentTime + windowHours;
+  const priorStart = boundary + windowHours;
 
   let currentCount = 0;
   let priorCount = 0;
   for (const issue of issues) {
     if (typeof issue.peakDayOffset !== "number") continue;
-    const off = issue.peakDayOffset;
-    if (off >= currentEndDay && off < currentStartDay) currentCount += 1;
-    else if (off >= priorEndDay && off < priorStartDay) priorCount += 1;
+    const peakH = peakDayToHoursAgo(issue.peakDayOffset);
+    if (peakH >= currentEnd && peakH < boundary) currentCount += 1;
+    else if (peakH >= boundary && peakH < priorStart) priorCount += 1;
   }
 
   // Convention: more issues = worse health (direction: "down").

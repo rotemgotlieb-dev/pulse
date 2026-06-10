@@ -1293,3 +1293,52 @@ Tasks 2.12-2.13: `19004cc feat(2.12-2.13): ConnectDrawer + TourOverlay + home pa
 - The new keyboard surface is in place — when Chunk 3 adds new screens or surfaces, hook them into the `onEscape` cascade in order of recency (most-recently-opened closes first).
 - The session memory hook is ready for additional fields (e.g. selected fix-cascade step, brief-drawer scroll position). Add patches conservatively — the snapshot should describe "where I was" not "what I was doing".
 - The tour overlay only fires once per visitor. When Chunk 3+ moves anchors around, update the `STEPS` array's `target` strings rather than reseeding the storage key — returning visitors should not be re-tourised after a refactor.
+
+## Session 2026-06-10 — Pass 3: compare-as-instrument (instr-3) + adversarial review findings
+
+Shipped the last pass of the instrument upgrade: compare-states as a scoped drag-handle interaction. A "+" handle rides the scrubber playhead; click or drag it to drop a second playhead. Both become sibling `role="slider"` elements (WAI-ARIA APG multi-thumb), a tinted band marks the compared span, and the side panel swaps to a unified What-changed diff list (appeared / resolved / still present). Esc cancels and restores the pre-compare position; "Exit compare" commits. Canvas follows the last-moved playhead; stays whole (no split, per the cognitive-load critique).
+
+### The big one: a convention inversion that shipped in Pass 1
+
+`peakDayOffset` counts FORWARD through the track (0 = oldest day, 6 = today) — the authoritative mapping lives in HeatmapLayer (`peakHoursAgo = (6 - offset) * 24 + 12`). Three lib helpers re-derived the mapping locally and got it BACKWARDS: the new compareDiff classifier, and the already-shipped `getSparklinePoints` (sparkline rendered mirrored: recent spikes drew on the "6 days ago" side) and `computeWindowHealthDelta`. The tests passed because the synthetic fixtures encoded the same wrong assumption as the implementation.
+
+**STANDING RULE: when a data field's meaning is a CONVENTION (axis direction, origin, units), there must be exactly one exported mapping function, and every consumer must go through it.** Now `peakDayToHoursAgo()` in lib/scrubberMetrics.ts, with a regression test that cross-checks the HeatmapLayer formula for every track day, plus an axis-direction guard ("an issue peaking today lands in the LAST sparkline point"). Test fixtures that only mirror the implementation's assumption are worthless against convention bugs; assert against the AUTHORITATIVE consumer (the canvas) instead.
+
+### Adversarial review caught a second semantic bug: window SHAPE
+
+First draft classified "present in window" as a one-sided lookback `[playhead, playhead + 72h)`. The canvas renders a SYMMETRIC gaussian (σ = 18h) around each peak. Result: a zone peaking 36h ago read as "new this window" while visibly blazing at the OLDER playhead — the exact inverse of the truth. Fixed to a band CENTERED on the playhead (±30h, where a typical zone's bloom stays above the 0.15 render floor).
+
+**STANDING RULE: a text readout that claims to describe a visualization must share the visualization's exact semantics — same axis, same origin, same envelope.** "Present" in the diff now means "visibly firing on the canvas at that moment." The regression test encodes the reviewer's repro (peak 36h ago, playheads at 0h and 48h → must read "resolved").
+
+### Pointer-capture lifecycle rules (from confirmed review findings)
+
+1. **Esc (or any mode teardown) must also kill in-flight drags.** Esc mid-drag cancelled compare but left the captured pointer dragging; the next pointermove resurrected the mode with the restore snapshot already destroyed. Pair: `move()` on the state hook is a no-op when the mode is off (functional-updater guard), and the keydown handler calls `endDrag()` before `onCancelCompare()`.
+2. **`pointercancel` must never commit an action.** It was routed through the same handler as `pointerup`, so an aborted touch gesture (scroll takeover) "clicked" the + handle and spawned compare. Branch on `e.type === "pointercancel"`: tear down, don't commit.
+3. **Capture on the element that survives the gesture.** The + handle unmounts when compare spawns; capture goes to the track element (this one was designed right the first time — kept as a rule).
+4. Click-vs-drag slop scales by pointer type: 4px mouse, 10px touch.
+
+### Focus + ARIA rules for mode-switching controls
+
+- **When the focused control unmounts on mode exit, move focus explicitly** (compare thumb + Exit button both unmount; focus now returns to the main thumb; spawn focuses the new thumb so arrows steer it immediately).
+- **Crossable dual thumbs need POSITIONAL labels**: whichever thumb is older announces "Compare-from time". Fixed identity labels lie to screen readers the moment thumbs cross.
+- **aria-valuenow must increase in the APG direction** (Right/Up = more). Internal model is hours-AGO; report hours-INTO-track instead. ArrowUp/Down mirror Left/Right; PageUp/Down do 3-day jumps (a 168h "jump" on a 168h track is just Home/End in disguise).
+- aria-valuetext dates use the same UTC formatting as the visible labels (one calendar, every channel).
+
+### Contrast tokens
+
+`--accent` #F07856 is 2.74:1 on cream — fails 3:1 non-text contrast as the SOLE identifier of a control (ghost-thumb ring, + ring, focus outlines). Added `--accent-stroke`: accent-ink rust in light mode, raw accent in dark mode (where it passes). 10px direction-label text dropped from friction-palette colors (teal = 1.8:1 on cream) to graphite; the colored GLYPH stays as redundant decoration.
+
+### Don't route a feature's only readout through a container that hides
+
+`.side-panel` is `display:none` below 1400px (FrictionPanel accepts that; it duplicates the canvas). ComparePanel is the compare feature's ONLY readout and its WCAG 1.1.1 text equivalent — it now stacks under the canvas below 1400px (`.compare-stack`), the same pattern ConnectedIssuesPanel established. The tour runs from 1280px and promises the panel, so 1280-1399 had every affordance and zero output.
+
+### Process notes
+
+- Review shape: 3 parallel reviewers (spec compliance, code quality, a11y/interaction) → 2 adversarial refuters per serious finding. 7 serious findings confirmed, 0 refuted as false positives, ~17 minors. The two semantic bugs (window shape, Esc zombie) would not have been caught by tests-pass/build-clean verification.
+- Blessed deviations from the plan text (recorded here so future reviews don't re-flag): always-visible + handle (the plan's own goal statement beats Task 3.1's hover-reveal), presence-based diff rows instead of fabricated "12 → 27 rage clicks" metrics (honest interactivity), row click opens the diagnosis card WITHOUT moving playheads, panel summary strip + "Compare mode off" exit announcement, Esc=cancel-restore vs Exit=commit split.
+- Capture script: `_review/shoot-instr-3-compare.mjs` (6 stills incl. dark theme + row-open state).
+- `_review/hero-04-compare.mov` had been clobbered by a failed April 26 re-record (36-byte QuickTime stub); restored from git.
+
+### Files
+
+Commit `feat(instr-3)`: lib/compareDiff.ts, lib/useCompareState.ts, lib/scrubberMetrics.ts, components/scrubber/HeroScrubber.tsx, components/compare/ComparePanel.tsx, components/canvas/HeatmapLayer.tsx, components/tour/TourOverlay.tsx, components/keyboard/KeyboardHelpOverlay.tsx, app/page.tsx, app/globals.css, vitest.setup.ts + 5 test files (133 tests total).

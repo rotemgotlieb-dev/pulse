@@ -21,7 +21,21 @@ import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggl
 import { HeroScrubber } from "@/components/scrubber/HeroScrubber";
 import { FixPreviewSlot } from "@/components/scrubber/FixPreviewSlot";
 import { ConnectedIssuesPanel } from "@/components/issues/ConnectedIssuesPanel";
-import { findActiveShipEvent, getShipEvents } from "@/lib/scrubberMetrics";
+import {
+  compareEndpoints,
+  findActiveShipEvent,
+  formatCompareAnnouncement,
+  formatCompareLabel,
+  getShipEvents,
+  peakDayToHoursAgo,
+} from "@/lib/scrubberMetrics";
+import { useCompareState } from "@/lib/useCompareState";
+import {
+  COMPARE_WINDOW_HOURS,
+  computeCompareDiff,
+  countCompareDirections,
+} from "@/lib/compareDiff";
+import { ComparePanel } from "@/components/compare/ComparePanel";
 import { AIChase } from "@/components/ai/AIChase";
 import { Toast } from "@/components/ui/Toast";
 import { CompareView } from "@/components/compare/CompareView";
@@ -56,6 +70,8 @@ const PROMPT_CHIPS = [
 const SCRUB_EASE = cubicBezierEase(0.32, 0.72, 0, 1);
 const SCRUB_DURATION_MS = 400;
 const CANVAS_INSET = 32; // matches CanvasStage's TaskBoardSubstrate inset
+// Pass 3 — COMPARE_WINDOW_HOURS (a band centered on each playhead, sized
+// to the heatmap's visible-bloom envelope) is owned by lib/compareDiff.
 
 function formatUsers(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
@@ -77,6 +93,11 @@ function Home() {
   // Time scrubber state — hours ago. 0 = now, 168 = 7 days ago.
   const [currentTime, setCurrentTime] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  // Pass 3 — while compare mode is on, the canvas follows whichever
+  // playhead the user moved last (direct-manipulation feedback).
+  const [lastMovedThumb, setLastMovedThumb] = useState<"main" | "compare">(
+    "main",
+  );
   const [openZoneId, setOpenZoneId] = useState<string | null>(null);
   const [aiFly, setAiFly] = useState<{
     issueId: string;
@@ -166,6 +187,7 @@ function Home() {
   const animateScrubberTo = useCallback(
     (target: number) => {
       if (scrubAnimRef.current) cancelAnimationFrame(scrubAnimRef.current);
+      setLastMovedThumb("main");
       if (reducedMotion) {
         setCurrentTime(target);
         return;
@@ -193,6 +215,92 @@ function Home() {
     if (scrubAnimRef.current) cancelAnimationFrame(scrubAnimRef.current);
   }, []);
 
+  // ─── Pass 3: compare mode ────────────────────────────────────────────────
+  // Two playheads on the scrubber; the side panel becomes a unified diff.
+  // cancelRestore receives animateScrubberTo so Esc rewinds the main thumb
+  // with the same 400ms ease every other scrubber jump uses.
+  const compare = useCompareState({
+    currentTime,
+    setCurrentTime: animateScrubberTo,
+  });
+  // aria-live messages for compare mode. Set on enter/exit transitions
+  // only, never per drag frame (a polite region that updates 60 times a
+  // second is worse than none).
+  const [compareAnnouncement, setCompareAnnouncement] = useState("");
+
+  const onMainThumbChange = useCallback((h: number) => {
+    setLastMovedThumb("main");
+    setCurrentTime(h);
+  }, []);
+
+  const onCompareThumbChange = useCallback(
+    (h: number) => {
+      setLastMovedThumb("compare");
+      compare.move(h);
+    },
+    [compare.move],
+  );
+
+  const onExitCompare = useCallback(() => {
+    setLastMovedThumb("main");
+    compare.exitKeep();
+  }, [compare.exitKeep]);
+
+  const onCancelCompare = useCallback(() => {
+    setLastMovedThumb("main");
+    compare.cancelRestore();
+  }, [compare.cancelRestore]);
+
+  // Page-scoped diff between the two playhead windows. Recomputes during
+  // drags; the dataset is small (17 issues) so per-frame cost is trivial.
+  const compareRows = useMemo(() => {
+    if (compare.compareTime === null) return [];
+    const { olderHoursAgo, newerHoursAgo } = compareEndpoints(
+      currentTime,
+      compare.compareTime,
+    );
+    return computeCompareDiff(
+      (issuesData as Issue[]).filter((i) => i.page === activePage),
+      newerHoursAgo,
+      olderHoursAgo,
+      COMPARE_WINDOW_HOURS,
+    );
+  }, [compare.compareTime, currentTime, activePage]);
+
+  const compareLabel =
+    compare.compareTime !== null
+      ? (() => {
+          const ep = compareEndpoints(currentTime, compare.compareTime);
+          return formatCompareLabel(ep.olderHoursAgo, ep.newerHoursAgo);
+        })()
+      : "";
+
+  // Announce compare entry/exit through the polite live region. The ref
+  // guard limits announcements to actual mode transitions.
+  const prevComparingRef = useRef(false);
+  useEffect(() => {
+    if (compare.isComparing && !prevComparingRef.current) {
+      const counts = countCompareDirections(compareRows);
+      const changed = counts.appeared + counts.resolved;
+      const ep = compareEndpoints(currentTime, compare.compareTime ?? 0);
+      setCompareAnnouncement(
+        formatCompareAnnouncement(ep.olderHoursAgo, ep.newerHoursAgo, changed),
+      );
+    } else if (!compare.isComparing && prevComparingRef.current) {
+      setCompareAnnouncement("Compare mode off.");
+    }
+    prevComparingRef.current = compare.isComparing;
+  }, [compare.isComparing, compare.compareTime, compareRows, currentTime]);
+
+  // What the canvas + fix slot render. While compare mode is on, the last
+  // thumb the user touched drives the heatmap.
+  const canvasTime =
+    compare.isComparing &&
+    lastMovedThumb === "compare" &&
+    compare.compareTime !== null
+      ? compare.compareTime
+      : currentTime;
+
   const onChipSelect = useCallback(
     (label: string, el: HTMLButtonElement) => {
       const action = CHIP_MAP[label];
@@ -204,8 +312,7 @@ function Home() {
       // Close any currently-open card so the AI sequence reads as a fresh
       // arrival rather than a swap.
       setOpenZoneId(null);
-      const peakHoursAgo = (6 - issue.peakDayOffset) * 24 + 12;
-      animateScrubberTo(peakHoursAgo);
+      animateScrubberTo(peakDayToHoursAgo(issue.peakDayOffset));
 
       // Optional page switch (date-picker chip → Onboarding). Defer the fly
       // by one frame so the canvas substrate swaps before the target rect
@@ -324,8 +431,7 @@ function Home() {
       // retracts on close and redraws to the new zone — the existing
       // 100 ms left/top transition on the wrapper smooths the slide.
       setOpenZoneId(null);
-      const peakHoursAgo = (6 - issue.peakDayOffset) * 24 + 12;
-      animateScrubberTo(peakHoursAgo);
+      animateScrubberTo(peakDayToHoursAgo(issue.peakDayOffset));
       // Defer the open by one frame so the close-then-open doesn't collapse
       // into a no-op when React batches state updates.
       requestAnimationFrame(() => setOpenZoneId(id));
@@ -381,6 +487,11 @@ function Home() {
       else if (compareOpen) onCompareClose();
       else if (openDrawer) setOpenDrawer(null);
       else if (openZoneId) setOpenZoneId(null);
+      // Pass 3: time-compare unwinds LAST — a diagnosis card opened from
+      // the diff list is more recent than the compare mode that spawned
+      // it, so the card closes first. (Esc with focus on a scrubber thumb
+      // is handled inside HeroScrubber and stops propagation.)
+      else if (compare.isComparing) onCancelCompare();
     },
     onSelectLayer: (n) => setLayer(LAYERS_BY_NUMBER[n]),
     onShowHelp: () => setHelpOpen(true),
@@ -485,11 +596,16 @@ function Home() {
           <div className="mt-6" data-tour="scrubber">
             <HeroScrubber
               value={currentTime}
-              onChange={setCurrentTime}
+              onChange={onMainThumbChange}
               onDragStart={onScrubStart}
               onDragEnd={onScrubEnd}
               issues={issuesData as Issue[]}
               onShowKeys={() => setHelpOpen(true)}
+              compareValue={compare.compareTime}
+              onCompareChange={onCompareThumbChange}
+              onEnterCompare={compare.enter}
+              onExitCompare={onExitCompare}
+              onCancelCompare={onCancelCompare}
             />
           </div>
 
@@ -498,7 +614,7 @@ function Home() {
               <Canvas
                 canvasRef={canvasRef}
                 activePage={activePage}
-                currentTime={currentTime}
+                currentTime={canvasTime}
                 isDragging={isScrubbing}
                 openZoneId={openZoneId}
                 onOpenZoneChange={setOpenZoneId}
@@ -515,7 +631,21 @@ function Home() {
             </div>
 
             <div>
-              <FrictionPanel activePage={activePage} issues={topFriction} />
+              {/* Pass 3: while compare mode is on, the side column answers
+                  "what changed" instead of "what's worst". Clicking a diff
+                  row opens that issue's diagnosis card in place — the
+                  playheads stay put so the comparison being read doesn't
+                  mutate under the click. */}
+              {compare.isComparing ? (
+                <ComparePanel
+                  rows={compareRows}
+                  label={compareLabel}
+                  activePage={activePage}
+                  onRowClick={(id) => setOpenZoneId(id)}
+                />
+              ) : (
+                <FrictionPanel activePage={activePage} issues={topFriction} />
+              )}
               {/* Pass 4: ConnectedIssuesPanel mounts under the friction list
                   when a zone is selected. Ranked list of up to 5 related
                   issues with severity shape + color encoding (WCAG 1.4.1)
@@ -533,10 +663,16 @@ function Home() {
               over a ship-event marker; reads the diff snippet from
               data/fix-previews.json deterministically. */}
           <FixPreviewSlot
-            activeEvent={findActiveShipEvent(currentTime)}
+            activeEvent={findActiveShipEvent(canvasTime)}
             fallbackEvent={getShipEvents().at(-1) ?? null}
             onOpenDiff={(id) => router.push(`/issues/${id}`)}
           />
+
+          {/* Pass 3: polite announcer for compare mode transitions. Updated
+              on enter/exit only, never per drag frame. */}
+          <div aria-live="polite" className="sr-only">
+            {compareAnnouncement}
+          </div>
         </div>
       </main>
 

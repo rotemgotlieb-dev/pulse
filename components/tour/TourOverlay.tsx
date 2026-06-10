@@ -66,9 +66,10 @@ type Step = {
  * Pass 5 of the instrument upgrade shrinks the tour from 4 → 3 steps.
  * The Connected-issues panel and Fix-preview slot now self-advertise
  * (they appear when relevant + carry their own affordances), so they
- * don't need dedicated tour steps. The 3 steps cover the three primary
- * controls — scrubber, prompt, layers — and the canvas is shown as
- * context within the scrubber step's body.
+ * don't need dedicated tour steps. Pass 3 swapped the interim prompt
+ * step for the compare handle, restoring the plan's original trio:
+ * scrubber, compare, layers. The prompt self-advertises (it is a
+ * labeled input with example chips).
  */
 const STEPS: Step[] = [
   {
@@ -78,9 +79,9 @@ const STEPS: Step[] = [
     placement: "bottom",
   },
   {
-    target: "prompt",
-    title: "Ask Pulse anything",
-    body: "Try a chip, or type your own question. Pulse flies you to the right zone and explains what it sees, no separate query screen.",
+    target: "compare-handle",
+    title: "Compare two moments",
+    body: "Drag the + off the playhead to drop a second one. The side panel lists what appeared, what resolved, and what still fires. Esc backs out.",
     placement: "bottom",
   },
   {

@@ -32,6 +32,11 @@
   /* Signature accent — the Pulse color */
   --accent:     #F07856;
   --accent-ink: #B8442A;
+  /* Stroke-weight accent for hairlines that must meet 3:1 non-text
+     contrast (ghost-thumb ring, compare "+" ring, focus outlines).
+     The raw accent is 2.7:1 on cream; this is the text-safe rust in
+     light mode and flips back to the raw accent on dark surfaces. */
+  --accent-stroke: var(--accent-ink);
 
   /* Spacing scale (4px base) */
   --space-1:  4px;
@@ -145,6 +150,52 @@ body {
 }
 .paper-rise {
   animation: paper-rise 280ms var(--ease-base) both;
+}
+
+/* Pass 3 compare mode — compare thumb spawn pop + range-band fade.
+   Both are entrance-only (no ambient motion) and suppressed entirely
+   under prefers-reduced-motion via the media query below. */
+@keyframes thumb-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.compare-thumb-enter {
+  animation: thumb-pop 200ms var(--ease-base) both;
+}
+.compare-band-enter {
+  animation: fade-in 200ms var(--ease-base) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare-thumb-enter,
+  .compare-band-enter {
+    animation: none;
+  }
+}
+
+/* Scrubber thumbs are custom role="slider" elements — they need a visible
+   keyboard focus indicator (WCAG 2.4.7) that doesn't fire on pointer grabs. */
+.scrubber-thumb:focus-visible {
+  outline: 2px solid var(--accent-stroke);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+/* ComparePanel placement: in the side column at >= 1400px (grid handles
+   spacing); stacked under the canvas below that, where it needs its own
+   top margin. Unlike the FrictionPanel it must NOT hide below 1400px —
+   during compare mode it is the feature's only readout (and the WCAG
+   1.1.1 text equivalent of the compared canvas states). */
+.compare-stack {
+  margin-top: 24px;
+}
+@media (min-width: 1400px) {
+  .compare-stack {
+    margin-top: 0;
+  }
 }
 
 /* Side-panel breakpoint at 1400px — below this, the panel stacks under the canvas. */
@@ -263,6 +314,9 @@ body {
   --tour-scrim: rgba(13, 13, 18, 0.62);
   --paper:         #14141A;
   --cream:         #1C1C24;
+  /* On dark surfaces the raw accent already exceeds 3:1; the rust
+     accent-ink would drop below it. */
+  --accent-stroke: var(--accent);
   --warm-gray-50:  #24242E;
   --warm-gray-100: #2F2F3B;
 

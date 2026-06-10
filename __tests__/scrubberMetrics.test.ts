@@ -7,6 +7,11 @@ import {
   getSparklinePoints,
   computeWindowHealthDelta,
   findActiveShipEvent,
+  formatCompareLabel,
+  formatCompareAnnouncement,
+  peakDayToHoursAgo,
+  compareEndpoints,
+  formatSliderDate,
 } from "@/lib/scrubberMetrics";
 import type { Issue } from "@/lib/selectors";
 
@@ -121,7 +126,8 @@ describe("findActiveShipEvent", () => {
   });
 });
 
-// Helper to fabricate an issue at a given peakDayOffset (0=today, 6=six days ago)
+// Helper to fabricate an issue at a given peakDayOffset (canonical track
+// convention: 0 = oldest day, 6 = today)
 function mkIssue(id: string, peakDayOffset: number, affected = 100): Issue {
   return {
     id,
@@ -135,15 +141,32 @@ function mkIssue(id: string, peakDayOffset: number, affected = 100): Issue {
   };
 }
 
+describe("peakDayToHoursAgo", () => {
+  // THE canonical peakDayOffset → hours-ago mapping. peakDayOffset counts
+  // FORWARD through the track (0 = oldest day, 6 = today), matching
+  // HeatmapLayer's gaussian centers and the AI-fly scrubber jumps.
+  it("maps today (offset 6) to 12 hours ago", () => {
+    expect(peakDayToHoursAgo(6)).toBe(12);
+  });
+  it("maps the oldest track day (offset 0) to 156 hours ago", () => {
+    expect(peakDayToHoursAgo(0)).toBe(156);
+  });
+  it("matches the HeatmapLayer mapping for every track day", () => {
+    for (let off = 0; off <= 6; off++) {
+      expect(peakDayToHoursAgo(off)).toBe((6 - off) * 24 + 12);
+    }
+  });
+});
+
 describe("getSparklinePoints", () => {
   it("returns 7 points for a 7-day (168h) window", () => {
-    const points = getSparklinePoints([], 168, 0);
+    const points = getSparklinePoints([], 168);
     expect(points.length).toBe(7);
   });
 
   it("each point is a non-negative number", () => {
     const issues = [mkIssue("a", 0), mkIssue("b", 3), mkIssue("c", 3)];
-    const points = getSparklinePoints(issues, 168, 0);
+    const points = getSparklinePoints(issues, 168);
     for (const p of points) {
       expect(p).toBeGreaterThanOrEqual(0);
       expect(Number.isFinite(p)).toBe(true);
@@ -152,12 +175,22 @@ describe("getSparklinePoints", () => {
 
   it("counts issues at the correct day offset", () => {
     const issues = [mkIssue("a", 2), mkIssue("b", 2), mkIssue("c", 5)];
-    const points = getSparklinePoints(issues, 168, 0);
-    // points[0] = oldest day (6 days ago) ... points[6] = today (0 days ago)
-    // 2 issues at day offset 2 => points[6-2] = points[4] should be 2
-    // 1 issue at day offset 5 => points[6-5] = points[1] should be 1
-    expect(points[4]).toBe(2);
-    expect(points[1]).toBe(1);
+    const points = getSparklinePoints(issues, 168);
+    // points[0] = oldest day ... points[6] = today. peakDayOffset counts
+    // the SAME direction (0 = oldest, 6 = today), so for a 7-day window
+    // the output index equals the offset.
+    // 2 issues at day offset 2 => points[2] should be 2
+    // 1 issue at day offset 5 => points[5] should be 1
+    expect(points[2]).toBe(2);
+    expect(points[5]).toBe(1);
+  });
+
+  it("puts recent peaks on the right (today) side of the sparkline", () => {
+    // Regression guard for the inverted-axis bug: an issue peaking TODAY
+    // (offset 6) must land in the LAST point, never the first.
+    const points = getSparklinePoints([mkIssue("today", 6)], 168);
+    expect(points[6]).toBe(1);
+    expect(points[0]).toBe(0);
   });
 });
 
@@ -188,5 +221,84 @@ describe("computeWindowHealthDelta", () => {
     const result = computeWindowHealthDelta(issues, 0, 168);
     // 4 issues this week, 0 prior week => health worse => direction: down
     expect(result.direction).toBe("down");
+  });
+
+  it("returns direction: up when the prior window had more issues", () => {
+    // 24h windows at position 0: current = [0, 24) => offset 6 (12h ago);
+    // prior = [24, 48) => offset 5 (36h ago). One current, two prior =>
+    // fewer issues now => health up.
+    const issues = [mkIssue("now", 6), mkIssue("then-1", 5), mkIssue("then-2", 5)];
+    const result = computeWindowHealthDelta(issues, 0, 24);
+    expect(result.direction).toBe("up");
+    expect(result.value).toBe(1);
+  });
+});
+
+describe("formatCompareLabel", () => {
+  // Pass 3: header label while compare mode is on. Short month form to
+  // match formatRangeLabel's visual register. "vs" separator, no em dash.
+  it("formats older vs newer as short dates", () => {
+    // older = 144h ago (Jun 3), newer = 0h ago (Jun 9)
+    expect(formatCompareLabel(144, 0, NOW)).toBe("Jun 3 vs Jun 9");
+  });
+
+  it("spans month boundaries correctly", () => {
+    // 240h = 10 days ago → May 30
+    expect(formatCompareLabel(240, 0, NOW)).toBe("May 30 vs Jun 9");
+  });
+});
+
+describe("formatCompareAnnouncement", () => {
+  // Pass 3: aria-live announcement on compare-mode entry. Full month
+  // names read better through a screen reader than abbreviations.
+  it("announces both dates and the changed-zone count", () => {
+    expect(formatCompareAnnouncement(144, 0, 4, NOW)).toBe(
+      "Compare mode on. Comparing June 3 to June 9. 4 friction zones changed.",
+    );
+  });
+
+  it("uses singular phrasing for exactly one change", () => {
+    expect(formatCompareAnnouncement(144, 0, 1, NOW)).toBe(
+      "Compare mode on. Comparing June 3 to June 9. 1 friction zone changed.",
+    );
+  });
+
+  it("uses 'No friction zones changed.' for zero changes", () => {
+    expect(formatCompareAnnouncement(144, 0, 0, NOW)).toBe(
+      "Compare mode on. Comparing June 3 to June 9. No friction zones changed.",
+    );
+  });
+});
+
+describe("compareEndpoints", () => {
+  it("orders two positions chronologically regardless of argument order", () => {
+    expect(compareEndpoints(0, 96)).toEqual({
+      olderHoursAgo: 96,
+      newerHoursAgo: 0,
+    });
+    expect(compareEndpoints(96, 0)).toEqual({
+      olderHoursAgo: 96,
+      newerHoursAgo: 0,
+    });
+  });
+  it("handles equal positions", () => {
+    expect(compareEndpoints(24, 24)).toEqual({
+      olderHoursAgo: 24,
+      newerHoursAgo: 24,
+    });
+  });
+});
+
+describe("formatSliderDate", () => {
+  // aria-valuetext for the thumbs. Must be UTC-based like the visible
+  // labels so a thumb never announces a different calendar day than the
+  // header shows.
+  it("formats a full UTC date", () => {
+    expect(formatSliderDate(0, NOW)).toBe("June 9, 2026");
+  });
+  it("agrees with the UTC day the header labels use near midnight UTC", () => {
+    // 11 hours before 2026-06-09T12:00Z is 2026-06-09T01:00Z — still
+    // June 9 in UTC even though it is June 8 in e.g. UTC-7.
+    expect(formatSliderDate(11, NOW)).toBe("June 9, 2026");
   });
 });

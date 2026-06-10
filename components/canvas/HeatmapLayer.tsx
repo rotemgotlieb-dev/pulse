@@ -29,6 +29,7 @@
 
 import { useEffect, useRef } from "react";
 import { severityIntensity, type Severity } from "@/lib/utils";
+import { peakDayToHoursAgo } from "@/lib/scrubberMetrics";
 import type { HeatmapLayerId } from "./LayerToggle";
 
 export type LayerIntensities = {
@@ -276,7 +277,7 @@ export function HeatmapLayer({
     const prepared = zones.map((z) => {
       // peakDayOffset 0 = 6-days-ago day → centered at noon ⇒ 156 h ago
       // peakDayOffset 6 = today           → centered at noon ⇒ 12  h ago
-      const peakHoursAgo = (6 - z.peakDayOffset) * 24 + 12;
+      const peakHoursAgo = peakDayToHoursAgo(z.peakDayOffset);
       return {
         ...z,
         baseIntensity: severityIntensity(z.severity),
