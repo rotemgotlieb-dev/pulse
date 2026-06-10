@@ -20,7 +20,7 @@
  * date-range/issue can change in tight bursts (J/K spam, layer cycle).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const STORAGE_KEY = "pulse_session";
 const DEBOUNCE_MS = 200;
@@ -64,7 +64,13 @@ export function useLastSessionMemory(): {
   );
   const timeoutRef = useRef<number | null>(null);
 
-  const update = (patch: Partial<SessionSnapshot>) => {
+  // Memoized with empty deps because the closure only touches the stable
+  // setSnapshot identity (React guarantees this) and the timeoutRef ref
+  // object. Without useCallback, the consumer effect in app/page.tsx that
+  // lists `update` as a dependency re-runs every render — and since the
+  // effect calls update() → setState → re-render → new update identity,
+  // it loops infinitely and trips the React maximum-update-depth guard.
+  const update = useCallback((patch: Partial<SessionSnapshot>) => {
     setSnapshot((prev) => {
       const next = { ...prev, ...patch };
       if (timeoutRef.current !== null) {
@@ -76,7 +82,7 @@ export function useLastSessionMemory(): {
       }, DEBOUNCE_MS);
       return next;
     });
-  };
+  }, []);
 
   useEffect(() => {
     return () => {
