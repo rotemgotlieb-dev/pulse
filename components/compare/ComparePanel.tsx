@@ -69,7 +69,7 @@ export function ComparePanel({ rows, label, activePage, onRowClick }: Props) {
     <aside
       className="compare-stack"
       role="region"
-      aria-label={`What changed, ${label}`}
+      aria-label={`Compare, ${label}`}
     >
       <h2
         style={{
@@ -80,7 +80,7 @@ export function ComparePanel({ rows, label, activePage, onRowClick }: Props) {
           color: "var(--ink)",
         }}
       >
-        What changed
+        Compare
       </h2>
       <p
         className="mt-1"

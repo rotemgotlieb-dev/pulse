@@ -45,7 +45,7 @@ describe("ComparePanel", () => {
         onRowClick={() => {}}
       />,
     );
-    expect(screen.getByText("What changed")).toBeInTheDocument();
+    expect(screen.getByText("Compare")).toBeInTheDocument();
     expect(screen.getByText(/Jun 3 vs Jun 9/)).toBeInTheDocument();
     expect(screen.getByText(/Task Board/)).toBeInTheDocument();
   });

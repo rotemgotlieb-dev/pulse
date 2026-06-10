@@ -19,7 +19,7 @@ import { PAGES, type Page } from "@/lib/pages";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { PageTabs } from "@/components/home/PageTabs";
-import { getPagesSortedBySeverity } from "@/lib/selectors";
+import { getPagesSortedBySeverity, getWeeklyChanges } from "@/lib/selectors";
 import { HeroScrubber } from "@/components/scrubber/HeroScrubber";
 import { FixPreviewSlot } from "@/components/scrubber/FixPreviewSlot";
 import { ConnectedIssuesPanel } from "@/components/issues/ConnectedIssuesPanel";
@@ -48,6 +48,8 @@ import { LeftRail } from "@/components/layout/LeftRail";
 import { TodaysPriority } from "@/components/home/TodaysPriority";
 import { PromptBar } from "@/components/home/PromptBar";
 import { getTodaysPriority } from "@/lib/topPriority";
+import { FrictionCard } from "@/components/home/FrictionCard";
+import { WhatChangedPanel } from "@/components/home/WhatChangedPanel";
 import {
   useKeyboardShortcuts,
   type LayerNumber,
@@ -174,6 +176,13 @@ function Home() {
   // the visual order never re-sorts at runtime).
   const pageSummaries = useMemo(
     () => getPagesSortedBySeverity(issuesData as Issue[]),
+    [],
+  );
+
+  // F2: weekly regressions/wins for the WhatChangedPanel (top 4 per
+  // column rendered; the Brief drawer remains the canonical full list).
+  const weeklyChanges = useMemo(
+    () => getWeeklyChanges(issuesData as Issue[]),
     [],
   );
 
@@ -667,7 +676,11 @@ function Home() {
                   onRowClick={(id) => setOpenZoneId(id)}
                 />
               ) : (
-                <FrictionPanel activePage={activePage} issues={topFriction} />
+                <FrictionPanel
+                  activePage={activePage}
+                  issues={topFriction}
+                  onActivate={onFrictionActivate}
+                />
               )}
               {/* Pass 4: ConnectedIssuesPanel mounts under the friction list
                   when a zone is selected. Ranked list of up to 5 related
@@ -689,6 +702,13 @@ function Home() {
             activeEvent={findActiveShipEvent(canvasTime)}
             fallbackEvent={getShipEvents().at(-1) ?? null}
             onOpenDiff={(id) => router.push(`/issues/${id}`)}
+          />
+
+          {/* F2: weekly delta summary — the Director persona's
+              "better or worse this week" answered on the page. */}
+          <WhatChangedPanel
+            regressions={weeklyChanges.regressions}
+            wins={weeklyChanges.wins}
           />
 
           {/* Pass 3: polite announcer for compare mode transitions. Updated
@@ -884,9 +904,11 @@ function Canvas({
 function FrictionPanel({
   activePage,
   issues,
+  onActivate,
 }: {
   activePage: Page;
   issues: Issue[];
+  onActivate: (issue: Issue, el: HTMLButtonElement) => void;
 }) {
   return (
     <aside className="side-panel">
@@ -914,7 +936,7 @@ function FrictionPanel({
         Top 3 · {activePage} · Last 7 days
       </p>
 
-      <ul className="mt-5 flex flex-col gap-3">
+      <ul className="mt-5 flex flex-col gap-3" data-tour="friction-zones">
         {issues.length === 0 && (
           <li
             style={{
@@ -927,73 +949,13 @@ function FrictionPanel({
           </li>
         )}
         {issues.map((issue) => (
-          <FrictionCard key={issue.id} issue={issue} />
+          <li key={issue.id}>
+            <FrictionCard issue={issue} onActivate={onActivate} />
+          </li>
         ))}
       </ul>
     </aside>
   );
 }
 
-function FrictionCard({ issue }: { issue: Issue }) {
-  return (
-    <li
-      style={{
-        background: "var(--cream)",
-        border: "1px solid var(--warm-gray-50)",
-        borderRadius: "var(--radius-md)",
-        padding: 16,
-      }}
-    >
-      <div className="flex items-center gap-2">
-        <span
-          aria-hidden
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 999,
-            background: getSeverityColor(issue.severity),
-            display: "inline-block",
-            flexShrink: 0,
-          }}
-        />
-        <span
-          style={{
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: 12,
-            color: "var(--graphite)",
-          }}
-        >
-          {issue.component}
-        </span>
-      </div>
-
-      <p
-        className="mt-2"
-        style={{
-          fontFamily: "var(--font-geist), sans-serif",
-          fontSize: 14,
-          lineHeight: 1.4,
-          color: "var(--ink)",
-          display: "-webkit-box",
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: "vertical",
-          overflow: "hidden",
-        }}
-      >
-        {issue.title}
-      </p>
-
-      <p
-        className="mt-3"
-        style={{
-          fontFamily: "var(--font-mono), monospace",
-          fontSize: 11,
-          color: "var(--slate)",
-          letterSpacing: "0.02em",
-        }}
-      >
-        {formatUsers(issue.affectedUsers)} users affected
-      </p>
-    </li>
-  );
-}
+// FrictionCard moved to components/home/FrictionCard.tsx in F2 (Task 3.6)
