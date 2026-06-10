@@ -70,6 +70,27 @@ async function safe(label, fn) {
   await page.close();
 }
 
+// 1z. Open a friction zone via the "Worst issue right now" chip so the
+//     ConnectedIssuesPanel renders. The chip fires the AI fly to ISS-002
+//     and on completion sets openZoneId — which the panel reads.
+{
+  const page = await newPage("/", async (p) => {
+    await p.evaluate(() => {
+      localStorage.setItem("pulse_tour_seen", "1");
+      localStorage.setItem("pulse_kb_pill_dismissed", "1");
+      localStorage.removeItem("pulse_theme");
+    });
+  });
+  await page.getByRole("button", { name: /worst issue right now/i }).click();
+  // Wait for the AI fly animation + the card open.
+  await page.waitForTimeout(2200);
+  await page.screenshot({
+    path: `${OUT}/01d-connected-issues.png`,
+    fullPage: true,
+  });
+  await page.close();
+}
+
 // 1b. Scrub the thumb onto a ship-event marker (~96h ago) so the
 //     FixPreviewSlot lights up with the Task Board drag-target fix.
 {

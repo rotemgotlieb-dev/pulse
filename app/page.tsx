@@ -20,6 +20,7 @@ import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { HeroScrubber } from "@/components/scrubber/HeroScrubber";
 import { FixPreviewSlot } from "@/components/scrubber/FixPreviewSlot";
+import { ConnectedIssuesPanel } from "@/components/issues/ConnectedIssuesPanel";
 import { findActiveShipEvent, getShipEvents } from "@/lib/scrubberMetrics";
 import { AIChase } from "@/components/ai/AIChase";
 import { Toast } from "@/components/ui/Toast";
@@ -496,7 +497,18 @@ function Home() {
               />
             </div>
 
-            <FrictionPanel activePage={activePage} issues={topFriction} />
+            <div>
+              <FrictionPanel activePage={activePage} issues={topFriction} />
+              {/* Pass 4: ConnectedIssuesPanel mounts under the friction list
+                  when a zone is selected. Ranked list of up to 5 related
+                  issues with severity shape + color encoding (WCAG 1.4.1)
+                  and a dotted underline on each title (signals "navigable
+                  text link"). */}
+              <ConnectedIssuesPanel
+                selectedIssueId={openZoneId}
+                issues={issuesData as Issue[]}
+              />
+            </div>
           </div>
 
           {/* Pass 2: Fix-preview slot — completes the scrub → ship →
