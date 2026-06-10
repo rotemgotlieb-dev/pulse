@@ -62,18 +62,20 @@ type Step = {
   placement: "right" | "bottom" | "left" | "top";
 };
 
+/**
+ * Pass 5 of the instrument upgrade shrinks the tour from 4 → 3 steps.
+ * The Connected-issues panel and Fix-preview slot now self-advertise
+ * (they appear when relevant + carry their own affordances), so they
+ * don't need dedicated tour steps. The 3 steps cover the three primary
+ * controls — scrubber, prompt, layers — and the canvas is shown as
+ * context within the scrubber step's body.
+ */
 const STEPS: Step[] = [
   {
-    target: "canvas",
-    title: "This is your product",
-    body: "The canvas is your real UI. Friction shows up as warm zones, where hotter spots mean more users felt it.",
-    placement: "right",
-  },
-  {
     target: "scrubber",
-    title: "Pull a window of time",
-    body: "Drag the scrubber to ask, what happened last week? The heatmap re-pulses on the same canvas so changes stay anchored in place.",
-    placement: "top",
+    title: "The instrument",
+    body: "Drag the scrubber to scrub time. The heatmap re-pulses on the same canvas so changes stay anchored. Pass markers light up the fix slot below.",
+    placement: "bottom",
   },
   {
     target: "prompt",

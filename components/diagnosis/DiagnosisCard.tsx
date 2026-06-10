@@ -562,7 +562,7 @@ export function DiagnosisCard({
                 <button
                   type="button"
                   onClick={() => onViewDetails?.(data.id)}
-                  className="cta-details"
+                  className="cta-details cta-nudge"
                   style={{
                     background: "transparent",
                     border: 0,
@@ -574,7 +574,10 @@ export function DiagnosisCard({
                     cursor: "pointer",
                   }}
                 >
-                  View change details →
+                  View change details{" "}
+                  <span className="cta-arrow" aria-hidden>
+                    →
+                  </span>
                 </button>
               </>
             ) : (
@@ -589,7 +592,7 @@ export function DiagnosisCard({
                 <button
                   type="button"
                   onClick={() => onShowFix?.(data.id)}
-                  className="cta-show-fix"
+                  className="cta-show-fix cta-nudge"
                   style={{
                     background: "transparent",
                     border: 0,
@@ -601,7 +604,10 @@ export function DiagnosisCard({
                     cursor: "pointer",
                   }}
                 >
-                  Show me the fix →
+                  Show me the fix{" "}
+                  <span className="cta-arrow" aria-hidden>
+                    →
+                  </span>
                 </button>
                 {/* Phase 9 — secondary "Apply fix here" CTA. Lower visual
                     weight than the primary; routes the in-place morph back
@@ -650,6 +656,22 @@ export function DiagnosisCard({
         :global(.cta-details:hover) {
           text-decoration: underline;
           text-underline-offset: 2px;
+        }
+        /* Pass 5 affordance: the arrow on "Show me the fix" / "View
+           change details" nudges right on hover. Tells the user the
+           CTA leads SOMEWHERE without needing a tour to explain it. */
+        :global(.cta-nudge .cta-arrow) {
+          display: inline-block;
+          transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        :global(.cta-nudge:hover .cta-arrow),
+        :global(.cta-nudge:focus-visible .cta-arrow) {
+          transform: translateX(4px);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :global(.cta-nudge .cta-arrow) {
+            transition: none;
+          }
         }
         :global(.cta-show-fix:focus-visible),
         :global(.cta-details:focus-visible) {

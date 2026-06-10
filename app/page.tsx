@@ -435,6 +435,23 @@ function Home() {
           className="mx-auto px-12 lg:px-16 py-10 xl:py-14"
           style={{ maxWidth: "var(--content-max)" }}
         >
+          {/* Pass 5: Framing tagline. Reframes Pulse as an instrument, not
+              a dashboard. Plain text — no accent color (per the Pass 5
+              accent audit, the word does the work, not the color). */}
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: "var(--font-mono-display, var(--font-mono))",
+              fontSize: 13,
+              fontWeight: 500,
+              letterSpacing: "-0.01em",
+              color: "var(--graphite)",
+              marginBottom: 14,
+            }}
+          >
+            Pulse <span style={{ color: "var(--slate)" }}>·</span>{" "}
+            <span style={{ color: "var(--ink)" }}>a UX instrument</span>
+          </h1>
           <div data-tour="prompt">
             <PromptBar
               onChipSelect={onChipSelect}
