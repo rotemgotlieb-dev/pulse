@@ -18,6 +18,8 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 import { PAGES, type Page } from "@/lib/pages";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
+import { PageTabs } from "@/components/home/PageTabs";
+import { getPagesSortedBySeverity } from "@/lib/selectors";
 import { HeroScrubber } from "@/components/scrubber/HeroScrubber";
 import { FixPreviewSlot } from "@/components/scrubber/FixPreviewSlot";
 import { ConnectedIssuesPanel } from "@/components/issues/ConnectedIssuesPanel";
@@ -89,7 +91,11 @@ export default function HomePage() {
 }
 
 function Home() {
-  const [activePage, setActivePage] = useState<Page>("Task Board");
+  // F2: tabs render severity-desc; the worst page is the default active
+  // tab (last-session memory may override on mount, lock B6 precedence).
+  const [activePage, setActivePage] = useState<Page>(
+    () => getPagesSortedBySeverity(issuesData as Issue[])[0].name,
+  );
   // Time scrubber state — hours ago. 0 = now, 168 = 7 days ago.
   const [currentTime, setCurrentTime] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
@@ -161,6 +167,13 @@ function Home() {
   // dataset). Null renders the quiet empty state.
   const todaysPriority = useMemo(
     () => getTodaysPriority(issuesData as Issue[]),
+    [],
+  );
+
+  // F2: per-page severity summaries, sorted once on first paint (lock B6:
+  // the visual order never re-sorts at runtime).
+  const pageSummaries = useMemo(
+    () => getPagesSortedBySeverity(issuesData as Issue[]),
     [],
   );
 
@@ -495,10 +508,11 @@ function Home() {
   useEffect(() => {
     updateSession({
       layer,
+      activePage,
       selectedIssueId: openZoneId,
       openDrawer,
     });
-  }, [layer, openZoneId, openDrawer, updateSession]);
+  }, [layer, activePage, openZoneId, openDrawer, updateSession]);
 
   // ─── Restore layer + drawer once on mount (only if not already set by
   //     deep-link / search-param). Issue id isn't restored because peakDay
@@ -509,6 +523,14 @@ function Home() {
     didRestoreRef.current = true;
     if (snapshot.layer && snapshot.layer !== layer) {
       setLayer(snapshot.layer);
+    }
+    // activePage: explicit last-session memory beats the severity default
+    // (lock B6 precedence). Validate against the canonical PAGES list.
+    if (
+      snapshot.activePage &&
+      (PAGES as readonly string[]).includes(snapshot.activePage)
+    ) {
+      setActivePage(snapshot.activePage as Page);
     }
     // openDrawer was set from search params, only restore if no search-param hint.
     if (!initialDrawerParam && snapshot.openDrawer) {
@@ -581,7 +603,11 @@ function Home() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <PageTabs active={activePage} onChange={setActivePage} />
+            <PageTabs
+              summaries={pageSummaries}
+              active={activePage}
+              onChange={setActivePage}
+            />
             <div data-tour="layers">
               <LayerToggle value={layer} onChange={setLayer} />
             </div>
@@ -777,48 +803,7 @@ function ConnectPill({ onClick }: { onClick: () => void }) {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────── */
-
-function PageTabs({
-  active,
-  onChange,
-}: {
-  active: Page;
-  onChange: (p: Page) => void;
-}) {
-  return (
-    <nav className="flex flex-wrap gap-1.5" aria-label="Pages">
-      {PAGES.map((page) => {
-        const isActive = page === active;
-        return (
-          <button
-            key={page}
-            type="button"
-            onClick={() => onChange(page)}
-            className="rounded-full"
-            style={{
-              fontFamily: "var(--font-geist), sans-serif",
-              fontSize: 14,
-              fontWeight: 500,
-              lineHeight: 1,
-              padding: "9px 14px",
-              background: isActive ? "var(--ink)" : "transparent",
-              color: isActive ? "var(--paper)" : "var(--graphite)",
-            }}
-            onMouseEnter={(e) => {
-              if (!isActive) e.currentTarget.style.background = "var(--cream)";
-            }}
-            onMouseLeave={(e) => {
-              if (!isActive) e.currentTarget.style.background = "transparent";
-            }}
-          >
-            {page}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
+/* PageTabs moved to components/home/PageTabs.tsx in F2 (Task 3.3). */
 
 /* ─────────────────────────────────────────────────────────────────────── */
 

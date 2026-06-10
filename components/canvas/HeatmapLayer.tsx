@@ -29,7 +29,7 @@
 
 import { useEffect, useRef } from "react";
 import { severityIntensity, type Severity } from "@/lib/utils";
-import { peakDayToHoursAgo } from "@/lib/scrubberMetrics";
+import { peakDayToHoursAgo, SIGMA_HOURS } from "@/lib/scrubberMetrics";
 import type { HeatmapLayerId } from "./LayerToggle";
 
 export type LayerIntensities = {
@@ -193,7 +193,8 @@ function remap(v: number, iMin: number, iMax: number, oMin: number, oMax: number
   return oMin + t * (oMax - oMin);
 }
 
-const SIGMA_HOURS = 18;
+// SIGMA_HOURS imported from lib/scrubberMetrics — the canonical gaussian
+// width shared with computeIntensityDelta so badge and canvas can't drift.
 const INTENSITY_FLOOR = 0.15;
 const INTENSITY_CEIL = 1.0;
 const EASE_TAU_S = 0.04; // ≈120 ms to settle (3 τ ⇒ 95 %)

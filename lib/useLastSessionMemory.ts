@@ -27,6 +27,8 @@ const DEBOUNCE_MS = 200;
 
 export type SessionSnapshot = {
   layer?: "friction" | "rageClicks" | "deadClicks" | "attention";
+  /** F2: active page tab. Restored over the severity-sorted default. */
+  activePage?: string;
   dateRangeKey?: "today" | "7d" | "30d";
   selectedIssueId?: string | null;
   openDrawer?: "components" | "brief" | null;

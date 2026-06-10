@@ -1,49 +1,42 @@
 "use client";
 
 /**
- * DeltaBadge — small pill that lives in the HeroScrubber header strip.
- * Shows whether the selected window's health is up, down, or flat versus
- * the prior equivalent window. The number itself is in tabular mono so
- * it can tween in place without layout shift.
+ * DeltaBadge — small pill in the HeroScrubber header strip showing the
+ * Δ-intensity readout (spec lock #2): the percent change in heatmap
+ * intensity between the playhead and the start of the window. Answers
+ * "how much worse or better was friction at this moment?"
  *
- * Colors follow Pulse semantic tokens:
- *   - up    → --accent  (cooler, fewer issues; brand-friendly)
- *   - down  → --critical (warm coral; more issues)
- *   - flat  → --slate   (neutral, no signal)
+ * Colors follow the friction palette with text-safe ink variants:
+ *   - up   → --sev-critical       (more friction here = worse)
+ *   - down → --friction-cool-ink  (less friction here = better)
+ *   - flat → --slate
  *
- * Accessibility: the pill carries a full descriptive aria-label so
- * screen readers don't have to interpret the triangle character.
+ * The badge is aria-hidden: HeroScrubber owns a debounced polite live
+ * region for the same value, so screen readers hear one announcement
+ * after the scrub settles instead of one per drag frame.
  */
 
-import type { HealthDelta } from "@/lib/scrubberMetrics";
+import type { IntensityDelta } from "@/lib/scrubberMetrics";
 
-const ARROW: Record<HealthDelta["direction"], string> = {
+const ARROW: Record<IntensityDelta["direction"], string> = {
   up: "▲",
   down: "▼",
   flat: "−",
 };
 
-const COLOR: Record<HealthDelta["direction"], string> = {
-  up: "var(--accent)",
-  down: "var(--critical, var(--sev-critical))",
+const COLOR: Record<IntensityDelta["direction"], string> = {
+  up: "var(--sev-critical)",
+  down: "var(--friction-cool-ink)",
   flat: "var(--slate)",
 };
 
-const LONG: Record<HealthDelta["direction"], string> = {
-  up: "improved",
-  down: "worsened",
-  flat: "unchanged",
-};
-
-export function DeltaBadge({ delta }: { delta: HealthDelta }) {
-  const color = COLOR[delta.direction];
-  const arrow = ARROW[delta.direction];
-  const valueText = delta.direction === "flat" ? "0" : String(delta.value);
+export function DeltaBadge({ delta }: { delta: IntensityDelta }) {
+  const valueText =
+    delta.direction === "flat" ? "0%" : `${Math.abs(delta.percent)}%`;
 
   return (
     <div
-      role="status"
-      aria-label={`Health score ${LONG[delta.direction]} by ${valueText} versus the prior window`}
+      aria-hidden
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -57,7 +50,6 @@ export function DeltaBadge({ delta }: { delta: HealthDelta }) {
       }}
     >
       <span
-        aria-hidden
         style={{
           fontSize: 11,
           letterSpacing: "0.08em",
@@ -65,10 +57,9 @@ export function DeltaBadge({ delta }: { delta: HealthDelta }) {
           color: "var(--slate)",
         }}
       >
-        Health
+        Friction
       </span>
       <span
-        aria-hidden
         style={{
           display: "inline-flex",
           alignItems: "center",
@@ -76,11 +67,12 @@ export function DeltaBadge({ delta }: { delta: HealthDelta }) {
           fontFamily: "var(--font-mono), monospace",
           fontSize: 13,
           fontVariantNumeric: "tabular-nums",
-          color,
+          color: COLOR[delta.direction],
           fontWeight: 600,
+          transition: "color 240ms var(--ease-base)",
         }}
       >
-        <span>{arrow}</span>
+        <span>{ARROW[delta.direction]}</span>
         <span>{valueText}</span>
       </span>
     </div>

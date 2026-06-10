@@ -37,6 +37,9 @@
      The raw accent is 2.7:1 on cream; this is the text-safe rust in
      light mode and flips back to the raw accent on dark surfaces. */
   --accent-stroke: var(--accent-ink);
+  /* Text-safe "improving" teal: --friction-cool is 1.8:1 on cream, far
+     below the 4.5:1 small-text floor. Flips to the raw teal on dark. */
+  --friction-cool-ink: #1E7A68;
 
   /* Spacing scale (4px base) */
   --space-1:  4px;
@@ -410,8 +413,9 @@ a.todays-priority:focus-visible {
   --paper:         #14141A;
   --cream:         #1C1C24;
   /* On dark surfaces the raw accent already exceeds 3:1; the rust
-     accent-ink would drop below it. */
+     accent-ink would drop below it. Same logic for the cool teal. */
   --accent-stroke: var(--accent);
+  --friction-cool-ink: var(--friction-cool);
   --warm-gray-50:  #24242E;
   --warm-gray-100: #2F2F3B;
 

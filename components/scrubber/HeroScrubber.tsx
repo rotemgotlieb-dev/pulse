@@ -56,7 +56,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import {
   compareEndpoints,
-  computeWindowHealthDelta,
+  computeIntensityDelta,
   formatCompareLabel,
   formatRangeLabel,
   formatSliderDate,
@@ -81,6 +81,14 @@ const MOUSE_SLOP_PX = 4; // movement below this counts as a click...
 const TOUCH_SLOP_PX = 10; // ...with extra forgiveness for finger jitter
 
 type DragTarget = "main" | "compare";
+
+/** "Δ 3 days back" — transient eyebrow readout while scrubbing (spec
+ *  lock #2's Δ-days). Day 0 reads as "now". */
+function formatDaysBack(hoursAgo: number): string {
+  const days = Math.round(hoursAgo / HOURS_PER_DAY);
+  if (days === 0) return "Δ now";
+  return `Δ ${days} day${days === 1 ? "" : "s"} back`;
+}
 
 type Props = {
   /** Current scrubber position, hours-ago. */
@@ -148,7 +156,7 @@ export function HeroScrubber({
 
   const shipEvents = getShipEvents();
   const sparklinePoints = getSparklinePoints(issues, TOTAL_HOURS);
-  const delta = computeWindowHealthDelta(issues, value, TOTAL_HOURS);
+  const delta = computeIntensityDelta(issues, value, TOTAL_HOURS);
   const rangeLabel = endpoints
     ? formatCompareLabel(endpoints.olderHoursAgo, endpoints.newerHoursAgo)
     : formatRangeLabel(TOTAL_HOURS, value);
@@ -201,6 +209,18 @@ export function HeroScrubber({
     },
     [],
   );
+
+  // Trailing-debounced (400 ms) polite announcement of the delta badge,
+  // so a scrub reads out once after it settles, never per drag frame.
+  const deltaText =
+    delta.direction === "flat"
+      ? "Friction intensity unchanged versus the window start."
+      : `Friction intensity ${delta.direction === "up" ? "up" : "down"} ${Math.abs(delta.percent)} percent versus the window start.`;
+  const [deltaAnnouncement, setDeltaAnnouncement] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setDeltaAnnouncement(deltaText), 400);
+    return () => window.clearTimeout(t);
+  }, [deltaText]);
 
   // Convert clientX → hours-ago. 0 hoursAgo is the rightmost edge.
   const valueFromClientX = useCallback(
@@ -480,7 +500,9 @@ export function HeroScrubber({
       >
         {comparing
           ? "Compare · drag either playhead · esc to cancel"
-          : "Time range · drag or use arrows · ? for keys"}
+          : dragging
+            ? `Time range · ${formatDaysBack(value)}`
+            : "Time range · drag or use arrows · ? for keys"}
       </div>
 
       {/* Header strip */}
@@ -794,6 +816,12 @@ export function HeroScrubber({
         >
           Press ? for keys
         </button>
+      </div>
+
+      {/* Debounced polite readout of the delta badge (the badge itself
+          is aria-hidden). */}
+      <div aria-live="polite" className="sr-only">
+        {deltaAnnouncement}
       </div>
     </section>
   );

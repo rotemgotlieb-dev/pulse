@@ -12,6 +12,7 @@
  */
 
 import type { Issue } from "@/lib/selectors";
+import { severityIntensity } from "@/lib/utils";
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 const HOURS_PER_DAY = 24;
@@ -293,50 +294,45 @@ export function getSparklinePoints(
 /*  Window health delta                                                      */
 /* ──────────────────────────────────────────────────────────────────────── */
 
-export type HealthDelta = {
-  /** Magnitude of the change (always positive). 0 means flat. */
-  value: number;
+/** Gaussian width of a zone's time bloom — THE canvas constant
+ *  (HeatmapLayer imports it from here so the two can never drift). */
+export const SIGMA_HOURS = 18;
+
+export type IntensityDelta = {
+  /** Signed percent change vs the window start. Positive = more friction. */
+  percent: number;
   direction: "up" | "down" | "flat";
 };
 
+function totalIntensityAt(issues: Issue[], hoursAgo: number): number {
+  let sum = 0;
+  for (const issue of issues) {
+    if (typeof issue.peakDayOffset !== "number") continue;
+    const diff = peakDayToHoursAgo(issue.peakDayOffset) - hoursAgo;
+    sum +=
+      severityIntensity(issue.severity) *
+      Math.exp(-(diff * diff) / (2 * SIGMA_HOURS * SIGMA_HOURS));
+  }
+  return sum;
+}
+
 /**
- * Compares issue volume in the current window vs the prior equivalent
- * window and returns a simple delta.
- *
- * Pass 1 uses raw issue count as a proxy for "health" — when health goes
- * DOWN (more issues), direction is "down". Pass 2 can swap in a weighted
- * formula factoring severity + affectedUsers, but the badge UI shape
- * stays the same.
- *
- * `currentTime` is the scrubber position in hours-ago. The "current"
- * window ends here; the "prior" window ends `windowHours` earlier.
+ * Percent change in total heatmap intensity between the current playhead
+ * and the start of the window (the oldest edge), per spec lock #2's
+ * Δ-intensity badge. Uses the exact gaussian the canvas renders, so the
+ * badge says what the heatmap shows: positive = friction is hotter here
+ * than at the window start (direction "up" = worse, coral); negative =
+ * cooler (direction "down" = better, teal).
  */
-export function computeWindowHealthDelta(
+export function computeIntensityDelta(
   issues: Issue[],
   currentTime: number,
   windowHours: number,
-): HealthDelta {
-  // Continuous hours-ago bands: current = [currentTime, +window),
-  // prior = the equivalent band immediately before it.
-  const currentEnd = currentTime;
-  const boundary = currentTime + windowHours;
-  const priorStart = boundary + windowHours;
-
-  let currentCount = 0;
-  let priorCount = 0;
-  for (const issue of issues) {
-    if (typeof issue.peakDayOffset !== "number") continue;
-    const peakH = peakDayToHoursAgo(issue.peakDayOffset);
-    if (peakH >= currentEnd && peakH < boundary) currentCount += 1;
-    else if (peakH >= boundary && peakH < priorStart) priorCount += 1;
-  }
-
-  // Convention: more issues = worse health (direction: "down").
-  // value is the absolute difference; UI decides sign + arrow direction.
-  const diff = currentCount - priorCount;
-  if (diff === 0) return { value: 0, direction: "flat" };
-  return {
-    value: Math.abs(diff),
-    direction: diff > 0 ? "down" : "up",
-  };
+): IntensityDelta {
+  const here = totalIntensityAt(issues, currentTime);
+  const start = totalIntensityAt(issues, windowHours);
+  if (start <= 1e-9) return { percent: 0, direction: "flat" };
+  const percent = Math.round(((here - start) / start) * 100);
+  if (percent === 0) return { percent: 0, direction: "flat" };
+  return { percent, direction: percent > 0 ? "up" : "down" };
 }

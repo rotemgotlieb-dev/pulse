@@ -5,7 +5,8 @@ import {
   formatRangeLabel,
   getShipEvents,
   getSparklinePoints,
-  computeWindowHealthDelta,
+  computeIntensityDelta,
+  SIGMA_HOURS,
   findActiveShipEvent,
   formatCompareLabel,
   formatCompareAnnouncement,
@@ -194,43 +195,44 @@ describe("getSparklinePoints", () => {
   });
 });
 
-describe("computeWindowHealthDelta", () => {
-  it("returns { value, direction } shape", () => {
-    const result = computeWindowHealthDelta([], 0, 168);
-    expect(result).toHaveProperty("value");
-    expect(result).toHaveProperty("direction");
-    expect(typeof result.value).toBe("number");
-    expect(["up", "down", "flat"]).toContain(result.direction);
+describe("computeIntensityDelta", () => {
+  // Replaces the count-based health delta: the badge now reports the
+  // percent change in total heatmap intensity (the same gaussian the
+  // canvas renders, sigma = SIGMA_HOURS) between the current playhead
+  // and the start of the window (the oldest edge).
+  it("exports the canvas gaussian width", () => {
+    expect(SIGMA_HOURS).toBe(18);
   });
 
-  it("returns direction: flat when there are no issues in either window", () => {
-    const result = computeWindowHealthDelta([], 0, 168);
-    expect(result.direction).toBe("flat");
-    expect(result.value).toBe(0);
+  it("returns flat with 0 percent when there are no issues", () => {
+    expect(computeIntensityDelta([], 0, 168)).toEqual({
+      percent: 0,
+      direction: "flat",
+    });
   });
 
-  it("returns direction: down when current window has more issues than prior", () => {
-    // peakDayOffset 0-6 falls in current window; 7-13 in prior. We mock by
-    // using offsets that can be in either by extending the synthetic range.
-    const issues = [
-      mkIssue("a", 0),
-      mkIssue("b", 1),
-      mkIssue("c", 2),
-      mkIssue("d", 3),
-    ];
-    const result = computeWindowHealthDelta(issues, 0, 168);
-    // 4 issues this week, 0 prior week => health worse => direction: down
-    expect(result.direction).toBe("down");
+  it("reports friction up when the playhead sits on a peak the window start misses", () => {
+    // Single issue peaking 156h ago. At the window start (168h) the
+    // gaussian reads g(12h) = exp(-144/648) ~ 0.80; at the playhead on
+    // the peak (156h) it reads 1.0 -> +25% for any severity.
+    const issues = [mkIssue("a", 0)];
+    const delta = computeIntensityDelta(issues, 156, 168);
+    expect(delta.direction).toBe("up");
+    expect(delta.percent).toBe(25);
   });
 
-  it("returns direction: up when the prior window had more issues", () => {
-    // 24h windows at position 0: current = [0, 24) => offset 6 (12h ago);
-    // prior = [24, 48) => offset 5 (36h ago). One current, two prior =>
-    // fewer issues now => health up.
-    const issues = [mkIssue("now", 6), mkIssue("then-1", 5), mkIssue("then-2", 5)];
-    const result = computeWindowHealthDelta(issues, 0, 24);
-    expect(result.direction).toBe("up");
-    expect(result.value).toBe(1);
+  it("reports friction down when the playhead is far from every peak", () => {
+    // Same issue; playhead at now (0h) is 156h from the peak -> ~0
+    // intensity vs the window start's 0.80 -> about -100%.
+    const issues = [mkIssue("a", 0)];
+    const delta = computeIntensityDelta(issues, 0, 168);
+    expect(delta.direction).toBe("down");
+    expect(delta.percent).toBeLessThanOrEqual(-99);
+  });
+
+  it("is flat when the playhead IS the window start", () => {
+    const issues = [mkIssue("a", 3), mkIssue("b", 6)];
+    expect(computeIntensityDelta(issues, 168, 168).direction).toBe("flat");
   });
 });
 
