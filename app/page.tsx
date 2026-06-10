@@ -18,7 +18,7 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 import { PAGES, type Page } from "@/lib/pages";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
-import { Scrubber } from "@/components/scrubber/Scrubber";
+import { HeroScrubber } from "@/components/scrubber/HeroScrubber";
 import { AIChase } from "@/components/ai/AIChase";
 import { Toast } from "@/components/ui/Toast";
 import { CompareView } from "@/components/compare/CompareView";
@@ -459,6 +459,20 @@ function Home() {
             </div>
           </div>
 
+          {/* HeroScrubber promoted ABOVE the canvas — instrument-grade
+              pattern places the primary control at the top of the work
+              area. Pass 1 of the instrument-upgrade plan. */}
+          <div className="mt-6" data-tour="scrubber">
+            <HeroScrubber
+              value={currentTime}
+              onChange={setCurrentTime}
+              onDragStart={onScrubStart}
+              onDragEnd={onScrubEnd}
+              issues={issuesData as Issue[]}
+              onShowKeys={() => setHelpOpen(true)}
+            />
+          </div>
+
           <div className="mt-6 side-grid">
             <div data-tour="canvas">
               <Canvas
@@ -478,14 +492,6 @@ function Home() {
                 layer={layer}
                 reducedMotion={reducedMotion}
               />
-              <div data-tour="scrubber">
-                <Scrubber
-                  value={currentTime}
-                  onChange={setCurrentTime}
-                  onDragStart={onScrubStart}
-                  onDragEnd={onScrubEnd}
-                />
-              </div>
             </div>
 
             <FrictionPanel activePage={activePage} issues={topFriction} />
