@@ -2,9 +2,9 @@
 
 /**
  * DeltaBadge — small pill in the HeroScrubber header strip showing the
- * Δ-intensity readout (spec lock #2): the percent change in heatmap
- * intensity between the playhead and the start of the window. Answers
- * "how much worse or better was friction at this moment?"
+ * Δ-intensity readout (spec lock #2, reference adjusted): the percent
+ * difference between heatmap intensity at the playhead and the week
+ * average. Answers "is this moment better or worse than my baseline?"
  *
  * Colors follow the friction palette with text-safe ink variants:
  *   - up   → --sev-critical       (more friction here = worse)

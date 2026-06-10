@@ -225,9 +225,9 @@ export function getShipEvents(): ShipEvent[] {
     },
     {
       hoursAgo: 96,
-      label: "Task Board drag-target widened",
-      issueId: "ISS-002",
-      impact: "rage clicks −84%",
+      label: "Widget layout persistence fix",
+      issueId: "ISS-011",
+      impact: "dead clicks −41%",
     },
     {
       hoursAgo: 48,
@@ -316,13 +316,22 @@ function totalIntensityAt(issues: Issue[], hoursAgo: number): number {
   return sum;
 }
 
+/** Sampling step for the window-average intensity (12 h = half-day). */
+const MEAN_SAMPLE_HOURS = 12;
+
 /**
- * Percent change in total heatmap intensity between the current playhead
- * and the start of the window (the oldest edge), per spec lock #2's
- * Δ-intensity badge. Uses the exact gaussian the canvas renders, so the
- * badge says what the heatmap shows: positive = friction is hotter here
- * than at the window start (direction "up" = worse, coral); negative =
- * cooler (direction "down" = better, teal).
+ * Percent difference between the heatmap intensity at the playhead and
+ * the WINDOW AVERAGE intensity (spec lock #2's Δ-intensity badge,
+ * reference adjusted): positive = this moment is hotter than the week's
+ * norm (direction "up" = worse, coral); negative = cooler (direction
+ * "down" = better, teal). Uses the exact gaussian the canvas renders.
+ *
+ * The spec's original reference ("the start of the window") degenerates
+ * when no peaks sit near the oldest edge — the near-zero denominator
+ * produced readings like "+966%", which reads as a broken gauge. The
+ * window mean is stable whenever any issues exist and answers the
+ * persona's actual question: "is this moment better or worse than my
+ * week's baseline?"
  */
 export function computeIntensityDelta(
   issues: Issue[],
@@ -330,9 +339,15 @@ export function computeIntensityDelta(
   windowHours: number,
 ): IntensityDelta {
   const here = totalIntensityAt(issues, currentTime);
-  const start = totalIntensityAt(issues, windowHours);
-  if (start <= 1e-9) return { percent: 0, direction: "flat" };
-  const percent = Math.round(((here - start) / start) * 100);
+  let sum = 0;
+  let samples = 0;
+  for (let t = 0; t <= windowHours; t += MEAN_SAMPLE_HOURS) {
+    sum += totalIntensityAt(issues, t);
+    samples += 1;
+  }
+  const mean = samples > 0 ? sum / samples : 0;
+  if (mean <= 1e-9) return { percent: 0, direction: "flat" };
+  const percent = Math.round(((here - mean) / mean) * 100);
   if (percent === 0) return { percent: 0, direction: "flat" };
   return { percent, direction: percent > 0 ? "up" : "down" };
 }

@@ -49,16 +49,13 @@ function EmptyState() {
 function LoadedState({ issue }: { issue: Issue }) {
   const reducedMotion = useReducedMotion();
   const fullMessage = composePriorityMessage(issue);
-  const alreadyTyped =
-    typeof window !== "undefined" &&
-    sessionStorage.getItem(TYPED_KEY) === "true";
-  const [typed, setTyped] = useState(alreadyTyped ? fullMessage : "");
+  // Server and first client render must match (hydration): always start
+  // empty; the effect below fills instantly when the session gate is set
+  // or reduced motion is on, so the "skip" path costs one frame.
+  const [typed, setTyped] = useState("");
 
   useEffect(() => {
-    if (alreadyTyped) return;
-    if (reducedMotion) {
-      // Reduced motion: full text immediately, still mark the session so
-      // the gate behaves identically for subsequent renders.
+    if (sessionStorage.getItem(TYPED_KEY) === "true" || reducedMotion) {
       setTyped(fullMessage);
       sessionStorage.setItem(TYPED_KEY, "true");
       return;
@@ -76,7 +73,7 @@ function LoadedState({ issue }: { issue: Issue }) {
     };
     timer = window.setTimeout(tick, TYPE_CHAR_MS);
     return () => window.clearTimeout(timer);
-  }, [alreadyTyped, fullMessage, reducedMotion]);
+  }, [fullMessage, reducedMotion]);
 
   const typing = typed.length < fullMessage.length;
 

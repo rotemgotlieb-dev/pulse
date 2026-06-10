@@ -214,8 +214,8 @@ export function HeroScrubber({
   // so a scrub reads out once after it settles, never per drag frame.
   const deltaText =
     delta.direction === "flat"
-      ? "Friction intensity unchanged versus the window start."
-      : `Friction intensity ${delta.direction === "up" ? "up" : "down"} ${Math.abs(delta.percent)} percent versus the window start.`;
+      ? "Friction intensity level with the week average."
+      : `Friction intensity ${delta.direction === "up" ? "up" : "down"} ${Math.abs(delta.percent)} percent versus the week average.`;
   const [deltaAnnouncement, setDeltaAnnouncement] = useState("");
   useEffect(() => {
     const t = window.setTimeout(() => setDeltaAnnouncement(deltaText), 400);

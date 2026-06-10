@@ -50,7 +50,7 @@
       "deadClicks": 1240,
       "uTurns": 512
     },
-    "peakDayOffset": 6,
+    "peakDayOffset": 0,
     "layerIntensities": {
       "friction": 1,
       "rageClicks": 0.85,
@@ -60,7 +60,7 @@
     "evidence": {
       "affectedSessions": "14.8k",
       "topSegment": "Mobile 64%",
-      "recentSpike": "+12%"
+      "recentSpike": "−34%"
     },
     "trendData": [
       0.32,
@@ -1584,7 +1584,7 @@
       "rageClicks": 390,
       "deadClicks": 270
     },
-    "peakDayOffset": 6,
+    "peakDayOffset": 4,
     "layerIntensities": {
       "friction": 1,
       "rageClicks": 0.7,
@@ -1594,7 +1594,7 @@
     "evidence": {
       "affectedSessions": "3.7k",
       "topSegment": "CVD 92%",
-      "recentSpike": "+2%"
+      "recentSpike": "−18%"
     },
     "trendData": [
       0.5,
@@ -1733,7 +1733,7 @@
       "rageClicks": 240,
       "scrollBouncing": 160
     },
-    "peakDayOffset": 6,
+    "peakDayOffset": 2,
     "layerIntensities": {
       "friction": 1,
       "rageClicks": 0.5,
@@ -1743,7 +1743,7 @@
     "evidence": {
       "affectedSessions": "5.0k",
       "topSegment": "Customizers 47%",
-      "recentSpike": "−1%"
+      "recentSpike": "−9%"
     },
     "trendData": [
       0.55,

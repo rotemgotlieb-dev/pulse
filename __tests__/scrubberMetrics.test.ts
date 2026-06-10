@@ -110,7 +110,7 @@ describe("findActiveShipEvent", () => {
   it("returns the closest marker when within tolerance", () => {
     const evt = findActiveShipEvent(96);
     expect(evt).not.toBeNull();
-    expect(evt?.issueId).toBe("ISS-002");
+    expect(evt?.issueId).toBe("ISS-011");
   });
   it("returns the closer of two equidistant candidates within tolerance", () => {
     // Midway between 48 and 96 = 72. With default tolerance 18, neither
@@ -118,7 +118,7 @@ describe("findActiveShipEvent", () => {
     expect(findActiveShipEvent(72)).toBeNull();
     // Try 90 — 6h from 96, well within tolerance.
     const evt = findActiveShipEvent(90);
-    expect(evt?.issueId).toBe("ISS-002");
+    expect(evt?.issueId).toBe("ISS-011");
   });
   it("respects an explicit tolerance argument", () => {
     // 168 is 24h from 144 — outside default 18 tolerance, but inside 30.
@@ -196,10 +196,10 @@ describe("getSparklinePoints", () => {
 });
 
 describe("computeIntensityDelta", () => {
-  // Replaces the count-based health delta: the badge now reports the
-  // percent change in total heatmap intensity (the same gaussian the
-  // canvas renders, sigma = SIGMA_HOURS) between the current playhead
-  // and the start of the window (the oldest edge).
+  // The badge reports the percent difference between the heatmap
+  // intensity at the playhead (same gaussian the canvas renders,
+  // sigma = SIGMA_HOURS) and the WINDOW AVERAGE intensity — a stable
+  // reference that cannot degenerate to a near-zero denominator.
   it("exports the canvas gaussian width", () => {
     expect(SIGMA_HOURS).toBe(18);
   });
@@ -211,28 +211,28 @@ describe("computeIntensityDelta", () => {
     });
   });
 
-  it("reports friction up when the playhead sits on a peak the window start misses", () => {
-    // Single issue peaking 156h ago. At the window start (168h) the
-    // gaussian reads g(12h) = exp(-144/648) ~ 0.80; at the playhead on
-    // the peak (156h) it reads 1.0 -> +25% for any severity.
+  it("reads above the week average when the playhead sits on a peak", () => {
     const issues = [mkIssue("a", 0)];
     const delta = computeIntensityDelta(issues, 156, 168);
     expect(delta.direction).toBe("up");
-    expect(delta.percent).toBe(25);
+    expect(delta.percent).toBeGreaterThan(0);
   });
 
-  it("reports friction down when the playhead is far from every peak", () => {
-    // Same issue; playhead at now (0h) is 156h from the peak -> ~0
-    // intensity vs the window start's 0.80 -> about -100%.
+  it("reads below the week average when the playhead is far from every peak", () => {
     const issues = [mkIssue("a", 0)];
     const delta = computeIntensityDelta(issues, 0, 168);
     expect(delta.direction).toBe("down");
-    expect(delta.percent).toBeLessThanOrEqual(-99);
+    expect(delta.percent).toBeLessThan(0);
   });
 
-  it("is flat when the playhead IS the window start", () => {
-    const issues = [mkIssue("a", 3), mkIssue("b", 6)];
-    expect(computeIntensityDelta(issues, 168, 168).direction).toBe("flat");
+  it("stays in a gauge-plausible range even with peaks clustered at one edge", () => {
+    // Regression guard for the "+966%" reading: six issues peaking
+    // today, playhead at now. Against the week average the reading must
+    // stay within a couple hundred percent, not a four-digit number.
+    const issues = [0, 6, 6, 6, 6, 6, 6].map((off, i) => mkIssue(String(i), off));
+    const delta = computeIntensityDelta(issues, 0, 168);
+    expect(delta.direction).toBe("up");
+    expect(Math.abs(delta.percent)).toBeLessThan(300);
   });
 });
 
