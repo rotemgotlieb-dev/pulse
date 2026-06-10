@@ -152,6 +152,101 @@ body {
   animation: paper-rise 280ms var(--ease-base) both;
 }
 
+/* F2 Today's Priority strip — the answer-first first row. Loaded state
+   is a warm-tinted link; empty state is a quiet cream card. The tag and
+   CTA use --accent-stroke so they hold contrast on both themes. */
+.todays-priority {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  background: linear-gradient(
+    135deg,
+    rgba(240, 120, 86, 0.12) 0%,
+    rgba(240, 120, 86, 0.04) 100%
+  );
+  border: 1px solid rgba(240, 120, 86, 0.25);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+a.todays-priority {
+  transition: border-color 140ms var(--ease-base), box-shadow 140ms var(--ease-base);
+}
+a.todays-priority:hover,
+a.todays-priority:focus-visible {
+  border-color: rgba(240, 120, 86, 0.55);
+  box-shadow: var(--shadow-card);
+  outline: none;
+}
+a.todays-priority:focus-visible {
+  outline: 2px solid var(--accent-stroke);
+  outline-offset: 2px;
+}
+.todays-priority.empty {
+  background: var(--cream);
+  border-color: var(--warm-gray-50);
+}
+.priority-tag {
+  font-family: var(--font-mono-display), var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-stroke);
+  padding: 3px 8px;
+  background: rgba(240, 120, 86, 0.15);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.todays-priority.empty .priority-tag {
+  color: var(--slate);
+  background: transparent;
+}
+.priority-msg {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  flex: 1;
+  min-width: 240px;
+}
+.priority-msg.quiet {
+  color: var(--graphite);
+  font-weight: 400;
+}
+.priority-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sev-critical);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.priority-caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: var(--ink);
+  margin-left: 2px;
+  vertical-align: middle;
+  animation: caret-blink 0.9s steps(2) infinite;
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+.priority-cta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-stroke);
+  padding: 6px 12px;
+  border: 1px solid rgba(240, 120, 86, 0.4);
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Pass 3 compare mode — compare thumb spawn pop + range-band fade.
    Both are entrance-only (no ambient motion) and suppressed entirely
    under prefers-reduced-motion via the media query below. */

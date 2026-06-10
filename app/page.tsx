@@ -43,7 +43,9 @@ import { ComponentsDrawer } from "@/components/drawers/ComponentsDrawer";
 import { WeeklyBriefDrawer } from "@/components/drawers/WeeklyBriefDrawer";
 import { ConnectDrawer } from "@/components/drawers/ConnectDrawer";
 import { LeftRail } from "@/components/layout/LeftRail";
-import { CHIP_MAP } from "@/components/ai/chipMap";
+import { TodaysPriority } from "@/components/home/TodaysPriority";
+import { PromptBar } from "@/components/home/PromptBar";
+import { getTodaysPriority } from "@/lib/topPriority";
 import {
   useKeyboardShortcuts,
   type LayerNumber,
@@ -59,11 +61,9 @@ import type { Issue } from "@/lib/selectors";
 
 // PAGES + Page type extracted to lib/pages.ts in F1.4.
 
-const PROMPT_CHIPS = [
-  "Worst issue right now",
-  "What degraded this week?",
-  "Show me the fix for the date picker",
-] as const;
+// PROMPT_CHIPS removed in F2 (Task 3.2): chip jobs moved to always-visible
+// surfaces — worst issue → TodaysPriority strip, what degraded →
+// WhatChangedPanel, show-me-the-fix → clickable friction cards.
 
 // Same easing the AI fly uses — keeps the scrubber jump and the dot motion
 // "in the same hand."
@@ -156,6 +156,13 @@ function Home() {
       .filter((i) => i.page === activePage)
       .slice(0, 3);
   }, [activePage]);
+
+  // F2: the single highest-priority open issue, computed once (static
+  // dataset). Null renders the quiet empty state.
+  const todaysPriority = useMemo(
+    () => getTodaysPriority(issuesData as Issue[]),
+    [],
+  );
 
   const onScrubStart = useCallback(() => {
     // Manual user drag should cancel any in-flight scrubber animation.
@@ -301,36 +308,23 @@ function Home() {
       ? compare.compareTime
       : currentTime;
 
-  const onChipSelect = useCallback(
-    (label: string, el: HTMLButtonElement) => {
-      const action = CHIP_MAP[label];
-      if (!action) return;
-      // All chip actions are now 'fly' per spec § Chip routing fixes.
+  /** Friction-card activation (F2 Task 3.6) — fires the AI flight from
+   *  the clicked card to the issue's zone, scrubbing to its peak. Same
+   *  choreography the prompt chips used before F2 removed them; the
+   *  cards are page-scoped so no page switch is needed. */
+  const onFrictionActivate = useCallback(
+    (issue: Issue, el: HTMLButtonElement) => {
       if (aiFly) return; // guard against re-entry
-      const issue = (issuesData as Issue[]).find((i) => i.id === action.issueId);
-      if (!issue) return;
       // Close any currently-open card so the AI sequence reads as a fresh
       // arrival rather than a swap.
       setOpenZoneId(null);
       animateScrubberTo(peakDayToHoursAgo(issue.peakDayOffset));
-
-      // Optional page switch (date-picker chip → Onboarding). Defer the fly
-      // by one frame so the canvas substrate swaps before the target rect
-      // is computed.
-      const runFly = () => {
-        const fromRect = el.getBoundingClientRect();
-        const toRect = getZoneScreenRect(action.issueId);
-        if (!toRect) return;
-        setAiFly({ issueId: action.issueId, fromRect, toRect });
-      };
-      if (action.switchToPage && action.switchToPage !== activePage) {
-        setActivePage(action.switchToPage);
-        requestAnimationFrame(runFly);
-      } else {
-        runFly();
-      }
+      const fromRect = el.getBoundingClientRect();
+      const toRect = getZoneScreenRect(issue.id);
+      if (!toRect) return;
+      setAiFly({ issueId: issue.id, fromRect, toRect });
     },
-    [aiFly, animateScrubberTo, getZoneScreenRect, activePage],
+    [aiFly, animateScrubberTo, getZoneScreenRect],
   );
 
   const onFlyComplete = useCallback(() => {
@@ -563,9 +557,12 @@ function Home() {
             Pulse <span style={{ color: "var(--slate)" }}>·</span>{" "}
             <span style={{ color: "var(--ink)" }}>a UX instrument</span>
           </h1>
+          {/* F2: the answer-first row. First paint = the worst thing to
+              fix today, before any exploration affordance. */}
+          <TodaysPriority issue={todaysPriority} />
+
           <div data-tour="prompt">
             <PromptBar
-              onChipSelect={onChipSelect}
               onSubmit={onPromptSubmit}
               inputRef={promptInputRef}
               inlineHint={inlinePromptHint}
@@ -736,181 +733,8 @@ function Home() {
 
 // useReducedMotion extracted to lib/useReducedMotion.ts in F1.3 — imported at top of file.
 
-/* ─────────────────────────────────────────────────────────────────────── */
-
-function PromptBar({
-  onChipSelect,
-  onSubmit,
-  inputRef,
-  inlineHint,
-}: {
-  onChipSelect: (label: string, el: HTMLButtonElement) => void;
-  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
-  inputRef?: React.RefObject<HTMLInputElement | null>;
-  inlineHint?: string | null;
-}) {
-  const [value, setValue] = useState("");
-  const hasContent = value.trim().length > 0;
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    onSubmit(e);
-    setValue("");
-  };
-
-  return (
-    <section>
-      <div
-        style={{
-          background: "var(--cream)",
-          border: "1px solid var(--warm-gray-100)",
-          borderRadius: 14,
-          padding: 16,
-        }}
-      >
-        <form onSubmit={handleSubmit}>
-          <label
-            htmlFor="ask-pulse-input"
-            style={{
-              display: "block",
-              fontFamily: "var(--font-mono-display)",
-              fontSize: 11,
-              letterSpacing: "0.10em",
-              textTransform: "uppercase",
-              color: "var(--slate)",
-              marginBottom: 6,
-            }}
-          >
-            Ask Pulse
-          </label>
-          <div className="flex items-center gap-3">
-            <input
-              id="ask-pulse-input"
-              ref={inputRef}
-              type="text"
-              name="q"
-              aria-label="Ask Pulse"
-              autoComplete="off"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Ask about your users. Try “what's my worst issue?”"
-              className="prompt-input w-full bg-transparent outline-none border-0"
-              style={{
-                fontFamily: "var(--font-geist), sans-serif",
-                fontSize: 18,
-                lineHeight: 1.4,
-                color: "var(--ink)",
-              }}
-            />
-            <button
-              type="submit"
-              aria-label="Submit prompt"
-              className="prompt-send"
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 999,
-                border: 0,
-                background: "var(--accent)",
-                color: "var(--cream)",
-                display: "grid",
-                placeItems: "center",
-                opacity: hasContent ? 1 : 0,
-                transform: hasContent ? "scale(1)" : "scale(0.8)",
-                pointerEvents: hasContent ? "auto" : "none",
-                transition:
-                  "opacity 160ms var(--ease-base), transform 160ms var(--ease-base)",
-                cursor: "pointer",
-                flexShrink: 0,
-              }}
-            >
-              <ArrowRight size={14} strokeWidth={2.4} />
-            </button>
-          </div>
-        </form>
-
-        <div
-          style={{
-            marginTop: 12,
-            paddingTop: 12,
-            borderTop: "1px solid var(--warm-gray-50)",
-          }}
-          className="flex flex-wrap gap-2"
-        >
-          {PROMPT_CHIPS.map((chip) => (
-            <PromptChip
-              key={chip}
-              label={chip}
-              onSelect={(el) => onChipSelect(chip, el)}
-            />
-          ))}
-        </div>
-        {inlineHint && (
-          <p
-            role="status"
-            style={{
-              marginTop: 10,
-              fontSize: 12,
-              color: "var(--graphite)",
-              fontFamily: "var(--font-geist), sans-serif",
-              lineHeight: 1.45,
-              animation: "paper-rise 240ms var(--ease-base)",
-            }}
-          >
-            {inlineHint}
-          </p>
-        )}
-      </div>
-
-      <style jsx>{`
-        :global(.prompt-input::placeholder) {
-          color: var(--slate);
-          opacity: 0.6;
-        }
-      `}</style>
-    </section>
-  );
-}
-
-function PromptChip({
-  label,
-  onSelect,
-}: {
-  label: string;
-  onSelect: (el: HTMLButtonElement) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={(e) => onSelect(e.currentTarget)}
-      className="rounded-full"
-      style={{
-        background: "var(--cream)",
-        border: "1px solid var(--warm-gray-100)",
-        color: "var(--graphite)",
-        fontFamily: "var(--font-geist), sans-serif",
-        fontSize: 13,
-        lineHeight: 1,
-        padding: "8px 14px",
-        boxShadow: "0 1px 2px rgba(40,30,20,0.03)",
-        transitionProperty: "transform, box-shadow, color",
-        transitionDuration: "var(--dur-micro)",
-        transitionTimingFunction: "var(--ease-base)",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = "translateY(-1px)";
-        e.currentTarget.style.boxShadow = "var(--shadow-card)";
-        e.currentTarget.style.color = "var(--ink)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.boxShadow = "0 1px 2px rgba(40,30,20,0.03)";
-        e.currentTarget.style.color = "var(--graphite)";
-      }}
-    >
-      {label}
-    </button>
-  );
-}
+/* PromptBar + PromptChip moved to components/home/PromptBar.tsx in F2
+   (Task 3.2); chips removed entirely. */
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
