@@ -126,7 +126,8 @@ async function safe(label, fn) {
   await page.close();
 }
 
-// 5. Tour overlay step 1 — clear the seen flag so the tour mounts.
+// 5. Tour overlay — capture all 4 steps to verify the spotlight + scrim
+//    + cutout slides between anchors correctly.
 {
   const page = await newPage("/", async (p) => {
     await p.evaluate(() => {
@@ -135,8 +136,31 @@ async function safe(label, fn) {
       localStorage.removeItem("pulse_theme");
     });
   });
-  await page.waitForTimeout(800); // tour mounts in a useEffect
+  await page.waitForTimeout(1000); // tour mounts + cutout settles
   await page.screenshot({ path: `${OUT}/06-tour-step1.png` });
+  for (let i = 2; i <= 4; i++) {
+    // Scope to the tour dialog so we don't collide with other buttons on
+    // the page (page tabs, layer toggle, etc.).
+    const tour = page.getByRole("dialog");
+    await tour.getByRole("button", { name: /^(next|got it)$/i }).click();
+    await page.waitForTimeout(600); // slide + callout settle
+    await page.screenshot({ path: `${OUT}/06-tour-step${i}.png` });
+  }
+  await page.close();
+}
+
+// 5a. Tour step 1 on DARK theme — confirms scrim alpha (62%) reads cleanly
+//     against the dark paper.
+{
+  const page = await newPage("/", async (p) => {
+    await p.evaluate(() => {
+      localStorage.removeItem("pulse_tour_seen");
+      localStorage.setItem("pulse_kb_pill_dismissed", "1");
+      localStorage.setItem("pulse_theme", "dark");
+    });
+  });
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: `${OUT}/06b-tour-step1-dark.png` });
   await page.close();
 }
 

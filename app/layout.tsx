@@ -36,6 +36,13 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       className={`${geist.variable} ${geistMono.variable} ${jetbrainsMono.variable}`}
+      // The inline <script> in <head> flips data-theme on the html element
+      // before React hydrates, which produces a hydration mismatch warning
+      // ("server rendered data-theme=light, client says dark"). The
+      // mismatch is the whole point of the pre-hydration flip, so we
+      // suppress the warning on this single element. Standard pattern for
+      // homegrown themes; no behavior change.
+      suppressHydrationWarning
     >
       <head>
         {/*

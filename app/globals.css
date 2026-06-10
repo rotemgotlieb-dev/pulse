@@ -243,6 +243,16 @@ body {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   Tour overlay scrim — warm dark ink at theme-appropriate alpha (not pure
+   black) so the scrim feels like part of Pulse's palette, not a generic
+   modal dimmer. Set as a CSS var so TourOverlay's SVG fill can reference
+   it without conditional logic.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --tour-scrim: rgba(13, 13, 18, 0.42);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    Dark theme — applied when <html data-theme="dark">. Homegrown override of
    the same tokens (no next-themes). The accent stays the same so brand
    identity holds across themes; surfaces invert; ink → cream paper; warm
@@ -250,6 +260,7 @@ body {
    and intentionally do NOT re-theme (per spec lock M3).
    ───────────────────────────────────────────────────────────────────────────── */
 [data-theme="dark"] {
+  --tour-scrim: rgba(13, 13, 18, 0.62);
   --paper:         #14141A;
   --cream:         #1C1C24;
   --warm-gray-50:  #24242E;
