@@ -78,7 +78,16 @@ export function formatRangeLabel(
 /*  Ship events (mocked — fixed positions on the 168h track)                 */
 /* ──────────────────────────────────────────────────────────────────────── */
 
-export type ShipEvent = { hoursAgo: number; label: string };
+export type ShipEvent = {
+  hoursAgo: number;
+  label: string;
+  /** Issue id whose fix shipped at this moment. References data/issues.json
+   *  + data/fix-previews.json so the Pass 2 FixPreviewSlot can pull the
+   *  diff snippet + impact delta without prop-drilling. */
+  issueId: string;
+  /** Human-readable impact summary shown in the fix slot. */
+  impact: string;
+};
 
 /**
  * Mock ship events that mark "we shipped a fix here" on the scrubber track.
@@ -88,13 +97,53 @@ export type ShipEvent = { hoursAgo: number; label: string };
  * Fixed positions are intentional for portfolio demo: a portfolio visitor
  * scrubs the timeline and sees the markers land at the same moments the
  * fix-preview slot in Pass 2 lights up.
+ *
+ * Each event maps to a real issue id so the FixPreviewSlot can hydrate
+ * its diff snippet from data/fix-previews.json deterministically.
  */
 export function getShipEvents(): ShipEvent[] {
   return [
-    { hoursAgo: 144, label: "Schema validation rollout" },
-    { hoursAgo: 96, label: "Date picker fix" },
-    { hoursAgo: 48, label: "Toggle label affordance" },
+    {
+      hoursAgo: 144,
+      label: "Submit button contrast fix",
+      issueId: "ISS-001",
+      impact: "rage clicks −71%",
+    },
+    {
+      hoursAgo: 96,
+      label: "Task Board drag-target widened",
+      issueId: "ISS-002",
+      impact: "rage clicks −84%",
+    },
+    {
+      hoursAgo: 48,
+      label: "Toggle switch label affordance",
+      issueId: "ISS-010",
+      impact: "dead clicks −58%",
+    },
   ];
+}
+
+/**
+ * Given the current scrubber position, returns the ship event whose
+ * hoursAgo is closest to (and within `tolerance` of) the thumb. Used by
+ * the FixPreviewSlot to decide which fix to surface as the thumb passes
+ * over a marker. Returns null if no marker is within range.
+ */
+export function findActiveShipEvent(
+  hoursAgo: number,
+  tolerance = 18,
+): ShipEvent | null {
+  let best: ShipEvent | null = null;
+  let bestDist = Infinity;
+  for (const evt of getShipEvents()) {
+    const dist = Math.abs(evt.hoursAgo - hoursAgo);
+    if (dist <= tolerance && dist < bestDist) {
+      best = evt;
+      bestDist = dist;
+    }
+  }
+  return best;
 }
 
 /* ──────────────────────────────────────────────────────────────────────── */

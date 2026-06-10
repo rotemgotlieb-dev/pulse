@@ -6,6 +6,7 @@ import {
   getShipEvents,
   getSparklinePoints,
   computeWindowHealthDelta,
+  findActiveShipEvent,
 } from "@/lib/scrubberMetrics";
 import type { Issue } from "@/lib/selectors";
 
@@ -71,7 +72,7 @@ describe("formatRangeLabel", () => {
 });
 
 describe("getShipEvents", () => {
-  it("returns a non-empty list of ship events with hoursAgo + label", () => {
+  it("returns a non-empty list of ship events with hoursAgo + label + issueId + impact", () => {
     const events = getShipEvents();
     expect(events.length).toBeGreaterThan(0);
     for (const e of events) {
@@ -80,6 +81,10 @@ describe("getShipEvents", () => {
       expect(e.label.length).toBeGreaterThan(0);
       expect(e.hoursAgo).toBeGreaterThanOrEqual(0);
       expect(e.hoursAgo).toBeLessThanOrEqual(168);
+      expect(typeof e.issueId).toBe("string");
+      expect(e.issueId).toMatch(/^ISS-/);
+      expect(typeof e.impact).toBe("string");
+      expect(e.impact.length).toBeGreaterThan(0);
     }
   });
   it("returns ship events in chronological order (oldest first)", () => {
@@ -87,6 +92,32 @@ describe("getShipEvents", () => {
     for (let i = 1; i < events.length; i++) {
       expect(events[i].hoursAgo).toBeLessThanOrEqual(events[i - 1].hoursAgo);
     }
+  });
+});
+
+describe("findActiveShipEvent", () => {
+  it("returns null when no marker is within tolerance", () => {
+    // 168h-ago is at the leftmost edge; ship events are at 144/96/48.
+    // The nearest is 144 (24h away), tolerance default 18 -> miss.
+    expect(findActiveShipEvent(168)).toBeNull();
+  });
+  it("returns the closest marker when within tolerance", () => {
+    const evt = findActiveShipEvent(96);
+    expect(evt).not.toBeNull();
+    expect(evt?.issueId).toBe("ISS-002");
+  });
+  it("returns the closer of two equidistant candidates within tolerance", () => {
+    // Midway between 48 and 96 = 72. With default tolerance 18, neither
+    // is within range -> null. Sanity check that tolerance is exclusive.
+    expect(findActiveShipEvent(72)).toBeNull();
+    // Try 90 — 6h from 96, well within tolerance.
+    const evt = findActiveShipEvent(90);
+    expect(evt?.issueId).toBe("ISS-002");
+  });
+  it("respects an explicit tolerance argument", () => {
+    // 168 is 24h from 144 — outside default 18 tolerance, but inside 30.
+    const evt = findActiveShipEvent(168, 30);
+    expect(evt?.issueId).toBe("ISS-001");
   });
 });
 

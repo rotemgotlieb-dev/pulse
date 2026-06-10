@@ -61,6 +61,36 @@ async function safe(label, fn) {
     });
   });
   await page.screenshot({ path: `${OUT}/01-home-light.png`, fullPage: false });
+  // Full-page capture so the FixPreviewSlot (below the canvas) is visible
+  // even if it sits below the 900px viewport fold.
+  await page.screenshot({
+    path: `${OUT}/01-home-light-full.png`,
+    fullPage: true,
+  });
+  await page.close();
+}
+
+// 1b. Scrub the thumb onto a ship-event marker (~96h ago) so the
+//     FixPreviewSlot lights up with the Task Board drag-target fix.
+{
+  const page = await newPage("/", async (p) => {
+    await p.evaluate(() => {
+      localStorage.setItem("pulse_tour_seen", "1");
+      localStorage.setItem("pulse_kb_pill_dismissed", "1");
+      localStorage.removeItem("pulse_theme");
+    });
+  });
+  // Focus the scrubber and step left with arrow keys: 4 days = 96h.
+  await page.locator('[role="slider"]').first().focus();
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(400);
+  await page.screenshot({
+    path: `${OUT}/01c-fix-slot-active.png`,
+    fullPage: true,
+  });
   await page.close();
 }
 

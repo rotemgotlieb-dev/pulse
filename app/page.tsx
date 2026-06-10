@@ -19,6 +19,8 @@ import { PAGES, type Page } from "@/lib/pages";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
 import { LayerToggle, type HeatmapLayerId } from "@/components/canvas/LayerToggle";
 import { HeroScrubber } from "@/components/scrubber/HeroScrubber";
+import { FixPreviewSlot } from "@/components/scrubber/FixPreviewSlot";
+import { findActiveShipEvent, getShipEvents } from "@/lib/scrubberMetrics";
 import { AIChase } from "@/components/ai/AIChase";
 import { Toast } from "@/components/ui/Toast";
 import { CompareView } from "@/components/compare/CompareView";
@@ -496,6 +498,16 @@ function Home() {
 
             <FrictionPanel activePage={activePage} issues={topFriction} />
           </div>
+
+          {/* Pass 2: Fix-preview slot — completes the scrub → ship →
+              outcome loop. Lights up when the scrubber thumb passes
+              over a ship-event marker; reads the diff snippet from
+              data/fix-previews.json deterministically. */}
+          <FixPreviewSlot
+            activeEvent={findActiveShipEvent(currentTime)}
+            fallbackEvent={getShipEvents().at(-1) ?? null}
+            onOpenDiff={(id) => router.push(`/issues/${id}`)}
+          />
         </div>
       </main>
 
