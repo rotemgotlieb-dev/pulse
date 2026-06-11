@@ -48,6 +48,10 @@ import { LeftRail } from "@/components/layout/LeftRail";
 import { TodaysPriority } from "@/components/home/TodaysPriority";
 import { PromptBar } from "@/components/home/PromptBar";
 import { getTodaysPriority } from "@/lib/topPriority";
+import {
+  BackToPortfolioChip,
+  isFromPortfolio,
+} from "@/components/home/BackToPortfolioChip";
 import { FrictionCard } from "@/components/home/FrictionCard";
 import { WhatChangedPanel } from "@/components/home/WhatChangedPanel";
 import {
@@ -131,6 +135,8 @@ function Home() {
   // while on the Scan surface.
   const searchParams = useSearchParams();
   const initialDrawerParam = searchParams.get("drawer");
+  // Back-to-portfolio chip shows only when opened from the case study.
+  const fromPortfolio = isFromPortfolio(searchParams);
   const [openDrawer, setOpenDrawer] = useState<"components" | "brief" | null>(
     initialDrawerParam === "components" || initialDrawerParam === "brief"
       ? initialDrawerParam
@@ -582,6 +588,14 @@ function Home() {
           className="mx-auto px-12 lg:px-16 py-10 xl:py-14"
           style={{ maxWidth: "var(--content-max)" }}
         >
+          {/* Back-to-portfolio chip: only when arrived via the case
+              study's ?from=portfolio link. */}
+          {fromPortfolio && (
+            <div style={{ marginBottom: 12 }}>
+              <BackToPortfolioChip show />
+            </div>
+          )}
+
           {/* Pass 5: Framing tagline. Reframes Pulse as an instrument, not
               a dashboard. Plain text — no accent color (per the Pass 5
               accent audit, the word does the work, not the color). */}
