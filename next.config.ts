@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
 
-// Hardcoded absolute root for the Pulse Next.js app. We previously tried
-// `path.resolve(__dirname)` but the value is fragile depending on how the
-// config gets loaded (ESM vs CJS, parent tool vs Next CLI directly), and
-// Turbopack's CSS-loader chain ended up resolving `@import "tailwindcss"`
-// against the stale parent /Users/rotemgotlieb/Desktop/Pulse package.json
-// rather than this directory. Hardcoding the path is the most reliable
-// pin until the leftover parent lockfile is removed.
-const PULSE_ROOT = "/Users/rotemgotlieb/Desktop/Pulse/pulse";
+// Pin Turbopack's root to THIS directory. A bare (un-pinned) root lets
+// Turbopack walk up and infer the stale parent /Users/.../Pulse
+// package.json, which made the CSS-loader chain resolve
+// `@import "tailwindcss"` against the wrong package. `import.meta.dirname`
+// (Node 20.11+) is the config file's own directory, so it is correct on
+// this machine AND on any build box (Vercel) — unlike a hardcoded
+// absolute path, which only exists locally. `__dirname` is undefined in
+// the ESM context Next loads this config in, which is why the earlier
+// attempt was unreliable.
+const PULSE_ROOT = import.meta.dirname;
 
 const nextConfig: NextConfig = {
   turbopack: {
