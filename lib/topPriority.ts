@@ -30,7 +30,9 @@ export function getTopIssue(issues: Issue[]): Issue | null {
  */
 export function getTodaysPriority(issues: Issue[]): Issue | null {
   const eligible = issues.filter(
-    (i) => i.severity === "critical" || i.severity === "high",
+    (i) =>
+      (i.status === undefined || i.status === "open") &&
+      (i.severity === "critical" || i.severity === "high"),
   );
   return getTopIssue(eligible);
 }

@@ -3,10 +3,15 @@ import { parseRecentSpike } from "@/lib/parseRecentSpike";
 
 export type Severity = "critical" | "high" | "medium" | "low";
 
+export type IssueStatus = "open" | "monitoring" | "resolved";
+
 export type Issue = {
   id: string;
   title: string;
   severity: Severity;
+  /** Lifecycle state. Selectors that promise "open" issues (priority
+   *  strip, tab severity dots) must filter on it. */
+  status?: IssueStatus;
   page: Page | string;
   component: string;
   affectedUsers: number;
@@ -41,7 +46,11 @@ export type PageSummary = {
 };
 
 export function getPageSummary(page: Page, issues: Issue[]): PageSummary {
-  const onPage = issues.filter((i) => i.page === page);
+  // Spec § Page tabs row: the severity dot comes from the highest-severity
+  // OPEN issue; monitoring/resolved issues neither color nor count the tab.
+  const onPage = issues.filter(
+    (i) => i.page === page && (i.status === undefined || i.status === "open"),
+  );
   if (onPage.length === 0) {
     return { name: page, maxSeverity: null, count: 0 };
   }

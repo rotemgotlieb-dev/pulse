@@ -10,10 +10,10 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Plug } from "lucide-react";
+import { Plug } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import issuesData from "@/data/issues.json";
-import { cubicBezierEase, getSeverityColor, type Severity } from "@/lib/utils";
+import { cubicBezierEase } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { PAGES, type Page } from "@/lib/pages";
 import { CanvasStage } from "@/components/canvas/CanvasStage";
@@ -76,11 +76,6 @@ const SCRUB_DURATION_MS = 400;
 const CANVAS_INSET = 32; // matches CanvasStage's TaskBoardSubstrate inset
 // Pass 3 — COMPARE_WINDOW_HOURS (a band centered on each playhead, sized
 // to the heatmap's visible-bloom envelope) is owned by lib/compareDiff.
-
-function formatUsers(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
-  return n.toString();
-}
 
 export default function HomePage() {
   return (
@@ -354,11 +349,21 @@ function Home() {
       if (prev) setOpenZoneId(prev.issueId);
       return null;
     });
+    // The flight was triggered by an activation (friction card); move
+    // focus into the diagnosis dialog once it mounts so keyboard and
+    // screen-reader users land on the result instead of staying on the
+    // card with no feedback.
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>('[role="dialog"][data-diagnosis-card]')
+        ?.focus();
+    });
   }, []);
 
   /** Free-text prompt Enter handler. Per spec lock #1 honest-interactivity:
    *  no auto-routing, no toast. Shows an inline hint below the input that
    *  auto-fades after 4 seconds. */
+  const promptHintTimerRef = useRef<number | null>(null);
   const onPromptSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -368,8 +373,14 @@ function Home() {
     setInlinePromptHint(
       "Pulse answers via the priority strip, friction zones, and what-changed panel. Click any of them to drill in.",
     );
-    if (input) input.value = "";
-    window.setTimeout(() => setInlinePromptHint(null), 4000);
+    // Reset the 4s timer on re-submit so a stale timeout can't hide a
+    // freshly shown hint early.
+    if (promptHintTimerRef.current)
+      window.clearTimeout(promptHintTimerRef.current);
+    promptHintTimerRef.current = window.setTimeout(
+      () => setInlinePromptHint(null),
+      4000,
+    );
   }, []);
 
   /** "Show me the fix" CTA. Phase 8a — routes to the deep-dive page where
@@ -642,7 +653,12 @@ function Home() {
           </div>
 
           <div className="mt-6 side-grid">
-            <div data-tour="canvas">
+            <div
+              data-tour="canvas"
+              id="page-canvas"
+              role="tabpanel"
+              aria-label={`${activePage} canvas`}
+            >
               <Canvas
                 canvasRef={canvasRef}
                 activePage={activePage}

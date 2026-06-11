@@ -21,6 +21,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import { formatUsers } from "@/lib/utils";
 import type { Issue } from "@/lib/selectors";
 
 const TYPE_CHAR_MS = 25;
@@ -82,7 +83,7 @@ function LoadedState({ issue }: { issue: Issue }) {
       href={`/issues/${issue.id}`}
       className="todays-priority loaded"
       data-tour="priority"
-      aria-label={`Open issue ${issue.id}: ${issue.title}`}
+      aria-label={`Today's priority: ${composePriorityMessage(issue)} Open issue.`}
     >
       <span className="priority-tag">Today&apos;s priority</span>
       <span className="priority-msg">
@@ -104,10 +105,7 @@ function LoadedState({ issue }: { issue: Issue }) {
  * one sentence.
  */
 function composePriorityMessage(issue: Issue): string {
-  const usersK =
-    issue.affectedUsers >= 1000
-      ? `${(issue.affectedUsers / 1000).toFixed(1).replace(/\.0$/, "")}k`
-      : String(issue.affectedUsers);
+  const usersK = formatUsers(issue.affectedUsers);
   const title = issue.title
     .toLowerCase()
     .startsWith(issue.component.toLowerCase())

@@ -88,3 +88,10 @@ export function cubicBezierEase(p1x: number, p1y: number, p2x: number, p2y: numb
     return ((ay * x + by) * x + cy) * x;
   };
 }
+
+/** "9800" -> "9.8k". Shared by TodaysPriority + FrictionCard. */
+export function formatUsers(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return n.toString();
+}
+

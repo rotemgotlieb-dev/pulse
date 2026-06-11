@@ -40,6 +40,9 @@
   /* Text-safe "improving" teal: --friction-cool is 1.8:1 on cream, far
      below the 4.5:1 small-text floor. Flips to the raw teal on dark. */
   --friction-cool-ink: #1E7A68;
+  /* Text-safe "worsening" red: raw --sev-critical is 3.4:1 on dark cream.
+     Identical in light (passes there); lightens on dark. */
+  --sev-critical-ink: #C93E3E;
 
   /* Spacing scale (4px base) */
   --space-1:  4px;
@@ -198,9 +201,7 @@ a.todays-priority:focus-visible {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-stroke);
-  padding: 3px 8px;
-  background: rgba(240, 120, 86, 0.15);
-  border-radius: 4px;
+  padding: 3px 0;
   flex-shrink: 0;
 }
 .todays-priority.empty .priority-tag {
@@ -416,6 +417,7 @@ a.todays-priority:focus-visible {
      accent-ink would drop below it. Same logic for the cool teal. */
   --accent-stroke: var(--accent);
   --friction-cool-ink: var(--friction-cool);
+  --sev-critical-ink: #E06A6A;
   --warm-gray-50:  #24242E;
   --warm-gray-100: #2F2F3B;
 

@@ -25,7 +25,7 @@ const ARROW: Record<IntensityDelta["direction"], string> = {
 };
 
 const COLOR: Record<IntensityDelta["direction"], string> = {
-  up: "var(--sev-critical)",
+  up: "var(--sev-critical-ink)",
   down: "var(--friction-cool-ink)",
   flat: "var(--slate)",
 };

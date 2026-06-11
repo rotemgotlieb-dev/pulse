@@ -86,4 +86,15 @@ describe("getTodaysPriority", () => {
     ];
     expect(getTodaysPriority(issues)).toBeNull();
   });
+
+  it("skips non-open issues even when they are critical/high", () => {
+    const issues: Issue[] = [
+      baseIssue({ id: "ISS-MON", severity: "high", status: "monitoring" }),
+      baseIssue({ id: "ISS-RES", severity: "critical", status: "resolved" }),
+      baseIssue({ id: "ISS-OPEN", severity: "medium", status: "open" }),
+    ];
+    // No OPEN critical/high exists -> empty state, never the monitoring one.
+    expect(getTodaysPriority(issues)).toBeNull();
+  });
 });
+

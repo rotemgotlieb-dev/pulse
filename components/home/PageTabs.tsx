@@ -20,17 +20,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import { SeverityShape } from "@/components/issues/SeverityShape";
 import type { Page } from "@/lib/pages";
-import type { PageSummary, Severity } from "@/lib/selectors";
+import type { PageSummary } from "@/lib/selectors";
 
 const PULSED_KEY = "pulse_tabs_pulsed";
-
-const SEVERITY_COLOR: Record<Severity, string> = {
-  critical: "var(--sev-critical)",
-  high: "var(--sev-high)",
-  medium: "var(--sev-medium)",
-  low: "var(--sev-low)",
-};
 
 type Props = {
   summaries: PageSummary[];
@@ -44,12 +38,19 @@ export function PageTabs({ summaries, active, onChange }: Props) {
   const [shouldPulse, setShouldPulse] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    // Read the media query synchronously: the useReducedMotion hook's
+    // first value is always false (it updates in its own effect), which
+    // would let the pulse play once for reduced-motion users AND consume
+    // the session gate.
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) return;
     if (!sessionStorage.getItem(PULSED_KEY)) {
       setShouldPulse(true);
       sessionStorage.setItem(PULSED_KEY, "true");
     }
-  }, [reducedMotion]);
+  }, []);
 
   const stepFocus = (from: number, dir: 1 | -1) => {
     const next = (from + dir + summaries.length) % summaries.length;
@@ -66,9 +67,6 @@ export function PageTabs({ summaries, active, onChange }: Props) {
     >
       {summaries.map((s, i) => {
         const isActive = s.name === active;
-        const dotColor = s.maxSeverity
-          ? SEVERITY_COLOR[s.maxSeverity]
-          : "var(--warm-gray-100)";
         const severityText = s.maxSeverity
           ? `${s.count} issue${s.count === 1 ? "" : "s"}, worst severity ${s.maxSeverity}`
           : "no open issues";
@@ -81,6 +79,7 @@ export function PageTabs({ summaries, active, onChange }: Props) {
             type="button"
             role="tab"
             aria-selected={isActive}
+            aria-controls="page-canvas"
             aria-label={`${s.name}: ${severityText}`}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(s.name)}
@@ -115,26 +114,40 @@ export function PageTabs({ summaries, active, onChange }: Props) {
               if (!isActive) e.currentTarget.style.background = "transparent";
             }}
           >
+            {/* Severity as shape + color (WCAG 1.4.1 for the visual
+                channel too, not just the aria-label). Zero-open-issue
+                pages get a plain muted dot. */}
             <span
               aria-hidden
               style={{
-                width: 6,
-                height: 6,
-                borderRadius: 999,
-                background: dotColor,
+                display: "inline-flex",
                 flexShrink: 0,
-                animation: shouldPulse
-                  ? `tab-dot-pulse 400ms var(--ease-base) ${i * 80}ms both`
-                  : "none",
+                animation:
+                  shouldPulse && !reducedMotion
+                    ? `tab-dot-pulse 400ms var(--ease-base) ${i * 80}ms both`
+                    : "none",
               }}
-            />
+            >
+              {s.maxSeverity ? (
+                <SeverityShape severity={s.maxSeverity} size={8} />
+              ) : (
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 999,
+                    background: "var(--warm-gray-100)",
+                    display: "inline-block",
+                  }}
+                />
+              )}
+            </span>
             {s.name}
             <span
               aria-hidden
               style={{
                 fontFamily: "var(--font-mono), monospace",
                 fontSize: 10,
-                opacity: 0.7,
               }}
             >
               {s.count}

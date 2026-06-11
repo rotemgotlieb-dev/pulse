@@ -17,19 +17,15 @@
 
 import { ArrowRight } from "lucide-react";
 import { useReducedMotion } from "@/lib/useReducedMotion";
-import { getSeverityColor } from "@/lib/utils";
+import { formatUsers } from "@/lib/utils";
 import { parseRecentSpike } from "@/lib/parseRecentSpike";
+import { SeverityShape } from "@/components/issues/SeverityShape";
 import type { Issue } from "@/lib/selectors";
 
 type Props = {
   issue: Issue;
   onActivate: (issue: Issue, el: HTMLButtonElement) => void;
 };
-
-function formatUsers(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
-  return n.toString();
-}
 
 export function FrictionCard({ issue, onActivate }: Props) {
   const reducedMotion = useReducedMotion();
@@ -39,7 +35,7 @@ export function FrictionCard({ issue, onActivate }: Props) {
     spikeDelta === null
       ? "var(--slate)"
       : spikeDelta > 0
-        ? "var(--sev-critical)"
+        ? "var(--sev-critical-ink)"
         : "var(--friction-cool-ink)";
 
   return (
@@ -47,7 +43,7 @@ export function FrictionCard({ issue, onActivate }: Props) {
       type="button"
       onClick={(e) => onActivate(issue, e.currentTarget)}
       className="friction-card"
-      aria-label={`Open ${issue.component}: ${issue.title}. ${formatUsers(issue.affectedUsers)} users affected.`}
+      aria-label={`Open ${issue.component}: ${issue.title}. ${issue.severity} severity, ${formatUsers(issue.affectedUsers)} users affected${spike ? `, trending ${spike} this week` : ""}.`}
       style={{
         position: "relative",
         display: "flex",
@@ -68,17 +64,7 @@ export function FrictionCard({ issue, onActivate }: Props) {
       }}
     >
       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span
-          aria-hidden
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 999,
-            background: getSeverityColor(issue.severity),
-            display: "inline-block",
-            flexShrink: 0,
-          }}
-        />
+        <SeverityShape severity={issue.severity} size={10} />
         <span
           style={{
             fontFamily: "var(--font-mono), monospace",

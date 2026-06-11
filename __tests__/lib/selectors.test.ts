@@ -5,6 +5,8 @@ import {
   getWeeklyChanges,
   getWeeklyChangesInterleaved,
   type Issue,
+  type IssueStatus,
+  type Severity,
 } from "@/lib/selectors";
 
 const baseIssue = (overrides: Partial<Issue>): Issue => ({
@@ -139,3 +141,29 @@ describe("getWeeklyChangesInterleaved", () => {
     expect(top2.map((i) => i.id)).toEqual(["A", "B"]);
   });
 });
+
+describe("getPageSummary status filtering", () => {
+  const mk = (id: string, severity: Severity, status?: IssueStatus): Issue => ({
+    id,
+    title: id,
+    severity,
+    status,
+    page: "Dashboard",
+    component: "X",
+    affectedUsers: 10,
+    position: { x: 1, y: 1 },
+    peakDayOffset: 1,
+  });
+
+  it("ignores monitoring/resolved issues for the dot AND the count", () => {
+    const issues = [
+      mk("A", "high", "monitoring"),
+      mk("B", "critical", "resolved"),
+      mk("C", "medium", "open"),
+    ];
+    const summary = getPageSummary("Dashboard", issues);
+    expect(summary.maxSeverity).toBe("medium");
+    expect(summary.count).toBe(1);
+  });
+});
+

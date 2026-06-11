@@ -43,6 +43,11 @@ type Issue = {
     topSegment: string;
     recentSpike: string;
   };
+  projectedEvidence?: {
+    affectedSessions: string;
+    topSegment: string;
+    recentSpike: string;
+  };
   trendData: number[];
   relatedIssueIds: string[];
 };
@@ -280,6 +285,7 @@ function mapIssues(pageIssues: Issue[]): {
       page: i.page,
       productionUsageCount,
       evidence: i.evidence,
+      projectedEvidence: i.projectedEvidence,
       trendData: i.trendData,
       relatedIssues,
     };

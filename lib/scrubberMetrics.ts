@@ -299,7 +299,7 @@ export function getSparklinePoints(
 export const SIGMA_HOURS = 18;
 
 export type IntensityDelta = {
-  /** Signed percent change vs the window start. Positive = more friction. */
+  /** Signed percent difference vs the window-average intensity. Positive = more friction. */
   percent: number;
   direction: "up" | "down" | "flat";
 };

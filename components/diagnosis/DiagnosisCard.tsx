@@ -47,6 +47,13 @@ export type DiagnosisCardData = {
   uxPrinciple: string;
   wcagCriteria: string | null;
   productionUsageCount: number;
+  /** Post-fix projection (from data/issues.json). Replaces the old
+   *  hardcoded FIXED_EVIDENCE_BY_ID copy — one source of truth. */
+  projectedEvidence?: {
+    recentSpike: string;
+    affectedSessions: string;
+    topSegment: string;
+  };
   evidence: {
     affectedSessions: string;
     topSegment: string;
@@ -95,36 +102,6 @@ const FIXED_DIAGNOSIS_TEXT_BY_ID: Record<string, string> = {
     "The fix pins the widget arrangement and surfaces a persistence chip confirming layout will auto-restore. The dashboard now respects user customization across reloads. Heatmap reflects the projected cooling.",
 };
 
-/** Phase 9: projected post-fix evidence for every issue with a built morph.
- *  Other issues fall through to the broken-state numbers (still readable;
- *  just no projection pair). When more morphs ship, add their projected
- *  values here — keep the keys consistent with the morph-supported set in
- *  app/page.tsx (FIX_SUPPORTED). */
-const FIXED_EVIDENCE_BY_ID: Record<
-  string,
-  { affectedSessions: string; topSegment: string; recentSpike: string }
-> = {
-  "ISS-001": {
-    affectedSessions: "14.8k → 3.1k",
-    topSegment: "Mobile 64% → 18%",
-    recentSpike: "+12% → −71%",
-  },
-  "ISS-002": {
-    affectedSessions: "12.7k → 2.4k",
-    topSegment: "71% → 22%",
-    recentSpike: "+23% → −84%",
-  },
-  "ISS-010": {
-    affectedSessions: "3.7k → 0.9k",
-    topSegment: "CVD 92% → 28%",
-    recentSpike: "+2% → −62%",
-  },
-  "ISS-011": {
-    affectedSessions: "5.0k → 0.6k",
-    topSegment: "Customizers 47% → 8%",
-    recentSpike: "−1% → −89%",
-  },
-};
 
 /** Trend curve diving downward in the last two points — shows the projected
  *  cooling visually after the fix. Same shape across fixed issues for now. */
@@ -177,12 +154,9 @@ export function DiagnosisCard({
   const layerPrefix = isFixed ? "" : LAYER_PREFIX_BY_LAYER[layer];
 
   const evidence =
-    isFixed && FIXED_EVIDENCE_BY_ID[data.id]
-      ? FIXED_EVIDENCE_BY_ID[data.id]
-      : data.evidence;
-  const trendData = isFixed && FIXED_EVIDENCE_BY_ID[data.id]
-    ? FIXED_TREND_TAIL
-    : data.trendData;
+    isFixed && data.projectedEvidence ? data.projectedEvidence : data.evidence;
+  const trendData =
+    isFixed && data.projectedEvidence ? FIXED_TREND_TAIL : data.trendData;
 
   // The trend value is colored by direction; use --sev-critical for "+",
   // --friction-cool for "−" or "→ −". A "Steady" string stays --ink.
@@ -203,7 +177,10 @@ export function DiagnosisCard({
     <div
       role="dialog"
       aria-labelledby={titleId}
+      data-diagnosis-card
+      tabIndex={-1}
       style={{
+        outline: "none",
         width: 320,
         padding: 16,
         background: "var(--cream)",

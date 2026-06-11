@@ -47,14 +47,14 @@ export function WhatChangedPanel({ regressions, wins }: Props) {
       }}
     >
       <Column
-        title="↑ Regressions this week"
+        title="Regressions this week"
         emptyText="No regressions this week."
         issues={regressions.slice(0, MAX_ROWS_PER_COLUMN)}
         direction="up"
         reducedMotion={reducedMotion}
       />
       <Column
-        title="↓ Wins this week"
+        title="Wins this week"
         emptyText="No wins this week."
         issues={wins.slice(0, MAX_ROWS_PER_COLUMN)}
         direction="down"
@@ -77,20 +77,23 @@ function Column({
   direction: "up" | "down";
   reducedMotion: boolean;
 }) {
+  const glyph = direction === "up" ? "↑" : "↓";
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <span
+      <h3
         style={{
+          margin: "0 0 6px",
           fontFamily: "var(--font-mono), monospace",
           fontSize: 9,
+          fontWeight: 500,
           letterSpacing: "0.08em",
           textTransform: "uppercase",
           color: "var(--slate)",
-          marginBottom: 6,
         }}
       >
+        <span aria-hidden>{glyph} </span>
         {title}
-      </span>
+      </h3>
       {issues.length === 0 && (
         <span
           style={{
@@ -130,12 +133,13 @@ function Row({
 }) {
   const verb = direction === "up" ? "Regressed" : "Improved";
   const arrowColor =
-    direction === "up" ? "var(--sev-critical)" : "var(--friction-cool-ink)";
+    direction === "up" ? "var(--sev-critical-ink)" : "var(--friction-cool-ink)";
+  const spike = issue.evidence?.recentSpike ?? "";
   return (
     <Link
       href={`/issues/${issue.id}`}
       className="what-changed-row"
-      aria-label={`${verb}: ${issue.component}. ${issue.title}.`}
+      aria-label={`${verb} ${spike}: ${issue.component}. ${issue.title}.`}
       style={{
         display: "grid",
         gridTemplateColumns: "14px 1fr auto",
@@ -171,6 +175,7 @@ function Row({
         {issue.title}
       </span>
       <span
+        aria-hidden
         style={{
           fontFamily: "var(--font-mono), monospace",
           fontSize: 10,
@@ -178,7 +183,7 @@ function Row({
           color: arrowColor,
         }}
       >
-        {issue.evidence?.recentSpike ?? ""}
+        {spike}
       </span>
       <style jsx>{`
         :global(.what-changed-row:hover),

@@ -146,6 +146,7 @@ export function HeroScrubber({
     slop: number;
   } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [mainThumbFocused, setMainThumbFocused] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [trackWidth, setTrackWidth] = useState(720);
 
@@ -217,10 +218,19 @@ export function HeroScrubber({
       ? "Friction intensity level with the week average."
       : `Friction intensity ${delta.direction === "up" ? "up" : "down"} ${Math.abs(delta.percent)} percent versus the week average.`;
   const [deltaAnnouncement, setDeltaAnnouncement] = useState("");
+  const deltaFirstRunRef = useRef(true);
   useEffect(() => {
+    // Never announce the mount value (an unprompted page-load readout),
+    // and stay quiet during compare mode (its own announcer owns the
+    // channel and the badge is unmounted anyway).
+    if (deltaFirstRunRef.current) {
+      deltaFirstRunRef.current = false;
+      return;
+    }
+    if (comparing) return;
     const t = window.setTimeout(() => setDeltaAnnouncement(deltaText), 400);
     return () => window.clearTimeout(t);
-  }, [deltaText]);
+  }, [deltaText, comparing]);
 
   // Convert clientX → hours-ago. 0 hoursAgo is the rightmost edge.
   const valueFromClientX = useCallback(
@@ -438,13 +448,16 @@ export function HeroScrubber({
     ],
   );
 
-  // Single 600ms entrance pulse on focus. Never ambient.
+  // Single 600ms entrance pulse on focus. Never ambient. Focus also
+  // surfaces the delta-days eyebrow readout (keyboard parity with drag).
   const onMainThumbFocus = useCallback(() => {
+    setMainThumbFocused(true);
     if (reducedMotion) return;
     if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
     setPulse(true);
     pulseTimerRef.current = window.setTimeout(() => setPulse(false), 600);
   }, [reducedMotion]);
+  const onMainThumbBlur = useCallback(() => setMainThumbFocused(false), []);
 
   /** APG slider convention: the reported value must increase when the
    *  user presses Right/Up. Internally we count hours-AGO (0 = now), so
@@ -500,7 +513,7 @@ export function HeroScrubber({
       >
         {comparing
           ? "Compare · drag either playhead · esc to cancel"
-          : dragging
+          : dragging || mainThumbFocused
             ? `Time range · ${formatDaysBack(value)}`
             : "Time range · drag or use arrows · ? for keys"}
       </div>
@@ -690,6 +703,7 @@ export function HeroScrubber({
           onPointerDown={onThumbPointerDown("main")}
           onKeyDown={makeThumbKeyDown("main")}
           onFocus={onMainThumbFocus}
+          onBlur={onMainThumbBlur}
           style={{
             ...thumbBaseStyle,
             left: thumbX,

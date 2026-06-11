@@ -63,13 +63,13 @@
       "recentSpike": "−34%"
     },
     "trendData": [
-      0.32,
-      0.4,
-      0.5,
-      0.58,
-      0.7,
+      1,
       0.85,
-      1
+      0.7,
+      0.55,
+      0.45,
+      0.38,
+      0.32
     ],
     "deepDiagnosis": "Users are clicking the submit button an average of 3.2 times before realizing it is disabled. The contrast ratio between enabled and disabled states is only 1.2:1, falling far below the WCAG 1.4.3 minimum of 4.5:1. This creates significant cognitive friction during the most critical moment of the onboarding flow, where user patience is at its lowest.",
     "reasoning": [
@@ -145,7 +145,7 @@
     "projectedEvidence": {
       "affectedSessions": "14.8k → 3.1k",
       "topSegment": "Mobile 64% → 18%",
-      "recentSpike": "+12% → −71%"
+      "recentSpike": "−34% → −71%"
     },
     "fix": {
       "tier": "rich"
@@ -1597,13 +1597,13 @@
       "recentSpike": "−18%"
     },
     "trendData": [
-      0.5,
+      0.45,
       0.55,
-      0.6,
-      0.65,
-      0.78,
-      0.9,
-      1
+      0.7,
+      0.85,
+      1,
+      0.7,
+      0.5
     ],
     "deepDiagnosis": "Settings toggles communicate their on/off state only through position and a subtle color shift from gray to blue. Users with color vision deficiencies cannot reliably distinguish the states. This violates WCAG 1.4.1.",
     "reasoning": [
@@ -1679,7 +1679,7 @@
     "projectedEvidence": {
       "affectedSessions": "3.7k → 0.9k",
       "topSegment": "CVD 92% → 28%",
-      "recentSpike": "+2% → −62%"
+      "recentSpike": "−18% → −62%"
     },
     "fix": {
       "tier": "rich"
@@ -1827,7 +1827,7 @@
     "projectedEvidence": {
       "affectedSessions": "5.0k → 0.6k",
       "topSegment": "Customizers 47% → 8%",
-      "recentSpike": "−1% → −89%"
+      "recentSpike": "−9% → −89%"
     },
     "fix": {
       "tier": "rich"

@@ -32,7 +32,9 @@ export function PromptBar({ onSubmit, inputRef, inlineHint }: Props) {
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     onSubmit(e);
-    setValue("");
+    // Sub-3-char submissions no-op silently upstream (spec lock #1);
+    // keep the user's text so the no-op doesn't eat their input.
+    if (value.trim().length >= 3) setValue("");
   };
 
   return (
@@ -100,6 +102,8 @@ export function PromptBar({ onSubmit, inputRef, inlineHint }: Props) {
         <button
           type="submit"
           aria-label="Submit prompt"
+          tabIndex={hasContent ? 0 : -1}
+          aria-hidden={!hasContent}
           style={{
             width: 28,
             height: 28,
