@@ -47,3 +47,8 @@
 ### Preserve homegrown systems
 - Never migrate a working homegrown system (Toast, Drawer, theme pre-hydration script, prop-drilled useReducedMotion, radiogroups) to an equivalent library. Libraries are for net-new functionality only.
 - Exception: migrate only when the homegrown system has a real defect (broken a11y, keyboard nav, missing reduced-motion path), not because it is old.
+
+### Status-aware selectors + paired contrast tokens (F2)
+- Selectors that surface "what's wrong now" (priority strip, tab severity dot/count) must filter `status === "open"`; monitoring/resolved issues neither rank nor color. `Issue.status` is the field.
+- Dark-safe text needs a paired `-ink` token for BOTH directions: `--friction-cool-ink` (improving teal) AND `--sev-critical-ink` (worsening red). Raw `--sev-critical` is 3.4:1 on dark cream.
+- One source of truth for derived display data: DiagnosisCard reads `issue.projectedEvidence` from JSON, not a hardcoded component-side copy (the copy drifts when data is re-authored).

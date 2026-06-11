@@ -44,3 +44,7 @@ Negative checklist of historical failures. Read only at pre-commit/review time; 
 ### Process & artifacts
 - [ ] Are `_review/` binaries intact — verify with `ffprobe` duration, not file size (a re-record once clobbered hero-04-compare.mov to a 36-byte stub)?
 - [ ] Was visual build iteration done hands-on with browser screenshots, not delegated to workflow agents (7 failed thumbnail iterations)?
+- [ ] Do "what's wrong now" selectors filter status === "open" so monitoring/resolved issues never surface as priority or tab severity?
+- [ ] Is every visually-hidden-via-opacity control also removed from the tab order (tabIndex -1 + aria-hidden)?
+- [ ] Does any debounced/polite live region announce on mount or during a mode that owns the channel (compare)?
+- [ ] When data is re-authored, were ALL companion fields updated (projectedEvidence before-leg, trendData peak day, DiagnosisCard copies)?

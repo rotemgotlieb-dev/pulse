@@ -36,3 +36,7 @@
 ### Toolchain gates
 - The local ESLint install is broken (`cli.execute` error); do not use lint as a gate. `tsc --noEmit` + `vitest` are the verification gates.
 - The dev server runs on port 3100 when another project holds 3000; capture scripts default to `http://localhost:3100` (`PULSE_BASE` overrides).
+
+### Focus & one-shot animation gotchas (F2)
+- `opacity:0` + `pointer-events:none` do NOT remove an element from the tab order or hide it from AT. To hide a visually-invisible control, add `tabIndex={-1}` + `aria-hidden`.
+- `useReducedMotion()`'s first render value is always `false` (it flips in its own effect). When gating a one-shot animation that also consumes a sessionStorage gate, read `window.matchMedia("(prefers-reduced-motion: reduce)").matches` synchronously in the effect, and also gate the animation at render (`shouldPulse && !reducedMotion`).
