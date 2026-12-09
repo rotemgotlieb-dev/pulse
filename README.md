@@ -1,41 +1,36 @@
-# Pulse — AI UX Intelligence Dashboard
+# Pulse
 
-Pulse is a designer-first analytics tool that uses AI to diagnose *why* users are struggling, maps issues to specific UI components, and generates prioritized design recommendations.
+A UX instrument for designers. Pulse turns behavior data into the question a designer actually asks: where are people getting stuck, which component is causing it, and what should change.
 
-**This is a portfolio prototype** — fully functional with mock data, no backend required.
+**Live:** https://pulse-rotemgotlieb-8238s-projects.vercel.app · **Case study:** https://www.rotemgotlieb.com/work/pulse.html
 
-## The Concept
+![Pulse home: today's priority, the 7-day friction timeline, the task board with a friction overlay, and the top friction zones](media/pulse-home.png)
 
-Designers ship features but get zero production visibility. Existing analytics tools speak PM language (funnels, bounce rates, conversions). Pulse translates behavioral data into designer language: "Users are stuck here. This component is the problem. Here's what to fix."
+## What it does
 
-## Screens
+- **Today's priority.** The single worst open issue sits at the top, with how many users it affects and one click to open it.
+- **A 7-day timeline you can scrub.** Drag the range or use the arrow keys; every panel on the page follows the selected window.
+- **Friction drawn on the screen itself.** Rage clicks, dead clicks, attention and general friction render as layers over the real interface, so the problem shows up where it happens.
+- **Compare two moments.** Pick two points in time and see what got better or worse between them.
+- **Issue deep dive.** Each issue is tied to a component, with a diagnosis and prioritized design recommendations.
+- **Keyboard first.** `?` shows every shortcut.
 
-1. **UX Health Dashboard** — Overall health score, trends, page-level scores, top issues
-2. **Issues List** — Filterable table of all detected UX issues
-3. **Issue Deep-Dive** — AI-generated diagnosis referencing UX principles + actionable recommendations
-4. **Component Health Map** — Visual grid showing which components are healthy or struggling
-5. **Weekly UX Brief** — Shareable AI-generated report for stakeholders
+Pulse is a portfolio prototype. It runs on prepared data and needs no backend.
 
-## Tech Stack
+## Stack
 
-Next.js 16 · TypeScript · Tailwind CSS v4 · Recharts · Framer Motion · Lucide React
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Radix, Motion, Floating UI. Tests with Vitest and Testing Library (19 test files in `__tests__/`).
 
-## Run Locally
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
+npm run test:run   # unit and component tests
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+## How it was built
 
-## Design Decisions
+I designed and built Pulse, with Claude Code doing most of the typing. The rules I hold the work to are in the repo: `CLAUDE.md` and `.claude/rules/` (design, process, React pitfalls, the instrument's time model), plus `.claude/immune.md`, a checklist read before every commit.
 
-- **"Calm Command Center"** visual identity — high-density data without clutter
-- **Designer vocabulary** throughout — "users are stuck" not "bounce rate increased"
-- **AI diagnosis showcase** — the Issue Deep-Dive screen demonstrates AI-native product thinking
-- **Dark mode primary** with full light mode support
-
----
-
-Designed & built by [Rotee Gotlieb](https://rotemgotlieb.com)
+Shared for review. All rights reserved.
